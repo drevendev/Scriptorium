@@ -6,6 +6,8 @@ on:
       - ".github/workflows/perelman-pdf-text-layer.yml"
       - "scriptorium/local_pdf_preflight.py"
       - "tests/test_local_pdf_preflight.py"
+      - "scriptorium/pdf_warning_inventory.py"
+      - "tests/test_pdf_warning_inventory.py"
       - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.scan-identity.json"
   workflow_dispatch:
 
@@ -27,7 +29,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run focused preflight regressions
-        run: python -m unittest tests.test_local_pdf_preflight -v
+        run: python -m unittest tests.test_local_pdf_preflight tests.test_pdf_warning_inventory -v
       - name: Ensure Poppler is available
         run: |
           set -euo pipefail
@@ -52,6 +54,21 @@ jobs:
             exit 2
           fi
           echo 'Carrier size, SHA-1 and SHA-256 verified.'
+          python -m scriptorium.pdf_warning_inventory "$temp/carrier.pdf" --expect-page-count 223 \
+            --expect-sha256 3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61 \
+            > "$temp/warnings.json"
+          cp "$temp/warnings.json" build/repro/perelman-1913.pdf-warning-inventory.json
+          python - "$temp/warnings.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          r = json.loads(Path(sys.argv[1]).read_text())
+          assert r["source_free"] is True
+          assert r["strict_text_layer_qualification"] == "NOT_QUALIFIED_BY_DIAGNOSTIC"
+          assert r["coverage"] == "ALL_PHYSICAL_PAGES", "Warning inventory incomplete; no strict replay."
+          assert r["attempted_pages"] == 223
+          assert [row["physical_page"] for row in r["pages"]] == list(range(1, 224))
+          print(json.dumps({k: r[k] for k in ("coverage", "tool_versions", "pages_with_observed_stderr", "class_counts")}, sort_keys=True))
+          PY
           python -m scriptorium.local_pdf_preflight "$temp/carrier.pdf" --all-pages --expect-page-count 223 \
             --expect-sha256 3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61 \
             > "$temp/receipt.json"
@@ -84,6 +101,14 @@ jobs:
                "total_extracted_codepoints", "output_sha256", "tool_versions", "extraction_strategy")}, sort_keys=True))
           PY
           cp "$temp/receipt.json" build/repro/perelman-entertaining-physics-book1-1913-ru.pdf-text-layer.json
+      - name: Upload diagnostic separately even if strict preflight fails
+        if: ${{ always() && hashFiles('build/repro/perelman-1913.pdf-warning-inventory.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perelman-1913-pdf-warning-inventory
+          path: build/repro/perelman-1913.pdf-warning-inventory.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload source-free receipt only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

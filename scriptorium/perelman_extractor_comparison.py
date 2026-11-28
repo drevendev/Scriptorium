@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 from .local_pdf_preflight import PdfPreflightFailure, file_identity, _run, _version
 from .pdf_warning_inventory import warning_classes
@@ -18,6 +19,9 @@ PAGES = (59, 109, 159, 202, 203)
 WARNED = (59, 109, 159)
 FONT_CLASS = "SYNTAX_WARNING/FONT_ATTRIBUTES"
 MAX_CANONICAL = 10000
+MUPDF_VERSION = "1.23.10"
+ICC_STDERR = b"warning: ICC support is not available\n"
+ICC_CLASS = "MUPDF_ICC_UNAVAILABLE_CONTROL_MATCH"
 
 
 class ComparisonFailure(ValueError):
@@ -71,7 +75,51 @@ def strict_call(fn, *args, stage, engine=None, **kwargs):
         raise ComparisonFailure(stage, "READ_ERROR", engine=engine) from None
 
 
-def extract(path: Path, page: int, engine: str) -> tuple[str, dict]:
+def control_pdf_bytes() -> bytes:
+    stream = b'BT /F1 12 Tf 20 40 Td (Control text) Tj ET\n'
+    objects = [
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'endstream',
+    ]
+    pdf = bytearray(b'%PDF-1.4\n')
+    offsets = []
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf.extend(b'%d 0 obj\n' % i + obj + b'\nendobj\n')
+    xref = len(pdf)
+    pdf.extend(b'xref\n0 6\n0000000000 65535 f \n')
+    for offset in offsets:
+        pdf.extend(b'%010d 00000 n \n' % offset)
+    pdf.extend(b'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref)
+    return bytes(pdf)
+
+def verify_mupdf_control() -> dict:
+    """Fresh synthetic control after exact version probe; no source or stderr output."""
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            control = Path(temp) / "control.pdf"
+            control.write_bytes(control_pdf_bytes())
+            result = bounded_process(
+                ["mutool", "draw", "-q", "-F", "txt", str(control), "1"],
+                stage="warning_control", engine="mupdf",
+            )
+    except OSError:
+        raise ComparisonFailure("warning_control", "EXECUTION_ERROR", engine="mupdf") from None
+    if (result.returncode != 0 or result.stderr != ICC_STDERR
+            or b" ".join(result.stdout.split()) != b"Control text"):
+        raise ComparisonFailure(
+            "warning_control", "CONTROL_MISMATCH", engine="mupdf",
+            exit_code=result.returncode, stderr_present=bool(result.stderr),
+            warning_counts=dict(warning_classes(result.stderr)),
+        )
+    return {"synthetic_text_exact": True, "exact_sole_icc_warning": True,
+            "exit_code": 0, "version": MUPDF_VERSION}
+
+
+def extract(path: Path, page: int, engine: str, *, icc_control_verified: bool = False) -> tuple[str, dict]:
     if type(page) is not int or page not in PAGES:
         raise ComparisonFailure("scope", "PAGE_OUTSIDE_SCOPE")
     if engine == "poppler":
@@ -94,7 +142,11 @@ def extract(path: Path, page: int, engine: str) -> tuple[str, dict]:
     if result.returncode:
         raise failure("NONZERO_EXIT")
     expected = {FONT_CLASS: 15} if engine == "poppler" and page in WARNED else {}
-    if observed != expected:
+    if engine == "mupdf" and icc_control_verified is True:
+        if result.stderr != ICC_STDERR:
+            raise failure("WARNING_SURFACE_MISMATCH")
+        observed = {ICC_CLASS: 1}
+    elif observed != expected:
         raise failure("WARNING_SURFACE_MISMATCH")
     try:
         raw = result.stdout.decode("utf-8", errors="strict")
@@ -109,9 +161,9 @@ def extract(path: Path, page: int, engine: str) -> tuple[str, dict]:
                         "raw_sha256": hashlib.sha256(result.stdout).hexdigest()}
 
 
-def compare_page(path: Path, page: int) -> dict:
+def compare_page(path: Path, page: int, *, icc_control_verified: bool = False) -> dict:
     a, am = extract(path, page, "poppler")
-    b, bm = extract(path, page, "mupdf")
+    b, bm = extract(path, page, "mupdf", icc_control_verified=icc_control_verified)
     return {"physical_page": page, "scope": "OBSERVED_INTERIOR_FOLIO" if page in WARNED else "QUIET_CONTROL",
             "poppler": am, "mupdf": bm,
             "agreement": "BOTH_EMPTY" if not a and not b else "CANONICAL_EQUAL" if a == b else "CANONICAL_DIFFERS",
@@ -145,12 +197,14 @@ def compare(path: Path) -> dict:
     if not re.fullmatch(rb"(?:mutool|MuPDF) version 1\.23\.10\s*", v.stdout + v.stderr):
         raise ComparisonFailure("tool_version", "VERSION_MISMATCH", engine="mupdf",
                                 exit_code=v.returncode, stderr_present=bool(v.stderr))
-    versions["mutool"] = "1.23.10"
-    rows = [compare_page(path, page) for page in PAGES]
+    versions["mutool"] = MUPDF_VERSION
+    control = verify_mupdf_control()
+    rows = [compare_page(path, page, icc_control_verified=True) for page in PAGES]
     if strict_call(file_identity, path, stage="carrier_recheck") != CARRIER:
         raise ComparisonFailure("carrier_recheck", "CARRIER_CHANGED")
     return {"schema": "scriptorium-perelman-extractor-disagreement-v1", "source_free": True,
             "carrier": CARRIER, "tool_versions": versions, "physical_page_count": 223,
+            "mupdf_warning_control": control,
             "comparison": "NFC_WHITESPACE_COLLAPSE_CASE_ORTHOGRAPHY_PUNCTUATION_PRESERVED",
             "pages": rows, "accuracy_status": "NOT_RUN", "strict_text_layer_qualification": "NOT_QUALIFIED",
             "extraction_strategy": "NOT_RUN", "literary_body_frozen": False,

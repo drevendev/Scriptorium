@@ -47,6 +47,11 @@ jobs:
             -o "$temp/carrier.pdf"
           test "$(wc -c < "$temp/carrier.pdf")" = 28168847
           printf '%s  %s\n' '3c616f547ff283a2cafd1ac26b448a8e8013f648' "$temp/carrier.pdf" | sha1sum --check --status
+          if ! printf '%s  %s\n' '3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61' "$temp/carrier.pdf" | sha256sum --check --status; then
+            echo 'Carrier SHA-256 check failed; no receipt generated.' >&2
+            exit 2
+          fi
+          echo 'Carrier size, SHA-1 and SHA-256 verified.'
           python -m scriptorium.local_pdf_preflight "$temp/carrier.pdf" --all-pages --expect-page-count 223 \
             --expect-sha256 3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61 \
             > "$temp/receipt.json"

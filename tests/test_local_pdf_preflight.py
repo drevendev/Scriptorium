@@ -3,6 +3,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 import hashlib
+import json
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -144,3 +146,86 @@ class LocalPdfPreflightTests(unittest.TestCase):
                           "--expect-sha256", expected])
             self.assertEqual(failure.exception.code, 2)
             self.assertEqual(stdout.getvalue(), "")
+
+    def run_cli_failure(self, side_effect, *, expected=None):
+        stdout, stderr = StringIO(), StringIO()
+        if expected is None:
+            expected = file_identity(self.path)["sha256"]
+        with patch("scriptorium.local_pdf_preflight.subprocess.run", side_effect=side_effect) as run:
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as failure:
+                    main([str(self.path), "--all-pages", "--expect-page-count", "3",
+                          "--expect-sha256", expected])
+        self.assertEqual(failure.exception.code, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        message = stderr.getvalue()
+        for secret in ("private words", "private provider warning", str(self.path)):
+            self.assertNotIn(secret, message)
+        prefix = "PDF preflight failed; no receipt generated. "
+        self.assertTrue(message.startswith(prefix))
+        diagnostic = json.loads(message[len(prefix):])
+        self.assertEqual(set(diagnostic), {"stage", "reason", "tool", "tool_version",
+                                          "physical_page", "exit_code", "stderr_present"})
+        return diagnostic, run
+
+    def provider_response(self, args, **kwargs):
+        if args[-1] == "-v":
+            return subprocess.CompletedProcess(args, 0, b"", f"{args[0]} version 24.02.0\n".encode())
+        if args[0] == "pdfinfo":
+            return subprocess.CompletedProcess(args, 0, b"Pages: 3\n", b"")
+        return subprocess.CompletedProcess(args, 0, b"private words\n", b"")
+
+    def test_cli_warning_fails_closed_with_exact_page_and_no_provider_text(self):
+        def warning(args, **kwargs):
+            if args[0] == "pdftotext" and "-f" in args and args[2] == "2":
+                return subprocess.CompletedProcess(args, 0, b"private words", b"private provider warning")
+            return self.provider_response(args, **kwargs)
+        diagnostic, run = self.run_cli_failure(warning)
+        self.assertEqual(diagnostic, {"stage": "extraction", "reason": "STDERR_WARNING",
+                                     "tool": "pdftotext", "tool_version": "24.02.0",
+                                     "physical_page": 2, "exit_code": 0, "stderr_present": True})
+        self.assertFalse(any("-f" in c.args[0] and c.args[0][2] == "3" for c in run.call_args_list))
+
+    def test_cli_metadata_nonzero_and_count_mismatch_are_distinct(self):
+        for response, reason, code, warning in [
+            ((1, b"private words", b"private provider warning"), "NONZERO_EXIT", 1, True),
+            ((0, b"Pages: 4\n", b""), "PAGE_COUNT_MISMATCH", 0, False),
+            ((0, b"private words", b""), "AMBIGUOUS_PAGE_COUNT", 0, False),
+            ((0, b"\xff", b""), "INVALID_UTF8", 0, False),
+        ]:
+            with self.subTest(reason=reason):
+                def metadata(args, **kwargs):
+                    if args[0] == "pdfinfo" and args[-1] != "-v":
+                        return subprocess.CompletedProcess(args, *response)
+                    return self.provider_response(args, **kwargs)
+                diagnostic, run = self.run_cli_failure(metadata)
+                self.assertEqual(diagnostic, {"stage": "metadata", "reason": reason,
+                                             "tool": "pdfinfo", "tool_version": "24.02.0",
+                                             "physical_page": None, "exit_code": code,
+                                             "stderr_present": warning})
+                self.assertFalse(any("-f" in c.args[0] for c in run.call_args_list))
+
+    def test_cli_version_failure_and_transient_execution_are_distinct(self):
+        for error, reason, warning in [
+            (OSError("private provider warning"), "EXECUTION_ERROR", None),
+            (subprocess.TimeoutExpired(["private words"], 90, stderr=b"private provider warning"),
+             "TIMEOUT", True),
+        ]:
+            with self.subTest(reason=reason):
+                diagnostic, run = self.run_cli_failure(error)
+                self.assertEqual(diagnostic, {"stage": "tool_version", "reason": reason,
+                                             "tool": "pdfinfo", "tool_version": None,
+                                             "physical_page": None, "exit_code": None,
+                                             "stderr_present": warning})
+                self.assertEqual(run.call_count, 1)
+
+    def test_cli_signature_and_hash_fail_before_provider(self):
+        diagnostic, run = self.run_cli_failure(self.provider_response, expected="0" * 64)
+        self.assertEqual(diagnostic["reason"], "SHA256_MISMATCH")
+        self.assertEqual(diagnostic["stage"], "carrier_identity")
+        run.assert_not_called()
+        self.path.write_bytes(b"private words")
+        diagnostic, run = self.run_cli_failure(self.provider_response, expected="0" * 64)
+        self.assertEqual(diagnostic["reason"], "INVALID_SIGNATURE")
+        self.assertEqual(diagnostic["stage"], "carrier_identity")
+        run.assert_not_called()

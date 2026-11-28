@@ -1,0 +1,79 @@
+name: Perelman 1913 bounded extractor disagreement
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/perelman-extractor-comparison.yml"
+      - "scriptorium/perelman_extractor_comparison.py"
+      - "tests/test_perelman_extractor_comparison.py"
+      - "scriptorium/pdf_warning_inventory.py"
+      - "scriptorium/local_pdf_preflight.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extractor-disagreement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Python 3.13
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Test diagnostic and strict qualification separately
+        run: python -m unittest tests.test_perelman_extractor_comparison tests.test_local_pdf_preflight tests.test_pdf_warning_inventory -v
+      - name: Install independent pinned extractor
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends mupdf-tools=1.23.10+ds1-1build3
+          test "$(dpkg-query -W -f='${Version}' mupdf-tools)" = '1.23.10+ds1-1build3'
+          command -v pdftotext
+          command -v pdfinfo
+      - name: Compare three observed interior folios and two quiet controls
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p build/repro
+          curl --fail --silent --show-error --location --max-redirs 3 --proto '=https' --max-time 120 --max-filesize 28168847 \
+            --user-agent 'Scriptorium research (https://github.com/drevendev/Scriptorium)' \
+            'https://upload.wikimedia.org/wikipedia/commons/8/8c/%D0%9F%D0%B5%D1%80%D0%B5%D0%BB%D1%8C%D0%BC%D0%B0%D0%BD_%D0%AF.%D0%98._%D0%97%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F_%D1%84%D0%B8%D0%B7%D0%B8%D0%BA%D0%B0._%D0%9A%D0%BD%D0%B8%D0%B3%D0%B0_1_%281913%29.pdf' \
+            -o "$temp/carrier.pdf"
+          test "$(wc -c < "$temp/carrier.pdf")" = 28168847
+          printf '%s  %s\n' '3c616f547ff283a2cafd1ac26b448a8e8013f648' "$temp/carrier.pdf" | sha1sum --check --status
+          if ! printf '%s  %s\n' '3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61' "$temp/carrier.pdf" | sha256sum --check --status; then
+            echo 'Carrier SHA-256 check failed; no receipt generated.' >&2
+            exit 2
+          fi
+          echo 'Carrier size, SHA-1 and SHA-256 verified.'
+          python -m scriptorium.perelman_extractor_comparison "$temp/carrier.pdf" > "$temp/comparison.json"
+          python - "$temp/comparison.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          r = json.loads(Path(sys.argv[1]).read_text())
+          assert r["source_free"] is True
+          assert r["accuracy_status"] == "NOT_RUN"
+          assert r["strict_text_layer_qualification"] == "NOT_QUALIFIED"
+          assert r["extraction_strategy"] == "NOT_RUN"
+          assert [p["physical_page"] for p in r["pages"]] == [59, 109, 159, 202, 203]
+          assert all(p["reference_errors"] is None for p in r["pages"])
+          assert all(not r[k] for k in ("literary_body_frozen", "admitted_for_calibration",
+                     "m2_parity_admissible", "rights_independently_verified",
+                     "minimum_300k_proved_from_frozen_body", "ocr_correctness_verified"))
+          print(json.dumps(r, sort_keys=True))
+          PY
+          cp "$temp/comparison.json" build/repro/perelman-1913.extractor-disagreement.json
+      - name: Upload source-free diagnostic only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perelman-1913-extractor-disagreement
+          path: build/repro/perelman-1913.extractor-disagreement.json
+          if-no-files-found: error
+          retention-days: 7

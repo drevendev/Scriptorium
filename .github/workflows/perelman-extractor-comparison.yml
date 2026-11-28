@@ -61,6 +61,92 @@ jobs:
             exit 2
           fi
           echo 'Carrier size, SHA-1 and SHA-256 verified.'
+          # Diagnostic only: exact byte classification, never an extraction allowlist.
+          python - "$temp/carrier.pdf" "$temp/control.pdf" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          from scriptorium.perelman_extractor_comparison import CARRIER, PAGES, file_identity, process
+
+          # Known provider message from ArtifexSoftware/mupdf tag 1.23.10,
+          # source/fitz/colorspace.c, fz_enable_icc. Hypothesis until observed.
+          ICC = b'warning: ICC support is not available\n'
+          def classify(stderr):
+              return 'QUIET' if stderr == b'' else 'EXACT_ICC_ONLY' if stderr == ICC else 'UNKNOWN_OR_MIXED'
+
+          assert classify(ICC) == 'EXACT_ICC_ONLY'
+          assert classify(b'') == 'QUIET'
+          for invalid in [ICC + ICC, ICC + b'PRIVATE\n', ICC[:-1], b' ' + ICC, b'PRIVATE\n']:
+              assert classify(invalid) == 'UNKNOWN_OR_MIXED'
+
+          def fixture():
+              stream = b'BT /F1 12 Tf 20 40 Td (Control text) Tj ET\n'
+              objects = [
+                  b'<< /Type /Catalog /Pages 2 0 R >>',
+                  b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+                  b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+                  b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+                  b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'endstream',
+              ]
+              pdf = bytearray(b'%PDF-1.4\n')
+              offsets = []
+              for i, obj in enumerate(objects, 1):
+                  offsets.append(len(pdf))
+                  pdf.extend(b'%d 0 obj\n' % i + obj + b'\nendobj\n')
+              xref = len(pdf)
+              pdf.extend(b'xref\n0 6\n0000000000 65535 f \n')
+              for offset in offsets:
+                  pdf.extend(b'%010d 00000 n \n' % offset)
+              pdf.extend(b'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref)
+              return bytes(pdf)
+
+          def probe(path, page):
+              try:
+                  p = process(['mutool', 'draw', '-q', '-F', 'txt', str(path), str(page)])
+              except subprocess.TimeoutExpired:
+                  return {'status': 'TIMEOUT', 'exit_code': None, 'warning_surface': None}, None, False
+              except OSError:
+                  return {'status': 'EXECUTION_ERROR', 'exit_code': None, 'warning_surface': None}, None, False
+              return {
+                  'status': 'COMPLETED' if p.returncode == 0 else 'NONZERO_EXIT',
+                  'exit_code': p.returncode,
+                  'warning_surface': classify(p.stderr),
+                  'stderr_line_count': len(p.stderr.splitlines()),
+              }, p.stderr, b' '.join(p.stdout.split()) == b'Control text'
+
+          carrier, control = map(Path, sys.argv[1:])
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit('Warning control carrier identity mismatch.')
+          try:
+              version = process(['mutool', '-v'])
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit('Warning control version probe failed.') from None
+          if version.returncode or not re.fullmatch(rb'(?:mutool|MuPDF) version 1\.23\.10\s*', version.stdout + version.stderr):
+              raise SystemExit('Warning control version mismatch.')
+          control.write_bytes(fixture())
+          baseline, stderr, control_text_equal = probe(control, 1)
+          control_valid = baseline['status'] == 'COMPLETED' and control_text_equal
+          rows = []
+          for page in PAGES:
+              row, observed, _ = probe(carrier, page)
+              rows.append({
+                  'physical_page': page, **row,
+                  'stderr_bytes_equal_valid_control': observed == stderr if control_valid and observed is not None else None,
+                  'exact_icc_reproduced_on_control_and_carrier': control_valid and baseline['warning_surface'] == 'EXACT_ICC_ONLY'
+                      and row['status'] == 'COMPLETED' and row['warning_surface'] == 'EXACT_ICC_ONLY',
+              })
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit('Warning control carrier changed.')
+          receipt = {
+              'schema': 'scriptorium-perelman-mupdf-warning-control-v1',
+              'source_free': True, 'carrier': CARRIER, 'mutool_version': '1.23.10',
+              'control': {**baseline, 'synthetic_text_exact': control_text_equal, 'valid': control_valid},
+              'pages': rows, 'warning_policy_changed': False,
+              'strict_text_layer_qualification': 'NOT_QUALIFIED', 'accuracy_status': 'NOT_RUN',
+              'admitted_for_calibration': False, 'm2_parity_admissible': False,
+          }
+          Path('build/repro/perelman-1913.mupdf-warning-control.json').write_text(json.dumps(receipt, sort_keys=True) + '\n')
+          print(json.dumps(receipt, sort_keys=True))
+          PY
           python -m scriptorium.perelman_extractor_comparison "$temp/carrier.pdf" > "$temp/comparison.json"
           python - "$temp/comparison.json" <<'PY'
           import json, sys
@@ -78,6 +164,14 @@ jobs:
           print(json.dumps(r, sort_keys=True))
           PY
           cp "$temp/comparison.json" build/repro/perelman-1913.extractor-disagreement.json
+      - name: Upload warning control separately from strict comparison
+        if: ${{ always() && hashFiles('build/repro/perelman-1913.mupdf-warning-control.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perelman-1913-mupdf-warning-control
+          path: build/repro/perelman-1913.mupdf-warning-control.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload source-free diagnostic only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

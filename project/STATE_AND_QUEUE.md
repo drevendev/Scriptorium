@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 649
+STATE_REVISION: 650
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-11-28
-LAST_RESULT: #668 merged at 1741948b; seven matched rasters, stock rus 0 and Iskra orus 124 historical glyph occurrences; accuracy NOT_RUN.
+LAST_RESULT: #669 merged at ed8819b8; private region OCR harness accepted; independent scan references unavailable, accuracy NOT_RUN.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PETERSBURG-OCR-REGIONS-001
-ISSUE: #651
+UNIT_ID: SCRIP-PERELMAN-PDF-TEXT-LAYER-001
+ISSUE: #652
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-petersburg-ocr-regions-651
-BASE: 1741948bf8cc25f38b58d42962b6f1baef8f66b4
+BRANCH: scrip-perelman-pdf-text-layer-652
+BASE: ed8819b8f8bb3c5fc060c32fdd8b56fcca221bf4
 
-ACCEPTANCE: Lossless bounded PGM region cropping, exact full-page and crop hashes, identical model inputs and matched PSM, private region references, source-free aligned metrics; tests and later independent exact-head acceptance. Real scan-checked accuracy remains NOT_RUN.
+ACCEPTANCE: Hosted source-free Poppler inventory of all 223 physical pages, exact byte count and both pinned carrier hashes, ordered per-page counts, aggregate counts and framed output digest. Record extraction strategy from real measurements, not from the companion DjVu. No printed-folio map, body selection, OCR accuracy or admission promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,12 +22,12 @@ Milestone: extend source-backed measured-work coverage with modernist fiction an
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
+| P1 | #652 Perelman 1913 PDF physical inventory | All 223 exact-carrier text-layer counts and extraction strategy; then separately corroborate printed folios and body boundaries | No extrapolation from sampled anchors or separate DjVu carrier; hosted inventory candidate |
+| P1 held | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness merged (#669) |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |
 | P1 held | #627 Kropotkin XIII source gap | New scan-backed independent editorial evidence; partial preview rejected by 0/2 controls | Modern upstream gap; no mixed body; unchanged blocker excluded |
 | P2 | #282 candidate identity/enum feasibility | New independent control evidence before another native experiment | Strict national-label qualification false; no repeated unchanged probe |
-| P2 | #652 Perelman 1913 PDF physical page map | Exact 223-page carrier inventory, printed-folio and literary-body boundary evidence | No extrapolation from sampled anchors or separate DjVu carrier |
 | P4 | #284 licensing/attribution | Rights-holder-approved guidance, no unilateral relicensing | Owner/rights holder |
 | P5 | #563 public tag profiles | Evidence/versioned profiles without invented tags | Curated rights-cleared tag evidence |
 

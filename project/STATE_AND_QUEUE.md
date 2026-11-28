@@ -1,8 +1,8 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 651
+STATE_REVISION: 652
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-11-28
+LAST_COMMITTED_RUN_AT: 2026-11-29
 LAST_RESULT: #669 merged at ed8819b8; private region OCR harness accepted; independent scan references unavailable, accuracy NOT_RUN.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
@@ -14,7 +14,7 @@ STATUS: PR_CANDIDATE; later independent exact-head acceptance required
 BRANCH: scrip-perelman-pdf-text-layer-652
 BASE: ed8819b8f8bb3c5fc060c32fdd8b56fcca221bf4
 
-ACCEPTANCE: Exact carrier warning inventory verified (223 physical pages; 221 warned, 3,315 font-attribute warnings; 202/203 quiet). Strict extraction remains refused; no qualified text receipt. Separate bounded Poppler/MuPDF comparison on pages 59/109/159/202/203 must either yield a source-free disagreement receipt or identify the exact refusal stage/engine/page and fixed reason. Independent physical-page references remain required for accuracy; no extraction strategy, body, rights, or admission promotion from agreement.
+ACCEPTANCE: Exact carrier warning inventory verified (223 physical pages; 221 warned, 3,315 font-attribute warnings; 202/203 quiet). Strict extraction remains refused; no qualified text receipt. Exact-head comparison `3abc4035f6b116ed9c7e9e00a0ae00848107abe1` completed (run 46198244842/job 141144272198): three observed interior folios differ by 43/42/46 canonical code points and 47/36/45 whitespace tokens (edit distances); quiet controls 202/203 both empty. Independently downloaded both ZIPs, verified CRC and SHA-256, retained exact source-free JSON blobs `730ab440d5a6b13cbbc8338da398bd6dce7eccb8` and `be973e2f86259407fc5c136a692ff522fc7b8430`. Original strict job 46198244796 failed; no merge or qualification from the diagnostic. Independent physical-page references remain required for accuracy; no extraction strategy, body, rights, or admission promotion from agreement.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: extend source-backed measured-work coverage with modernist fiction an
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #652 Perelman 1913 PDF extractor diagnostic | Exact five-page replay with bounded refusal context or disagreement receipt; independent scan references before fidelity decisions | Strict text layer not qualified; no extrapolation from sampled anchors or separate DjVu carrier |
+| P1 held | #652 Perelman 1913 PDF extractor fidelity | Independently transcribe exact raster-bound areas on observed pages 59/159 and an ordinary control, freeze reference before reading extractor output; matched-region CER/WER and layout/glyph distinctions | Exact carrier retrieval locally failed DNS (curl 6) on 2026-11-29; no manual references; strict text layer not qualified. Resume on verified raster/reference availability; no extrapolation from separate DjVu carrier |
 | P1 held | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness merged (#669) |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |

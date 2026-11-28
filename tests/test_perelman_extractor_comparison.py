@@ -88,6 +88,7 @@ class ExtractorComparisonTests(unittest.TestCase):
              patch.object(subject, "_run", return_value="Pages: 223\nEncrypted: no\n"), \
              patch.object(subject, "process", side_effect=[
                  self.response(b"", b"mutool version 1.23.10\n"),
+                 self.response(b"Control text\n", subject.ICC_STDERR),
                  self.response(b"PRIVATE_PROSE", self.warning),
                  self.response(b"PRIVATE_PROSE", b"warning: PRIVATE_FONT\n"),
              ]) as run, redirect_stderr(StringIO()) as err, redirect_stdout(StringIO()) as out:
@@ -102,7 +103,7 @@ class ExtractorComparisonTests(unittest.TestCase):
             "engine": "mupdf", "physical_page": 59, "exit_code": 0,
             "stderr_present": True, "warning_classes": {"UNKNOWN_PROVIDER_LINE": 1},
         })
-        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_count, 4)
 
     def test_extraction_failure_codes_keep_provider_bytes_private(self):
         cases = [
@@ -144,3 +145,79 @@ class ExtractorComparisonTests(unittest.TestCase):
                 self.assertEqual(exc.exception.diagnostic["reason"], "STDERR_WARNING")
                 self.assertTrue(exc.exception.diagnostic["stderr_present"])
                 self.assertNotIn("PRIVATE", json.dumps(exc.exception.diagnostic))
+
+    def test_exact_icc_requires_fresh_control(self):
+        icc = subject.ICC_STDERR
+        with patch.object(subject, "process", return_value=self.response(b"Sample", icc)):
+            with self.assertRaises(subject.ComparisonFailure):
+                subject.extract(Path("PRIVATE.pdf"), 59, "mupdf")
+            text, metadata = subject.extract(Path("PRIVATE.pdf"), 59, "mupdf",
+                                             icc_control_verified=True)
+            self.assertEqual(text, "Sample")
+            self.assertEqual(metadata["warning_classes"], {subject.ICC_CLASS: 1})
+        for bad in (b"", icc + icc, icc + b"PRIVATE\n", b"PRIVATE\n" + icc,
+                    icc[:-1], b" " + icc, icc.replace(b"\n", b"\r\n")):
+            with self.subTest(stderr_length=len(bad)), patch.object(
+                    subject, "process", return_value=self.response(b"PRIVATE", bad)):
+                with self.assertRaises(subject.ComparisonFailure) as exc:
+                    subject.extract(Path("PRIVATE.pdf"), 59, "mupdf", icc_control_verified=True)
+                self.assertEqual(exc.exception.diagnostic["reason"], "WARNING_SURFACE_MISMATCH")
+                self.assertNotIn("PRIVATE", json.dumps(exc.exception.diagnostic))
+
+    def test_control_must_match_text_exit_and_exact_warning(self):
+        good = self.response(b"Control text\n", subject.ICC_STDERR)
+        with patch.object(subject, "process", return_value=good) as run:
+            receipt = subject.verify_mupdf_control()
+            self.assertEqual(receipt, {"synthetic_text_exact": True, "exact_sole_icc_warning": True,
+                                       "exit_code": 0, "version": "1.23.10"})
+            self.assertEqual(run.call_args.args[0][:5], ["mutool", "draw", "-q", "-F", "txt"])
+        for bad in (self.response(b"PRIVATE", subject.ICC_STDERR),
+                    self.response(b"Control text", b""),
+                    self.response(b"Control text", subject.ICC_STDERR * 2),
+                    self.response(b"Control text", subject.ICC_STDERR + b"PRIVATE\n"),
+                    self.response(b"Control text", subject.ICC_STDERR, 1)):
+            with patch.object(subject, "process", return_value=bad):
+                with self.assertRaises(subject.ComparisonFailure) as exc:
+                    subject.verify_mupdf_control()
+                self.assertEqual(exc.exception.diagnostic["stage"], "warning_control")
+                self.assertNotIn("PRIVATE", json.dumps(exc.exception.diagnostic))
+
+    def test_version_and_control_gate_precede_carrier_extraction(self):
+        with patch.object(subject.Path, "resolve", return_value=Path("PRIVATE.pdf")), \
+             patch.object(subject, "file_identity", return_value=subject.CARRIER), \
+             patch.object(subject, "_version", return_value="24.02.0"), \
+             patch.object(subject, "_run", return_value="Pages: 223\nEncrypted: no\n"):
+            for responses, stage in [
+                ([self.response(b"", b"mutool version 1.23.11\n")], "tool_version"),
+                ([self.response(b"", b"mutool version 1.23.10\n"),
+                  self.response(b"PRIVATE", subject.ICC_STDERR)], "warning_control"),
+            ]:
+                with patch.object(subject, "process", side_effect=responses) as run:
+                    with self.assertRaises(subject.ComparisonFailure) as exc:
+                        subject.compare(Path("PRIVATE.pdf"))
+                    self.assertEqual(exc.exception.diagnostic["stage"], stage)
+                    self.assertEqual(run.call_count, len(responses))
+                    self.assertNotIn("PRIVATE", json.dumps(exc.exception.diagnostic))
+
+    def test_full_candidate_replay_has_five_scoped_rows_and_no_accuracy(self):
+        responses = [self.response(b"", b"mutool version 1.23.10\n"),
+                     self.response(b"Control text", subject.ICC_STDERR)]
+        for page in subject.PAGES:
+            responses.extend([self.response(b"Sample", self.warning if page in subject.WARNED else b""),
+                              self.response(b"Sample", subject.ICC_STDERR)])
+        with patch.object(subject.Path, "resolve", return_value=Path("PRIVATE.pdf")), \
+             patch.object(subject, "file_identity", return_value=subject.CARRIER), \
+             patch.object(subject, "_version", return_value="24.02.0"), \
+             patch.object(subject, "_run", return_value="Pages: 223\nEncrypted: no\n"), \
+             patch.object(subject, "process", side_effect=responses) as run:
+            receipt = subject.compare(Path("PRIVATE.pdf"))
+        self.assertEqual(run.call_count, 12)
+        self.assertEqual([row["physical_page"] for row in receipt["pages"]], list(subject.PAGES))
+        self.assertTrue(receipt["mupdf_warning_control"]["exact_sole_icc_warning"])
+        self.assertTrue(all(row["mupdf"]["warning_classes"] == {subject.ICC_CLASS: 1}
+                            for row in receipt["pages"]))
+        self.assertEqual(receipt["accuracy_status"], "NOT_RUN")
+        self.assertEqual(receipt["strict_text_layer_qualification"], "NOT_QUALIFIED")
+        self.assertFalse(receipt["admitted_for_calibration"])
+        self.assertFalse(receipt["m2_parity_admissible"])
+        self.assertNotIn("Sample", json.dumps(receipt))

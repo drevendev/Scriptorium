@@ -29,13 +29,21 @@ jobs:
           python-version: "3.13"
       - name: Test diagnostic and strict qualification separately
         run: python -m unittest tests.test_perelman_extractor_comparison tests.test_local_pdf_preflight tests.test_pdf_warning_inventory -v
-      - name: Install independent pinned extractor
+      - name: Install and probe both extractors
         run: |
           set -euo pipefail
+          if ! command -v pdfinfo || ! command -v pdftotext; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
           sudo apt-get install -y --no-install-recommends mupdf-tools=1.23.10+ds1-1build3
           test "$(dpkg-query -W -f='${Version}' mupdf-tools)" = '1.23.10+ds1-1build3'
           command -v pdftotext
           command -v pdfinfo
+          command -v mutool
+          pdftotext -v
+          pdfinfo -v
+          mutool -v
       - name: Compare three observed interior folios and two quiet controls
         run: |
           set -euo pipefail

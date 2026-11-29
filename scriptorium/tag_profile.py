@@ -59,6 +59,11 @@ def _edition(snapshot, claimed):
     for field in ("key", "candidate_id", "edition_id"):
         if type(claimed[field]) is not str or not claimed[field].strip():
             raise ValueError("invalid edition identity: " + field)
+    translator = claimed["translator"]
+    if translator is not None:
+        _exact(translator, ("id", "name", "authority_trace"), "translator identity")
+        if any(type(value) is not str or not value.strip() for value in translator.values()):
+            raise ValueError("invalid translator identity")
     if type(claimed["source_sha256"]) is not str or not _HASH.fullmatch(claimed["source_sha256"]):
         raise ValueError("invalid source hash")
     if snapshot.get("text_status") != "measured" or snapshot.get("language") != "ru":

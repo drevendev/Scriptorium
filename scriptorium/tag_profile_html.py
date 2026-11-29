@@ -5,6 +5,7 @@ publishes anything and never upgrades curator claims into verified rights.
 """
 from __future__ import annotations
 
+from collections import Counter
 from html import escape
 from math import isfinite, sqrt
 import re
@@ -167,6 +168,31 @@ def _validated(report: dict) -> list[dict]:
 
 
 
+def _membership_overview(tags: list[dict]) -> str:
+    """Show overlapping cohorts without pretending they are independent samples."""
+    membership = Counter(work["key"] for tag in tags for work in tag["works"])
+    total = sum(membership.values())
+    shared = sum(count > 1 for count in membership.values())
+    parts = [
+        '<section class="membership" aria-labelledby="membership-title">',
+        '<h3 id="membership-title">Edition membership and overlap</h3>',
+        f'<p>Distinct confirmed editions: <strong>{len(membership)}</strong>. '
+        f'Total tag memberships: <strong>{total}</strong>. '
+        f'Editions in multiple tags: <strong>{shared}</strong>.</p>',
+        '<p>Tags may share editions. Their means are descriptive, not independent '
+        'samples or evidence of a tag effect. Counts below describe confirmed '
+        'membership, not metric-specific observed samples.</p>',
+        '<ul class="membership-list">',
+    ]
+    for tag in tags:
+        count = tag["confirmed_work_count"]
+        overlap = sum(membership[work["key"]] > 1 for work in tag["works"])
+        parts.append(f'<li><strong>{_esc(tag["label"])}</strong> '
+                     f'(<code>{_esc(tag["tag_id"])}</code>): {overlap} of {count} '
+                     'confirmed editions also in another tag.</li>')
+    return "\n".join(parts + ['</ul></section>'])
+
+
 def _chart_overview(tags: list[dict]) -> str:
     """Compare like-unit tag means; absent observations are visibly unplotted."""
     parts = ['<section class="overview" aria-labelledby="overview-title">',
@@ -174,6 +200,7 @@ def _chart_overview(tags: list[dict]) -> str:
              '<p>Five separate metric scales. Bars show only observed, unweighted tag means; '
              'labels, sample counts and the tables below provide the accessible numeric alternative. '
              'These are curator-declared descriptive extensions, not verified public profiles.</p>']
+    parts.append(_membership_overview(tags))
     for index, (metric, unit) in enumerate(FEATURES.items(), 1):
         rows = [(tag, next(row for row in tag["metrics"] if row["id"] == metric)) for tag in tags]
         observed = [row["mean_per_work"] for _, row in rows if row["mean_per_work"] is not None]
@@ -266,6 +293,7 @@ def render_tag_profiles_html(report: dict) -> str:
 h1,h2{line-height:1.15}h1{font-size:clamp(1.85rem,5vw,3rem)}h2{font-size:1.45rem}small{font-size:.75em;font-weight:normal}
 .intro,.size{line-height:1.65}.caution{padding:.7rem 1rem;border-left:4px solid #9d662a;background:#f4e8d2}
 .overview{margin:2rem 0;padding:1.25rem;background:#eaf2ec;border:1px solid #aebcb6;border-radius:.6rem}
+.membership{line-height:1.5;overflow-wrap:anywhere}.membership-list{padding-left:1.25rem}.membership-list li{margin:.35rem 0}
 .metric-chart{margin:1.5rem 0;padding:1rem;background:white;border:1px solid #bdccc4;border-radius:.4rem}
 .metric-chart h3{margin:.2rem 0}.chart-scale{font-size:.91rem;line-height:1.5}
 .bar-list{list-style:none;margin:0;padding:0}.bar-list li{margin:.9rem 0}

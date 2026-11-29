@@ -42,6 +42,41 @@ def report():
 
 
 class TagProfileHtmlTests(unittest.TestCase):
+    def test_membership_overlap_uses_distinct_validated_editions(self):
+        r = report()
+        second = deepcopy(r["tags"][0])
+        second.update(tag_id="another", label="Another tag", confirmed_work_count=1,
+                      sample_warning="SINGLE_WORK", works=second["works"][:1])
+        for row in second["metrics"]:
+            if row["observed_count"]:
+                row.update(observed_count=1, missing_count=0, mean_per_work=4.2,
+                           minimum=4.2, maximum=4.2, population_stddev_between_works=None)
+            else:
+                row["missing_count"] = 1
+        r["tags"].append(second)
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>2</strong>", html)
+        self.assertIn("Total tag memberships: <strong>3</strong>", html)
+        self.assertIn("Editions in multiple tags: <strong>1</strong>", html)
+        self.assertIn("1 of 2 confirmed editions also in another tag", html)
+        self.assertIn("1 of 1 confirmed editions also in another tag", html)
+        self.assertIn("0 of 0 confirmed editions also in another tag", html)
+        self.assertIn("not independent samples", html)
+        self.assertLess(html.index('id="membership-title"'), html.index('id="chart-1"'))
+
+    def test_membership_no_overlap_and_empty_taxonomy(self):
+        r = report()
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>2</strong>", html)
+        self.assertIn("Total tag memberships: <strong>2</strong>", html)
+        self.assertIn("Editions in multiple tags: <strong>0</strong>", html)
+        r["tags"] = [r["tags"][1]]
+        r["source_metric_profiles"] = None
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>0</strong>", html)
+        self.assertIn("Total tag memberships: <strong>0</strong>", html)
+        self.assertIn("0 of 0 confirmed editions also in another tag", html)
+
     def test_real_numerics_missing_and_no_data_are_distinct(self):
         html = render_tag_profiles_html(report())
         self.assertIn("4.7", html)

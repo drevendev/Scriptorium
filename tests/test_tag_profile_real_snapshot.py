@@ -105,6 +105,9 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                         self.assertEqual(csv_index[section, "mean_per_work"]["unit"], row["unit"])
                         self.assertEqual(csv_index[section, "mean_per_work"]["value"],
                                          "NOT_RUN" if not values else str(row["mean_per_work"]))
+            self.assertIn("Distinct confirmed editions: <strong>5</strong>", outputs["html"])
+            self.assertIn("Total tag memberships: <strong>6</strong>", outputs["html"])
+            self.assertIn("Editions in multiple tags: <strong>1</strong>", outputs["html"])
             self.assertEqual(outputs["html"].count('class="metric-chart"'), len(FEATURES))
             self.assertNotIn("<script", outputs["html"].lower())
             saved.write_text(outputs["json"], encoding="utf-8")

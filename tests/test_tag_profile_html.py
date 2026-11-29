@@ -1,6 +1,7 @@
 """Offline tag visualisation: source-free, accessible and fail-closed."""
 from copy import deepcopy
 from io import StringIO
+from statistics import mean, pstdev
 from pathlib import Path
 import contextlib
 import json
@@ -135,6 +136,36 @@ class TagProfileHtmlTests(unittest.TestCase):
         r["tags"][0]["works"][0]["source_sha256"] = "unknown"
         with self.assertRaisesRegex(ValueError, "hash"):
             render_tag_profiles_html(r)
+
+    def test_joint_mean_range_dispersion_for_three_or_more_observations(self):
+        from scriptorium.tag_profile_csv import render_tag_profiles_csv
+
+        for values, invalid in (([0, 5, 10], (3.9, 4.9)),
+                                ([0, 0, 0, 10], (3.6, 4.9)),
+                                ([0, 0, 10], (4.1, 4.9)),
+                                ([4.7000001, 4.7000002, 4.7000003], ())):
+            with self.subTest(values=values):
+                r = report()
+                tag = r["tags"][0]
+                for i in range(2, len(values)):
+                    work = deepcopy(tag["works"][0])
+                    work.update(key=f"extra-{i}", candidate_id=f"extra-work-{i}",
+                                edition_id=f"extra-edition-{i}", source_sha256=f"{i:064x}")
+                    tag["works"].append(work)
+                tag["confirmed_work_count"] = len(values)
+                for row in tag["metrics"]:
+                    row["missing_count"] = len(values)
+                row = tag["metrics"][0]
+                row.update(observed_count=len(values), missing_count=0,
+                           mean_per_work=round(mean(values), 6), minimum=min(values),
+                           maximum=max(values), population_stddev_between_works=round(pstdev(values), 6))
+                for render in (render_tag_profiles_html, render_tag_profiles_csv):
+                    render(r)
+                    for impossible in invalid:
+                        changed = deepcopy(r)
+                        changed["tags"][0]["metrics"][0]["population_stddev_between_works"] = impossible
+                        with self.assertRaisesRegex(ValueError, "dispersion"):
+                            render(changed)
 
     def test_means_and_population_dispersion_respect_observed_extrema(self):
         for mutation, reason in (

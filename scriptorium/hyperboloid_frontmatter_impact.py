@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+from enum import Enum
 import json
 from pathlib import Path
 
@@ -15,30 +17,85 @@ from .metrics import analyze_deterministic_metrics, METRIC_CONTRACT_ID, SCHEMA_V
 _TITLE = "Алексей Николаевич Толстой. Гиперболоид инженера Гарина"
 
 
+class RefusalCode(Enum):
+    INPUT_MANIFEST = "INPUT_MANIFEST"
+    PIN_VALIDATION = "PIN_VALIDATION"
+    SOURCE_FETCH = "SOURCE_FETCH"
+    SOURCE_BINDING = "SOURCE_BINDING"
+    STRUCTURE_PRECHECK = "STRUCTURE_PRECHECK"
+    HEADING_COUNT = "HEADING_COUNT"
+    NUMBERED_SEQUENCE = "NUMBERED_SEQUENCE"
+    FINAL_ORNAMENT = "FINAL_ORNAMENT"
+    TITLE_RENDER = "TITLE_RENDER"
+    TITLE_MISMATCH = "TITLE_MISMATCH"
+    PART_RENDER = "PART_RENDER"
+    EMPTY_PREFIX = "EMPTY_PREFIX"
+    FIRST_CHAPTER_BOUNDARY = "FIRST_CHAPTER_BOUNDARY"
+    BASELINE_RECONSTRUCTION = "BASELINE_RECONSTRUCTION"
+    TITLE_PREFIX = "TITLE_PREFIX"
+    NOTE_MISSING = "NOTE_MISSING"
+    PREFIX_MARKER = "PREFIX_MARKER"
+    BODY_IDENTITY = "BODY_IDENTITY"
+    BASELINE_IDENTITY = "BASELINE_IDENTITY"
+    ANALYSIS = "ANALYSIS"
+    NORMALIZATION_IDENTITY = "NORMALIZATION_IDENTITY"
+    METRIC_COMPARISON = "METRIC_COMPARISON"
+    OUTPUT = "OUTPUT"
+    UNCLASSIFIED = "UNCLASSIFIED"
+
+
+class FrontmatterRefusal(ValueError):
+    def __init__(self, code: RefusalCode):
+        self.code = code
+        super().__init__(code.value)
+
+
+@contextmanager
+def _stage(code: RefusalCode):
+    """Translate upstream exceptions into fixed source-free stage codes."""
+    try:
+        yield
+    except FrontmatterRefusal:
+        raise
+    except Exception:
+        raise FrontmatterRefusal(code) from None
+
+
 def project_without_frontmatter(raw: str) -> tuple[str, str, dict]:
     """Split only at the first numbered chapter; verify the entire rendered suffix."""
-    source = freeze._strip_leading_template(raw, "Отексте")
-    freeze._validate_observed_markup(source)
-    literary = freeze._strip_trailing_categories(source)
+    with _stage(RefusalCode.STRUCTURE_PRECHECK):
+        source = freeze._strip_leading_template(raw, "Отексте")
+        freeze._validate_observed_markup(source)
+        literary = freeze._strip_trailing_categories(source)
     headings = list(freeze._HEADING3_RE.finditer(literary))
     labels = [h.group("text").strip() for h in headings]
-    if (len(labels) != 132
-            or labels[1:-1] != [str(i) for i in range(1, 131)]
-            or " ".join(labels[-1].split()) != "* * *"):
-        raise ValueError("chapter or final ornament shape drift")
-    title = impact._render(headings[0].group())
+    if len(labels) != 132:
+        raise FrontmatterRefusal(RefusalCode.HEADING_COUNT)
+    if labels[1:-1] != [str(i) for i in range(1, 131)]:
+        raise FrontmatterRefusal(RefusalCode.NUMBERED_SEQUENCE)
+    if " ".join(labels[-1].split()) != "* * *":
+        raise FrontmatterRefusal(RefusalCode.FINAL_ORNAMENT)
+    with _stage(RefusalCode.TITLE_RENDER):
+        title = impact._render(headings[0].group())
     if " ".join(title.split()) != _TITLE:
-        raise ValueError("frontmatter title shape drift")
+        raise FrontmatterRefusal(RefusalCode.TITLE_MISMATCH)
     cut = headings[1].start()
-    prefix = impact._render(literary[:cut])
-    candidate = impact._render(literary[cut:])
-    baseline = freeze.extract_literary_body(raw)
-    if not prefix or not candidate.startswith("1\n\n"):
-        raise ValueError("frontmatter or first chapter boundary drift")
+    if any(m.start() < cut for m in freeze._SUP_U_PAIR_RE.finditer(literary)):
+        raise FrontmatterRefusal(RefusalCode.PREFIX_MARKER)
+    with _stage(RefusalCode.PART_RENDER):
+        prefix = impact._render(literary[:cut])
+        candidate = impact._render(literary[cut:])
+        baseline = freeze.extract_literary_body(raw)
+    if not prefix:
+        raise FrontmatterRefusal(RefusalCode.EMPTY_PREFIX)
+    if not candidate.startswith("1\n\n"):
+        raise FrontmatterRefusal(RefusalCode.FIRST_CHAPTER_BOUNDARY)
     if baseline != prefix + "\n\n" + candidate:
-        raise ValueError("frontmatter split does not reconstruct baseline")
-    if not prefix.startswith(title) or not prefix[len(title):].strip():
-        raise ValueError("frontmatter note missing")
+        raise FrontmatterRefusal(RefusalCode.BASELINE_RECONSTRUCTION)
+    if not prefix.startswith(title):
+        raise FrontmatterRefusal(RefusalCode.TITLE_PREFIX)
+    if not prefix[len(title):].strip():
+        raise FrontmatterRefusal(RefusalCode.NOTE_MISSING)
     return baseline, candidate, {
         "numbered_chapters": 130,
         "numbered_sequence_exact": True,
@@ -53,19 +110,25 @@ def project_without_frontmatter(raw: str) -> tuple[str, str, dict]:
 
 
 def build_receipt(revision: dict, body: dict, *, fetcher=freeze.fetch_pinned_wikitext) -> dict:
-    diagnostic._validate_pins(revision, body)
-    observed = fetcher(title=freeze.TITLE, revision_id=freeze.REVISION_ID)
-    audit = scope.build_receipt(revision, body, fetcher=lambda **_: dict(observed))
+    with _stage(RefusalCode.PIN_VALIDATION):
+        diagnostic._validate_pins(revision, body)
+    with _stage(RefusalCode.SOURCE_FETCH):
+        observed = fetcher(title=freeze.TITLE, revision_id=freeze.REVISION_ID)
+    with _stage(RefusalCode.SOURCE_BINDING):
+        audit = scope.build_receipt(revision, body, fetcher=lambda **_: dict(observed))
     baseline, candidate, structure = project_without_frontmatter(observed["wikitext"])
-    baseline_identity = freeze._body_identity(baseline)
-    candidate_identity = freeze._body_identity(candidate)
+    with _stage(RefusalCode.BODY_IDENTITY):
+        baseline_identity = freeze._body_identity(baseline)
+        candidate_identity = freeze._body_identity(candidate)
     if baseline_identity != body["literary_body_identity"]:
-        raise ValueError("baseline identity drift")
-    a, b = map(analyze_deterministic_metrics, (baseline, candidate))
+        raise FrontmatterRefusal(RefusalCode.BASELINE_IDENTITY)
+    with _stage(RefusalCode.ANALYSIS):
+        a, b = map(analyze_deterministic_metrics, (baseline, candidate))
     if (a["normalized_sha256"] != baseline_identity["normalized_sha256"]
             or b["normalized_sha256"] != candidate_identity["normalized_sha256"]):
-        raise ValueError("normalization identity drift")
-    rows = impact.compare_metrics(a, b)
+        raise FrontmatterRefusal(RefusalCode.NORMALIZATION_IDENTITY)
+    with _stage(RefusalCode.METRIC_COMPARISON):
+        rows = impact.compare_metrics(a, b)
     return {
         "receipt_version": "scriptorium-hyperboloid-frontmatter-sensitivity-v1",
         "revision_id": freeze.REVISION_ID,
@@ -101,11 +164,17 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        receipt = build_receipt(json.loads(args.revision_manifest.read_text(encoding="utf-8")),
-                                json.loads(args.body_manifest.read_text(encoding="utf-8")))
-        diagnostic.write_new(args.output, receipt)
+        with _stage(RefusalCode.INPUT_MANIFEST):
+            revision = json.loads(args.revision_manifest.read_text(encoding="utf-8"))
+            body = json.loads(args.body_manifest.read_text(encoding="utf-8"))
+        receipt = build_receipt(revision, body)
+        with _stage(RefusalCode.OUTPUT):
+            diagnostic.write_new(args.output, receipt)
+    except FrontmatterRefusal as exc:
+        code = exc.code if isinstance(exc.code, RefusalCode) else RefusalCode.UNCLASSIFIED
+        parser.exit(2, f"HYPERBOLOID_FRONTMATTER_IMPACT_REFUSED {code.value}\n")
     except Exception:
-        parser.exit(2, "HYPERBOLOID_FRONTMATTER_IMPACT_REFUSED\n")
+        parser.exit(2, "HYPERBOLOID_FRONTMATTER_IMPACT_REFUSED UNCLASSIFIED\n")
     return 0
 
 

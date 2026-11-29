@@ -1,4 +1,9 @@
 import json
+from contextlib import redirect_stderr
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import re
 import unittest
 
@@ -54,6 +59,61 @@ class FrontmatterImpactTests(unittest.TestCase):
         raw = fixture().replace("=== " + front._TITLE, "Unexpected prefix.\n\n=== " + front._TITLE, 1)
         with self.assertRaises(ValueError):
             front.project_without_frontmatter(raw)
+
+
+    def test_refusal_codes_distinguish_heading_and_prefix_failures(self):
+        raw = fixture()
+        for altered, code in (
+            (raw.replace(front._TITLE, "PRIVATE_TITLE", 1), front.RefusalCode.TITLE_MISMATCH),
+            (raw.replace("=== 2 ===", "=== 1 ===", 1), front.RefusalCode.NUMBERED_SEQUENCE),
+            (raw.replace("=== * * * ===", "=== 131 ===", 1), front.RefusalCode.FINAL_ORNAMENT),
+            (raw.replace("PRIVATE_NOTE. Авторская помета.", "", 1), front.RefusalCode.NOTE_MISSING),
+            (raw.replace("=== " + front._TITLE, "PRIVATE_PREFIX.\n\n=== " + front._TITLE, 1),
+             front.RefusalCode.TITLE_PREFIX),
+        ):
+            with self.subTest(code=code):
+                with self.assertRaises(front.FrontmatterRefusal) as cm:
+                    front.project_without_frontmatter(altered)
+                self.assertIs(cm.exception.code, code)
+                self.assertNotIn("PRIVATE_", str(cm.exception))
+
+    def test_prefix_marker_is_not_silently_removed(self):
+        raw = fixture()
+        marker = freeze._SUP_U_PAIR_RE.search(raw).group()
+        moved = raw.replace(marker, "", 1).replace("PRIVATE_NOTE.", "PRIVATE_NOTE." + marker, 1)
+        with self.assertRaises(front.FrontmatterRefusal) as cm:
+            front.project_without_frontmatter(moved)
+        self.assertIs(cm.exception.code, front.RefusalCode.PREFIX_MARKER)
+
+    def test_cli_refuses_with_fixed_code_and_no_source_or_receipt(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "manifest.json"
+            manifest.write_text("{}", encoding="utf-8")
+            output = root / "receipt.json"
+            argv = ["frontmatter", "--revision-manifest", str(manifest),
+                    "--body-manifest", str(manifest), "--output", str(output)]
+            for error, expected in (
+                (front.FrontmatterRefusal(front.RefusalCode.TITLE_MISMATCH), "TITLE_MISMATCH"),
+                (RuntimeError("PRIVATE_PROVIDER_PAYLOAD"), "UNCLASSIFIED"),
+            ):
+                with self.subTest(expected=expected):
+                    stderr = StringIO()
+                    with patch("sys.argv", argv), patch.object(front, "build_receipt", side_effect=error):
+                        with redirect_stderr(stderr), self.assertRaises(SystemExit) as cm:
+                            front.main()
+                    self.assertEqual(cm.exception.code, 2)
+                    self.assertEqual(stderr.getvalue(),
+                                     "HYPERBOLOID_FRONTMATTER_IMPACT_REFUSED " + expected + "\n")
+                    self.assertFalse(output.exists())
+
+    def test_upstream_exception_is_reduced_to_stage_code(self):
+        with patch.object(front.diagnostic, "_validate_pins",
+                          side_effect=ValueError("PRIVATE_MANIFEST")):
+            with self.assertRaises(front.FrontmatterRefusal) as cm:
+                front.build_receipt({}, {})
+        self.assertIs(cm.exception.code, front.RefusalCode.PIN_VALIDATION)
+        self.assertNotIn("PRIVATE_", str(cm.exception))
 
 
 if __name__ == "__main__":

@@ -291,7 +291,7 @@ def render_tag_profiles_html(report: dict) -> str:
 :root{color-scheme:light;background:#faf7f0;color:#202c29;font-family:Georgia,'Times New Roman',serif}
 *{box-sizing:border-box}body{margin:0}main{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
 h1,h2{line-height:1.15}h1{font-size:clamp(1.85rem,5vw,3rem)}h2{font-size:1.45rem}small{font-size:.75em;font-weight:normal}
-.intro,.size{line-height:1.65}.caution{padding:.7rem 1rem;border-left:4px solid #9d662a;background:#f4e8d2}
+.intro,.size{line-height:1.65}.intro{overflow-wrap:anywhere}.caution{padding:.7rem 1rem;border-left:4px solid #9d662a;background:#f4e8d2}
 .overview{margin:2rem 0;padding:1.25rem;background:#eaf2ec;border:1px solid #aebcb6;border-radius:.6rem}
 .membership{line-height:1.5;overflow-wrap:anywhere}.membership-list{padding-left:1.25rem}.membership-list li{margin:.35rem 0}
 .metric-chart{margin:1.5rem 0;padding:1rem;background:white;border:1px solid #bdccc4;border-radius:.4rem}

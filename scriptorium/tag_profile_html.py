@@ -6,8 +6,9 @@ publishes anything and never upgrades curator claims into verified rights.
 from __future__ import annotations
 
 from collections import Counter
+from fractions import Fraction
 from html import escape
-from math import hypot, isfinite, sqrt
+from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
 from .tag_profile import FEATURES, VERSION, _ID, _url
@@ -50,23 +51,40 @@ def _number(value: object, *, minimum: float = 0, maximum: float | None = None) 
 
 
 def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tuple[float, float]:
-    """Necessary SD bounds conditioned on a six-decimal mean and both extrema.
-
-    With both extrema present, the minimum variance at a fixed mean occurs
-    when the remaining n-2 observations are equal. The bounded-variable
-    variance inequality gives an upper bound. For n=3 the remaining
-    observation is determined by the mean, so the conditional lower formula
-    also gives the exact SD (before rounding).
-    """
+    """Conditional SD extrema over the feasible rounded-mean interval."""
     width = high - low
+    if width == 0:
+        return 0.0, 0.0
     half = width / 2
     distance = abs(mean - (low + half))
     near = min(half, max(0, distance - _STAT_ROUND_TOL))
-    far = min(half, distance + _STAT_ROUND_TOL)
     lower = hypot(width / sqrt(2 * n), sqrt(2 / (n - 2)) * near)
-    upper = sqrt(half - near) * sqrt(half + near)
-    if n == 3:
-        upper = min(upper, hypot(width / sqrt(6), sqrt(2) * far))
+
+    # At a fixed normalized mean q, one observation is 0 and one is 1.
+    # Convexity puts all remaining observations at endpoints except at
+    # most one fractional residual. Use rational arithmetic for boundaries.
+    span = Fraction(high) - Fraction(low)
+    center = (Fraction(mean) - Fraction(low)) / span
+    tolerance = Fraction(_STAT_ROUND_TOL) / span
+    q_min, q_max = Fraction(1, n), Fraction(n - 1, n)
+    left = min(q_max, max(q_min, center - tolerance))
+    right = min(q_max, max(q_min, center + tolerance))
+
+    def variance(q: Fraction) -> Fraction:
+        residual = n * q - 1
+        k = floor(residual)
+        f = residual - k
+        return (1 + k + f * f) / n - q * q
+
+    # On each residual-integer cell variance is convex in q, so the
+    # maximum is at an interval endpoint or an integer residual. At
+    # integer residuals it is q*(1-q), maximized nearest q=1/2.
+    candidates = [left, right]
+    first, last = ceil(n * left - 1), floor(n * right - 1)
+    if first <= last:
+        nearest = min(last, max(first, round(Fraction(n, 2) - 1)))
+        candidates.append(Fraction(nearest + 1, n))
+    upper = width * sqrt(max(variance(q) for q in candidates))
     return lower, upper
 
 

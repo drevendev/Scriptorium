@@ -129,6 +129,29 @@ class TagProfileTests(unittest.TestCase):
         c["editions"][0]["translator"] = deepcopy(translator)
         self.assertEqual(self.build(s, c)["tags"][0]["confirmed_work_count"], 2)
 
+    def test_equal_but_malformed_translator_identity_is_refused(self):
+        valid = {"id": "translator-a", "name": "Example Translator",
+                 "authority_trace": "corpus/example.json"}
+        invalid_values = [False, 0, "", "translator-a", [], {}, {"id": "translator-a"},
+                          {**valid, "name": "  "}, {**valid, "id": True},
+                          {**valid, "authority_trace": None}, {**valid, "extra": "unexpected"}]
+        for invalid in invalid_values:
+            with self.subTest(invalid=invalid):
+                s, c = fixture()
+                s["books"][0]["translator"] = deepcopy(invalid)
+                c["editions"][0]["translator"] = deepcopy(invalid)
+                with self.assertRaisesRegex(ValueError, "translator identity"):
+                    self.build(s, c)
+
+    def test_translator_authority_trace_mismatch_is_refused(self):
+        s, c = fixture()
+        translator = {"id": "translator-a", "name": "Example Translator",
+                      "authority_trace": "corpus/example.json"}
+        s["books"][0]["translator"] = translator
+        c["editions"][0]["translator"] = {**translator, "authority_trace": "corpus/other.json"}
+        with self.assertRaisesRegex(ValueError, "mismatch: translator"):
+            self.build(s, c)
+
     def test_duplicates_and_misbound_identity_rejected(self):
         s, c = fixture()
         c["editions"].append(deepcopy(c["editions"][0]))

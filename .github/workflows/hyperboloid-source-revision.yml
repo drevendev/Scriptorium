@@ -11,6 +11,8 @@ on:
       - "tests/test_hyperboloid_editorial_scope.py"
       - "scriptorium/hyperboloid_marker_impact.py"
       - "tests/test_hyperboloid_marker_impact.py"
+      - "scriptorium/hyperboloid_frontmatter_impact.py"
+      - "tests/test_hyperboloid_frontmatter_impact.py"
       - "scriptorium/wikisource_freeze.py"
       - "tests/test_single_page_revision.py"
       - "tests/test_hyperboloid_freeze.py"
@@ -129,6 +131,13 @@ jobs:
             --revision-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.revision.json \
             --body-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.body.json \
             --output build/repro/tolstoy-hyperboloid-garin-wikisource-ru.marker-impact.json
+
+      - name: Measure prechapter frontmatter sensitivity without changing frozen witness
+        run: |
+          python -m scriptorium.hyperboloid_frontmatter_impact \
+            --revision-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.revision.json \
+            --body-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.body.json \
+            --output build/repro/tolstoy-hyperboloid-garin-wikisource-ru.frontmatter-impact.json
 
       - name: Upload source-free capture and replay evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

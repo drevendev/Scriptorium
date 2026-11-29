@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 from html import escape
-from math import isfinite, sqrt
+from math import hypot, isfinite, sqrt
 import re
 
 from .tag_profile import FEATURES, VERSION, _ID, _url
@@ -47,6 +47,27 @@ def _esc(value: object) -> str:
 def _number(value: object, *, minimum: float = 0, maximum: float | None = None) -> bool:
     return (type(value) in (int, float) and isfinite(value) and value >= minimum
             and (maximum is None or value <= maximum))
+
+
+def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tuple[float, float]:
+    """Necessary SD bounds conditioned on a six-decimal mean and both extrema.
+
+    With both extrema present, the minimum variance at a fixed mean occurs
+    when the remaining n-2 observations are equal. The bounded-variable
+    variance inequality gives an upper bound. For n=3 the remaining
+    observation is determined by the mean, so the conditional lower formula
+    also gives the exact SD (before rounding).
+    """
+    width = high - low
+    half = width / 2
+    distance = abs(mean - (low + half))
+    near = min(half, max(0, distance - _STAT_ROUND_TOL))
+    far = min(half, distance + _STAT_ROUND_TOL)
+    lower = hypot(width / sqrt(2 * n), sqrt(2 / (n - 2)) * near)
+    upper = sqrt(half - near) * sqrt(half + near)
+    if n == 3:
+        upper = min(upper, hypot(width / sqrt(6), sqrt(2) * far))
+    return lower, upper
 
 
 def _validated(report: dict) -> list[dict]:
@@ -160,6 +181,10 @@ def _validated(report: dict) -> list[dict]:
                             or std < width / sqrt(2 * observed) - _STAT_ROUND_TOL
                             or std > width / 2 + _STAT_ROUND_TOL):
                         raise ValueError("impossible population dispersion for observed range")
+                    if observed >= 3:
+                        lower, upper = _joint_dispersion_bounds(observed, low, high, mean)
+                        if not lower - _STAT_ROUND_TOL <= std <= upper + _STAT_ROUND_TOL:
+                            raise ValueError("impossible population dispersion for observed mean and range")
         if seen_metrics != set(FEATURES):
             raise ValueError("missing tag metrics")
     if any(tag["confirmed_work_count"] for tag in tags) and profiles is None:

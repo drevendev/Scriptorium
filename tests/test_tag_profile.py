@@ -102,6 +102,33 @@ class TagProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incompatible"):
             self.build(s, c)
 
+    def test_missing_snapshot_identity_is_not_a_matching_null_claim(self):
+        for field in ("candidate_id", "edition_id", "translator"):
+            with self.subTest(field=field):
+                s, c = fixture()
+                del s["books"][0][field]
+                c["editions"][0][field] = None
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    self.build(s, c)
+
+    def test_equal_but_invalid_edition_identifiers_are_refused(self):
+        for field in ("candidate_id", "edition_id"):
+            for invalid in (None, "", "  ", 42, True, []):
+                with self.subTest(field=field, invalid=invalid):
+                    s, c = fixture()
+                    s["books"][0][field] = invalid
+                    c["editions"][0][field] = invalid
+                    with self.assertRaisesRegex(ValueError, "edition identity"):
+                        self.build(s, c)
+
+    def test_explicit_original_and_translated_bindings_are_accepted(self):
+        s, c = fixture()
+        translator = {"id": "translator-a", "name": "Example Translator",
+                      "authority_trace": "corpus/example.json"}
+        s["books"][0]["translator"] = translator
+        c["editions"][0]["translator"] = deepcopy(translator)
+        self.assertEqual(self.build(s, c)["tags"][0]["confirmed_work_count"], 2)
+
     def test_duplicates_and_misbound_identity_rejected(self):
         s, c = fixture()
         c["editions"].append(deepcopy(c["editions"][0]))

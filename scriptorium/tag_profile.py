@@ -52,8 +52,13 @@ def _edition(snapshot, claimed):
     _exact(claimed, ("key", "candidate_id", "edition_id", "source_sha256", "language",
                      "translator", "rights", "annotations"), "edition claim")
     for field in ("key", "candidate_id", "edition_id", "source_sha256", "language", "translator"):
-        if claimed[field] != snapshot.get(field):
+        if field not in snapshot or claimed[field] != snapshot[field]:
             raise ValueError("edition/source/translator mismatch: " + field)
+    # Equal null or malformed identifiers are not evidence of an edition.
+    # In particular, a missing translator field is not an explicit original.
+    for field in ("key", "candidate_id", "edition_id"):
+        if type(claimed[field]) is not str or not claimed[field].strip():
+            raise ValueError("invalid edition identity: " + field)
     if type(claimed["source_sha256"]) is not str or not _HASH.fullmatch(claimed["source_sha256"]):
         raise ValueError("invalid source hash")
     if snapshot.get("text_status") != "measured" or snapshot.get("language") != "ru":

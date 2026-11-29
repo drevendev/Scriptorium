@@ -7,6 +7,8 @@ on:
       - "scriptorium/single_page_revision.py"
       - "scriptorium/hyperboloid_freeze.py"
       - "scriptorium/hyperboloid_probe.py"
+      - "scriptorium/hyperboloid_editorial_scope.py"
+      - "tests/test_hyperboloid_editorial_scope.py"
       - "scriptorium/wikisource_freeze.py"
       - "tests/test_single_page_revision.py"
       - "tests/test_hyperboloid_freeze.py"
@@ -111,6 +113,13 @@ jobs:
               'm2_parity_admissible': manifest['m2_parity_admissible'],
           }, ensure_ascii=False, sort_keys=True, separators=(',', ':')))
           PY
+
+      - name: Inventory retained editorial-scope spans without source prose
+        run: |
+          python -m scriptorium.hyperboloid_editorial_scope \
+            --revision-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.revision.json \
+            --body-manifest corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.body.json \
+            --receipt build/repro/tolstoy-hyperboloid-garin-wikisource-ru.editorial-scope.json
 
       - name: Upload source-free capture and replay evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

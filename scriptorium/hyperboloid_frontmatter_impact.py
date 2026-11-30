@@ -73,7 +73,13 @@ def project_without_frontmatter(raw: str) -> tuple[str, str, dict]:
         raise FrontmatterRefusal(RefusalCode.HEADING_COUNT)
     if labels[1:-1] != [str(i) for i in range(1, 131)]:
         raise FrontmatterRefusal(RefusalCode.NUMBERED_SEQUENCE)
-    if " ".join(labels[-1].split()) != "* * *":
+    # The pinned rendered view identifies the final heading as three separated
+    # asterisks. Compare the same rendered surface as the title, not raw wiki
+    # markup (which may contain spacing entities or emphasis). The full suffix
+    # reconstruction below still preserves the frozen rendering byte-for-byte.
+    with _stage(RefusalCode.FINAL_ORNAMENT):
+        ornament = impact._render(headings[-1].group())
+    if " ".join(ornament.split()) != "* * *":
         raise FrontmatterRefusal(RefusalCode.FINAL_ORNAMENT)
     with _stage(RefusalCode.TITLE_RENDER):
         title = impact._render(headings[0].group())

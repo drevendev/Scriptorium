@@ -11,7 +11,7 @@ from html import escape
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import FEATURES, VERSION, _ID, _url
+from .tag_profile import FEATURES, VERSION, _ID, _url, _valid_profile_ids
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -95,9 +95,7 @@ def _validated(report: dict) -> list[dict]:
     if report["aggregation"] != _AGGREGATION:
         raise ValueError("unknown tag aggregation method")
     profiles = report["source_metric_profiles"]
-    if profiles is not None and (type(profiles) is not dict or not profiles
-            or any(type(key) is not str or type(value) is not str
-                   for key, value in profiles.items())):
+    if profiles is not None and not _valid_profile_ids(profiles):
         raise ValueError("invalid source metric profiles")
     boundary = report.get("scientific_boundary")
     if (type(boundary) is not dict or set(boundary) != set(_BOUNDARY)

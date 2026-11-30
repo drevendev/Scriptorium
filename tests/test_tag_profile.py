@@ -183,6 +183,38 @@ class TagProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid observed"):
             self.build(s, c)
 
+    def test_unavailable_observation_requires_explicit_candidate_null(self):
+        for changes in ({"kind": "reference"}, {"kind": None}, {"actual": 0},
+                        {"status": "unknown"}, {"status": None}):
+            with self.subTest(changes=changes):
+                s, c = fixture()
+                s["books"][1]["metrics"][2].update(changes)
+                with self.assertRaisesRegex(ValueError, "invalid observed"):
+                    self.build(s, c)
+        for field in ("actual", "kind", "status"):
+            with self.subTest(missing=field):
+                s, c = fixture()
+                del s["books"][1]["metrics"][2][field]
+                with self.assertRaisesRegex(ValueError, "invalid observed"):
+                    self.build(s, c)
+
+    def test_explicit_null_absent_row_and_measured_zero_remain_distinct(self):
+        for mode in ("explicit-null", "absent-row", "measured-zero"):
+            with self.subTest(mode=mode):
+                s, c = fixture()
+                if mode == "absent-row":
+                    s["books"][1]["metrics"].pop()
+                elif mode == "measured-zero":
+                    s["books"][1]["metrics"][2].update(status="measured", actual=0)
+                row = next(r for r in self.build(s, c)["tags"][0]["metrics"]
+                           if r["id"].endswith("comma.per_1000_words"))
+                if mode == "measured-zero":
+                    self.assertEqual((row["observed_count"], row["missing_count"],
+                                      row["minimum"], row["mean_per_work"]), (2, 0, 0, 5))
+                else:
+                    self.assertEqual((row["observed_count"], row["missing_count"],
+                                      row["mean_per_work"]), (1, 1, 10))
+
     def test_extra_raw_text_field_is_refused(self):
         s, c = fixture()
         c["editions"][0]["source_text"] = "PRIVATE PROSE"

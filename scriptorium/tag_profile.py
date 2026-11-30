@@ -103,10 +103,12 @@ def _edition(snapshot, claimed):
         if row is None:
             observations[metric] = None
             continue
-        if row.get("status") == "unavailable" and row.get("actual") is None:
+        if row.get("kind") != "candidate" or "actual" not in row:
+            raise ValueError("invalid observed metric state")
+        if row.get("status") == "unavailable" and row["actual"] is None:
             observations[metric] = None
             continue
-        if row.get("status") != "measured" or row.get("kind") != "candidate":
+        if row.get("status") != "measured":
             raise ValueError("invalid observed metric status")
         val = row.get("actual")
         if type(val) not in (int, float) or not isfinite(val) or val < 0 or (unit == "%" and val > 100):

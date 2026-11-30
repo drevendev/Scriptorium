@@ -1,6 +1,7 @@
 """Offline tag visualisation: source-free, accessible and fail-closed."""
 from copy import deepcopy
 from io import StringIO
+from statistics import mean, pstdev
 from pathlib import Path
 import contextlib
 import json
@@ -42,6 +43,41 @@ def report():
 
 
 class TagProfileHtmlTests(unittest.TestCase):
+    def test_membership_overlap_uses_distinct_validated_editions(self):
+        r = report()
+        second = deepcopy(r["tags"][0])
+        second.update(tag_id="another", label="Another tag", confirmed_work_count=1,
+                      sample_warning="SINGLE_WORK", works=second["works"][:1])
+        for row in second["metrics"]:
+            if row["observed_count"]:
+                row.update(observed_count=1, missing_count=0, mean_per_work=4.2,
+                           minimum=4.2, maximum=4.2, population_stddev_between_works=None)
+            else:
+                row["missing_count"] = 1
+        r["tags"].append(second)
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>2</strong>", html)
+        self.assertIn("Total tag memberships: <strong>3</strong>", html)
+        self.assertIn("Editions in multiple tags: <strong>1</strong>", html)
+        self.assertIn("1 of 2 confirmed editions also in another tag", html)
+        self.assertIn("1 of 1 confirmed editions also in another tag", html)
+        self.assertIn("0 of 0 confirmed editions also in another tag", html)
+        self.assertIn("not independent samples", html)
+        self.assertLess(html.index('id="membership-title"'), html.index('id="chart-1"'))
+
+    def test_membership_no_overlap_and_empty_taxonomy(self):
+        r = report()
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>2</strong>", html)
+        self.assertIn("Total tag memberships: <strong>2</strong>", html)
+        self.assertIn("Editions in multiple tags: <strong>0</strong>", html)
+        r["tags"] = [r["tags"][1]]
+        r["source_metric_profiles"] = None
+        html = render_tag_profiles_html(r)
+        self.assertIn("Distinct confirmed editions: <strong>0</strong>", html)
+        self.assertIn("Total tag memberships: <strong>0</strong>", html)
+        self.assertIn("0 of 0 confirmed editions also in another tag", html)
+
     def test_real_numerics_missing_and_no_data_are_distinct(self):
         html = render_tag_profiles_html(report())
         self.assertIn("4.7", html)
@@ -100,6 +136,40 @@ class TagProfileHtmlTests(unittest.TestCase):
         r["tags"][0]["works"][0]["source_sha256"] = "unknown"
         with self.assertRaisesRegex(ValueError, "hash"):
             render_tag_profiles_html(r)
+
+    def test_joint_mean_range_dispersion_for_three_or_more_observations(self):
+        from scriptorium.tag_profile_csv import render_tag_profiles_csv
+
+        for values, invalid in (([0, 5, 10], (3.9, 4.9)),
+                                ([0, 0, 0, 10], (3.6, 4.9)),
+                                ([0, 0, 6, 10], (4.5,)),
+                                ([0, 0, 10, 10], ()),
+                                ([2, 2, 8, 12], (4.5,)),
+                                ([7, 7, 7, 7], (0.1,)),
+                                ([0, 0, 10], (4.1, 4.9)),
+                                ([4.7000001, 4.7000002, 4.7000003], ())):
+            with self.subTest(values=values):
+                r = report()
+                tag = r["tags"][0]
+                for i in range(2, len(values)):
+                    work = deepcopy(tag["works"][0])
+                    work.update(key=f"extra-{i}", candidate_id=f"extra-work-{i}",
+                                edition_id=f"extra-edition-{i}", source_sha256=f"{i:064x}")
+                    tag["works"].append(work)
+                tag["confirmed_work_count"] = len(values)
+                for row in tag["metrics"]:
+                    row["missing_count"] = len(values)
+                row = tag["metrics"][0]
+                row.update(observed_count=len(values), missing_count=0,
+                           mean_per_work=round(mean(values), 6), minimum=min(values),
+                           maximum=max(values), population_stddev_between_works=round(pstdev(values), 6))
+                for render in (render_tag_profiles_html, render_tag_profiles_csv):
+                    render(r)
+                    for impossible in invalid:
+                        changed = deepcopy(r)
+                        changed["tags"][0]["metrics"][0]["population_stddev_between_works"] = impossible
+                        with self.assertRaisesRegex(ValueError, "dispersion"):
+                            render(changed)
 
     def test_means_and_population_dispersion_respect_observed_extrema(self):
         for mutation, reason in (

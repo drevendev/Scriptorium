@@ -25,6 +25,15 @@ FEATURES = {
 }
 _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
 _HASH = re.compile(r"[0-9a-f]{64}\Z")
+_PROFILE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:+/-]{0,119}\Z")
+
+
+def _valid_profile_ids(profiles):
+    """A profile map contains bounded identifiers, never arbitrary text."""
+    return (type(profiles) is dict and bool(profiles)
+            and all(type(key) is str and type(value) is str
+                    and _PROFILE_ID.fullmatch(key) and _PROFILE_ID.fullmatch(value)
+                    for key, value in profiles.items()))
 
 
 def _exact(value, fields, description):
@@ -52,8 +61,18 @@ def _edition(snapshot, claimed):
     _exact(claimed, ("key", "candidate_id", "edition_id", "source_sha256", "language",
                      "translator", "rights", "annotations"), "edition claim")
     for field in ("key", "candidate_id", "edition_id", "source_sha256", "language", "translator"):
-        if claimed[field] != snapshot.get(field):
+        if field not in snapshot or claimed[field] != snapshot[field]:
             raise ValueError("edition/source/translator mismatch: " + field)
+    # Equal null or malformed identifiers are not evidence of an edition.
+    # In particular, a missing translator field is not an explicit original.
+    for field in ("key", "candidate_id", "edition_id"):
+        if type(claimed[field]) is not str or not claimed[field].strip():
+            raise ValueError("invalid edition identity: " + field)
+    translator = claimed["translator"]
+    if translator is not None:
+        _exact(translator, ("id", "name", "authority_trace"), "translator identity")
+        if any(type(value) is not str or not value.strip() for value in translator.values()):
+            raise ValueError("invalid translator identity")
     if type(claimed["source_sha256"]) is not str or not _HASH.fullmatch(claimed["source_sha256"]):
         raise ValueError("invalid source hash")
     if snapshot.get("text_status") != "measured" or snapshot.get("language") != "ru":
@@ -76,18 +95,20 @@ def _edition(snapshot, claimed):
             or char_row["actual"] < MIN_CHARS):
         raise ValueError("unverified full-length text")
     profiles = snapshot.get("profiles")
-    if type(profiles) is not dict or not profiles or any(type(x) is not str for x in profiles.values()):
-        raise ValueError("missing measurement profiles")
+    if not _valid_profile_ids(profiles):
+        raise ValueError("invalid measurement profiles")
     observations = {}
     for metric, unit in FEATURES.items():
         row = metric_map.get(metric)
         if row is None:
             observations[metric] = None
             continue
-        if row.get("status") == "unavailable" and row.get("actual") is None:
+        if row.get("kind") != "candidate" or "actual" not in row:
+            raise ValueError("invalid observed metric state")
+        if row.get("status") == "unavailable" and row["actual"] is None:
             observations[metric] = None
             continue
-        if row.get("status") != "measured" or row.get("kind") != "candidate":
+        if row.get("status") != "measured":
             raise ValueError("invalid observed metric status")
         val = row.get("actual")
         if type(val) not in (int, float) or not isfinite(val) or val < 0 or (unit == "%" and val > 100):

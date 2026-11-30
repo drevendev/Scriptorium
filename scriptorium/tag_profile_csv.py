@@ -8,13 +8,10 @@ from __future__ import annotations
 import csv
 from io import StringIO
 from math import isfinite
-import re
 
 from .csv_safety import safe_csv_text
 from .tag_profile import FEATURES
 from .tag_profile_html import _validated
-
-_PROFILE_ID = re.compile(r"[A-Za-z0-9_.:+/-]{1,120}\Z")
 
 
 def _cell(value: object) -> str:
@@ -38,11 +35,6 @@ def render_tag_profiles_csv(report: dict) -> str:
     """
     tags = _validated(report)
     profiles = report["source_metric_profiles"]
-    if profiles is not None and any(
-        not _PROFILE_ID.fullmatch(key) or not _PROFILE_ID.fullmatch(value)
-        for key, value in profiles.items()
-    ):
-        raise ValueError("unsafe source profile identity for CSV")
 
     out = StringIO(newline="")
     writer = csv.writer(out, lineterminator="\n")

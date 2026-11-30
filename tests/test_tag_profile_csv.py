@@ -125,6 +125,62 @@ class TagProfileCsvTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     render_tag_profiles_csv(report)
 
+    def test_profile_identifiers_are_consistent_across_build_and_replay(self):
+        from scriptorium.tag_profile_html import render_tag_profiles_html
+
+        invalid = (
+            {"": "v1"}, {"metrics": ""}, {"metrics": "two words"},
+            {"metrics": "private\nline"}, {"metrics": "x" * 121},
+            {"x" * 121: "v1"}, {"metrics": True}, {1: "v1"},
+            {"+1-2": "v1"}, {"-1+2": "v1"}, {"metrics": "=1+2"},
+            {"metrics": "/v1"}, {"метрики": "v1"},
+        )
+        for profiles in invalid:
+            with self.subTest(profiles=profiles):
+                snapshot, curation = sample()
+                for book in snapshot["books"]:
+                    book["profiles"] = deepcopy(profiles)
+                with self.assertRaisesRegex(ValueError, "profiles"):
+                    build_tag_profiles(snapshot, curation, snapshot_sha256="f" * 64)
+                report = self.report()
+                report["source_metric_profiles"] = profiles
+                for render in (render_tag_profiles_html, render_tag_profiles_csv):
+                    with self.assertRaisesRegex(ValueError, "profiles"):
+                        render(report)
+
+        profiles = {"metrics": "v1.2+build-3", "text/profile": "v1:ru"}
+        snapshot, curation = sample()
+        for book in snapshot["books"]:
+            book["profiles"] = deepcopy(profiles)
+        report = build_tag_profiles(snapshot, curation, snapshot_sha256="f" * 64)
+        self.assertEqual(report["source_metric_profiles"], profiles)
+        render_tag_profiles_html(report)
+        rows = records(render_tag_profiles_csv(report))
+        for key, value in profiles.items():
+            self.assertEqual(rows["source_profile", key]["value"], value)
+
+    def test_cli_invalid_profile_ids_refuse_every_format_before_output(self):
+        snapshot, curation = sample()
+        for book in snapshot["books"]:
+            book["profiles"] = {"+1-2": "v1"}
+        report = self.report()
+        report["source_metric_profiles"] = {"+1-2": "v1"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snap, cur, saved, dest = (root / name for name in
+                                      ("snapshot.json", "curation.json", "saved.json", "out"))
+            snap.write_text(json.dumps(snapshot), encoding="utf-8")
+            cur.write_text(json.dumps(curation), encoding="utf-8")
+            saved.write_text(json.dumps(report), encoding="utf-8")
+            for args in (["--snapshot", str(snap), "--curation", str(cur)],
+                         ["--report", str(saved)]):
+                for fmt in ("json", "html", "csv"):
+                    with self.subTest(args=args[0], format=fmt), contextlib.redirect_stderr(StringIO()):
+                        with self.assertRaises(SystemExit) as err:
+                            cli.main(["tags", *args, "--format", fmt, "--output", str(dest)])
+                        self.assertEqual(err.exception.code, 2)
+                        self.assertFalse(dest.exists())
+
     def test_cli_csv_is_create_only_and_json_default_stays_unchanged(self):
         snapshot, curation = sample()
         with tempfile.TemporaryDirectory() as tmp:

@@ -102,6 +102,56 @@ class TagProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incompatible"):
             self.build(s, c)
 
+    def test_missing_snapshot_identity_is_not_a_matching_null_claim(self):
+        for field in ("candidate_id", "edition_id", "translator"):
+            with self.subTest(field=field):
+                s, c = fixture()
+                del s["books"][0][field]
+                c["editions"][0][field] = None
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    self.build(s, c)
+
+    def test_equal_but_invalid_edition_identifiers_are_refused(self):
+        for field in ("candidate_id", "edition_id"):
+            for invalid in (None, "", "  ", 42, True, []):
+                with self.subTest(field=field, invalid=invalid):
+                    s, c = fixture()
+                    s["books"][0][field] = invalid
+                    c["editions"][0][field] = invalid
+                    with self.assertRaisesRegex(ValueError, "edition identity"):
+                        self.build(s, c)
+
+    def test_explicit_original_and_translated_bindings_are_accepted(self):
+        s, c = fixture()
+        translator = {"id": "translator-a", "name": "Example Translator",
+                      "authority_trace": "corpus/example.json"}
+        s["books"][0]["translator"] = translator
+        c["editions"][0]["translator"] = deepcopy(translator)
+        self.assertEqual(self.build(s, c)["tags"][0]["confirmed_work_count"], 2)
+
+    def test_equal_but_malformed_translator_identity_is_refused(self):
+        valid = {"id": "translator-a", "name": "Example Translator",
+                 "authority_trace": "corpus/example.json"}
+        invalid_values = [False, 0, "", "translator-a", [], {}, {"id": "translator-a"},
+                          {**valid, "name": "  "}, {**valid, "id": True},
+                          {**valid, "authority_trace": None}, {**valid, "extra": "unexpected"}]
+        for invalid in invalid_values:
+            with self.subTest(invalid=invalid):
+                s, c = fixture()
+                s["books"][0]["translator"] = deepcopy(invalid)
+                c["editions"][0]["translator"] = deepcopy(invalid)
+                with self.assertRaisesRegex(ValueError, "translator identity"):
+                    self.build(s, c)
+
+    def test_translator_authority_trace_mismatch_is_refused(self):
+        s, c = fixture()
+        translator = {"id": "translator-a", "name": "Example Translator",
+                      "authority_trace": "corpus/example.json"}
+        s["books"][0]["translator"] = translator
+        c["editions"][0]["translator"] = {**translator, "authority_trace": "corpus/other.json"}
+        with self.assertRaisesRegex(ValueError, "mismatch: translator"):
+            self.build(s, c)
+
     def test_duplicates_and_misbound_identity_rejected(self):
         s, c = fixture()
         c["editions"].append(deepcopy(c["editions"][0]))
@@ -132,6 +182,38 @@ class TagProfileTests(unittest.TestCase):
         s["books"][0]["metrics"][1]["actual"] = None
         with self.assertRaisesRegex(ValueError, "invalid observed"):
             self.build(s, c)
+
+    def test_unavailable_observation_requires_explicit_candidate_null(self):
+        for changes in ({"kind": "reference"}, {"kind": None}, {"actual": 0},
+                        {"status": "unknown"}, {"status": None}):
+            with self.subTest(changes=changes):
+                s, c = fixture()
+                s["books"][1]["metrics"][2].update(changes)
+                with self.assertRaisesRegex(ValueError, "invalid observed"):
+                    self.build(s, c)
+        for field in ("actual", "kind", "status"):
+            with self.subTest(missing=field):
+                s, c = fixture()
+                del s["books"][1]["metrics"][2][field]
+                with self.assertRaisesRegex(ValueError, "invalid observed"):
+                    self.build(s, c)
+
+    def test_explicit_null_absent_row_and_measured_zero_remain_distinct(self):
+        for mode in ("explicit-null", "absent-row", "measured-zero"):
+            with self.subTest(mode=mode):
+                s, c = fixture()
+                if mode == "absent-row":
+                    s["books"][1]["metrics"].pop()
+                elif mode == "measured-zero":
+                    s["books"][1]["metrics"][2].update(status="measured", actual=0)
+                row = next(r for r in self.build(s, c)["tags"][0]["metrics"]
+                           if r["id"].endswith("comma.per_1000_words"))
+                if mode == "measured-zero":
+                    self.assertEqual((row["observed_count"], row["missing_count"],
+                                      row["minimum"], row["mean_per_work"]), (2, 0, 0, 5))
+                else:
+                    self.assertEqual((row["observed_count"], row["missing_count"],
+                                      row["mean_per_work"]), (1, 1, 10))
 
     def test_extra_raw_text_field_is_refused(self):
         s, c = fixture()

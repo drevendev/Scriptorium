@@ -5,11 +5,13 @@ publishes anything and never upgrades curator claims into verified rights.
 """
 from __future__ import annotations
 
+from collections import Counter
+from fractions import Fraction
 from html import escape
-from math import isfinite, sqrt
+from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import FEATURES, VERSION, _ID, _url
+from .tag_profile import FEATURES, VERSION, _ID, _url, _valid_profile_ids
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -48,6 +50,44 @@ def _number(value: object, *, minimum: float = 0, maximum: float | None = None) 
             and (maximum is None or value <= maximum))
 
 
+def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tuple[float, float]:
+    """Conditional SD extrema over the feasible rounded-mean interval."""
+    width = high - low
+    if width == 0:
+        return 0.0, 0.0
+    half = width / 2
+    distance = abs(mean - (low + half))
+    near = min(half, max(0, distance - _STAT_ROUND_TOL))
+    lower = hypot(width / sqrt(2 * n), sqrt(2 / (n - 2)) * near)
+
+    # At a fixed normalized mean q, one observation is 0 and one is 1.
+    # Convexity puts all remaining observations at endpoints except at
+    # most one fractional residual. Use rational arithmetic for boundaries.
+    span = Fraction(high) - Fraction(low)
+    center = (Fraction(mean) - Fraction(low)) / span
+    tolerance = Fraction(_STAT_ROUND_TOL) / span
+    q_min, q_max = Fraction(1, n), Fraction(n - 1, n)
+    left = min(q_max, max(q_min, center - tolerance))
+    right = min(q_max, max(q_min, center + tolerance))
+
+    def variance(q: Fraction) -> Fraction:
+        residual = n * q - 1
+        k = floor(residual)
+        f = residual - k
+        return (1 + k + f * f) / n - q * q
+
+    # On each residual-integer cell variance is convex in q, so the
+    # maximum is at an interval endpoint or an integer residual. At
+    # integer residuals it is q*(1-q), maximized nearest q=1/2.
+    candidates = [left, right]
+    first, last = ceil(n * left - 1), floor(n * right - 1)
+    if first <= last:
+        nearest = min(last, max(first, round(Fraction(n, 2) - 1)))
+        candidates.append(Fraction(nearest + 1, n))
+    upper = width * sqrt(max(variance(q) for q in candidates))
+    return lower, upper
+
+
 def _validated(report: dict) -> list[dict]:
     if (type(report) is not dict or report.get("schema_version") != VERSION
             or set(report) != _REPORT_FIELDS):
@@ -55,9 +95,7 @@ def _validated(report: dict) -> list[dict]:
     if report["aggregation"] != _AGGREGATION:
         raise ValueError("unknown tag aggregation method")
     profiles = report["source_metric_profiles"]
-    if profiles is not None and (type(profiles) is not dict or not profiles
-            or any(type(key) is not str or type(value) is not str
-                   for key, value in profiles.items())):
+    if profiles is not None and not _valid_profile_ids(profiles):
         raise ValueError("invalid source metric profiles")
     boundary = report.get("scientific_boundary")
     if (type(boundary) is not dict or set(boundary) != set(_BOUNDARY)
@@ -159,12 +197,41 @@ def _validated(report: dict) -> list[dict]:
                             or std < width / sqrt(2 * observed) - _STAT_ROUND_TOL
                             or std > width / 2 + _STAT_ROUND_TOL):
                         raise ValueError("impossible population dispersion for observed range")
+                    if observed >= 3:
+                        lower, upper = _joint_dispersion_bounds(observed, low, high, mean)
+                        if not lower - _STAT_ROUND_TOL <= std <= upper + _STAT_ROUND_TOL:
+                            raise ValueError("impossible population dispersion for observed mean and range")
         if seen_metrics != set(FEATURES):
             raise ValueError("missing tag metrics")
     if any(tag["confirmed_work_count"] for tag in tags) and profiles is None:
         raise ValueError("missing source metric profiles for confirmed works")
     return tags
 
+
+
+def _membership_overview(tags: list[dict]) -> str:
+    """Show overlapping cohorts without pretending they are independent samples."""
+    membership = Counter(work["key"] for tag in tags for work in tag["works"])
+    total = sum(membership.values())
+    shared = sum(count > 1 for count in membership.values())
+    parts = [
+        '<section class="membership" aria-labelledby="membership-title">',
+        '<h3 id="membership-title">Edition membership and overlap</h3>',
+        f'<p>Distinct confirmed editions: <strong>{len(membership)}</strong>. '
+        f'Total tag memberships: <strong>{total}</strong>. '
+        f'Editions in multiple tags: <strong>{shared}</strong>.</p>',
+        '<p>Tags may share editions. Their means are descriptive, not independent '
+        'samples or evidence of a tag effect. Counts below describe confirmed '
+        'membership, not metric-specific observed samples.</p>',
+        '<ul class="membership-list">',
+    ]
+    for tag in tags:
+        count = tag["confirmed_work_count"]
+        overlap = sum(membership[work["key"]] > 1 for work in tag["works"])
+        parts.append(f'<li><strong>{_esc(tag["label"])}</strong> '
+                     f'(<code>{_esc(tag["tag_id"])}</code>): {overlap} of {count} '
+                     'confirmed editions also in another tag.</li>')
+    return "\n".join(parts + ['</ul></section>'])
 
 
 def _chart_overview(tags: list[dict]) -> str:
@@ -174,6 +241,7 @@ def _chart_overview(tags: list[dict]) -> str:
              '<p>Five separate metric scales. Bars show only observed, unweighted tag means; '
              'labels, sample counts and the tables below provide the accessible numeric alternative. '
              'These are curator-declared descriptive extensions, not verified public profiles.</p>']
+    parts.append(_membership_overview(tags))
     for index, (metric, unit) in enumerate(FEATURES.items(), 1):
         rows = [(tag, next(row for row in tag["metrics"] if row["id"] == metric)) for tag in tags]
         observed = [row["mean_per_work"] for _, row in rows if row["mean_per_work"] is not None]
@@ -264,8 +332,9 @@ def render_tag_profiles_html(report: dict) -> str:
 :root{color-scheme:light;background:#faf7f0;color:#202c29;font-family:Georgia,'Times New Roman',serif}
 *{box-sizing:border-box}body{margin:0}main{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
 h1,h2{line-height:1.15}h1{font-size:clamp(1.85rem,5vw,3rem)}h2{font-size:1.45rem}small{font-size:.75em;font-weight:normal}
-.intro,.size{line-height:1.65}.caution{padding:.7rem 1rem;border-left:4px solid #9d662a;background:#f4e8d2}
+.intro,.size{line-height:1.65}.intro{overflow-wrap:anywhere}.caution{padding:.7rem 1rem;border-left:4px solid #9d662a;background:#f4e8d2}
 .overview{margin:2rem 0;padding:1.25rem;background:#eaf2ec;border:1px solid #aebcb6;border-radius:.6rem}
+.membership{line-height:1.5;overflow-wrap:anywhere}.membership-list{padding-left:1.25rem}.membership-list li{margin:.35rem 0}
 .metric-chart{margin:1.5rem 0;padding:1rem;background:white;border:1px solid #bdccc4;border-radius:.4rem}
 .metric-chart h3{margin:.2rem 0}.chart-scale{font-size:.91rem;line-height:1.5}
 .bar-list{list-style:none;margin:0;padding:0}.bar-list li{margin:.9rem 0}

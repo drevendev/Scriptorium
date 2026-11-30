@@ -8,6 +8,8 @@ on:
       - "tests/test_perelman_extractor_comparison.py"
       - "scriptorium/pdf_warning_inventory.py"
       - "scriptorium/local_pdf_preflight.py"
+      - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-extractor-disagreement.json"
+      - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-mupdf-warning-control.json"
   workflow_dispatch:
 
 permissions:
@@ -62,7 +64,7 @@ jobs:
           fi
           echo 'Carrier size, SHA-1 and SHA-256 verified.'
           # Diagnostic only: exact byte classification, never an extraction allowlist.
-          python - "$temp/carrier.pdf" "$temp/control.pdf" <<'PY'
+          python - "$temp/carrier.pdf" "$temp/control.pdf" "$temp/warning-control.json" <<'PY'
           import json, re, subprocess, sys
           from pathlib import Path
           from scriptorium.perelman_extractor_comparison import CARRIER, PAGES, file_identity, process
@@ -113,7 +115,7 @@ jobs:
                   'stderr_line_count': len(p.stderr.splitlines()),
               }, p.stderr, b' '.join(p.stdout.split()) == b'Control text'
 
-          carrier, control = map(Path, sys.argv[1:])
+          carrier, control, control_receipt = map(Path, sys.argv[1:])
           if file_identity(carrier) != CARRIER:
               raise SystemExit('Warning control carrier identity mismatch.')
           try:
@@ -144,9 +146,15 @@ jobs:
               'strict_text_layer_qualification': 'NOT_QUALIFIED', 'accuracy_status': 'NOT_RUN',
               'admitted_for_calibration': False, 'm2_parity_admissible': False,
           }
-          Path('build/repro/perelman-1913.mupdf-warning-control.json').write_text(json.dumps(receipt, sort_keys=True) + '\n')
+          control_receipt.write_text(json.dumps(receipt, sort_keys=True) + '\n', encoding='utf-8')
           print(json.dumps(receipt, sort_keys=True))
           PY
+          if ! cmp -s -- "$temp/warning-control.json" 'corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-mupdf-warning-control.json'; then
+            echo 'MuPDF warning control receipt differs from retained exact replay; no verified artifact.' >&2
+            exit 2
+          fi
+          echo 'MuPDF warning control receipt byte-identical to retained replay.'
+          cp "$temp/warning-control.json" build/repro/perelman-1913.mupdf-warning-control.json
           python -m scriptorium.perelman_extractor_comparison "$temp/carrier.pdf" > "$temp/comparison.json"
           python - "$temp/comparison.json" <<'PY'
           import json, sys
@@ -163,6 +171,11 @@ jobs:
                      "minimum_300k_proved_from_frozen_body", "ocr_correctness_verified"))
           print(json.dumps(r, sort_keys=True))
           PY
+          if ! cmp -s -- "$temp/comparison.json" 'corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-extractor-disagreement.json'; then
+            echo 'Extractor disagreement receipt differs from retained exact replay; no verified artifact.' >&2
+            exit 2
+          fi
+          echo 'Extractor disagreement receipt byte-identical to retained replay.'
           cp "$temp/comparison.json" build/repro/perelman-1913.extractor-disagreement.json
       - name: Upload warning control separately from strict comparison
         if: ${{ always() && hashFiles('build/repro/perelman-1913.mupdf-warning-control.json') != '' }}

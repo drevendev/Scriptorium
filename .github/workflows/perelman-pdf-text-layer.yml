@@ -9,6 +9,7 @@ on:
       - "scriptorium/pdf_warning_inventory.py"
       - "tests/test_pdf_warning_inventory.py"
       - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.scan-identity.json"
+      - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-warning-inventory.json"
   workflow_dispatch:
 
 permissions:
@@ -57,7 +58,6 @@ jobs:
           python -m scriptorium.pdf_warning_inventory "$temp/carrier.pdf" --expect-page-count 223 \
             --expect-sha256 3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61 \
             > "$temp/warnings.json"
-          cp "$temp/warnings.json" build/repro/perelman-1913.pdf-warning-inventory.json
           python - "$temp/warnings.json" <<'PY'
           import json, sys
           from pathlib import Path
@@ -69,6 +69,12 @@ jobs:
           assert [row["physical_page"] for row in r["pages"]] == list(range(1, 224))
           print(json.dumps({k: r[k] for k in ("coverage", "tool_versions", "pages_with_observed_stderr", "class_counts")}, sort_keys=True))
           PY
+          if ! cmp -s -- "$temp/warnings.json" 'corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-warning-inventory.json'; then
+            echo 'Poppler warning inventory receipt differs from retained exact replay; no verified artifact.' >&2
+            exit 2
+          fi
+          echo 'Poppler warning inventory receipt byte-identical to retained replay.'
+          cp "$temp/warnings.json" build/repro/perelman-1913.pdf-warning-inventory.json
           python -m scriptorium.local_pdf_preflight "$temp/carrier.pdf" --all-pages --expect-page-count 223 \
             --expect-sha256 3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61 \
             > "$temp/receipt.json"

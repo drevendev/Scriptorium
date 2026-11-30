@@ -63,6 +63,53 @@ jobs:
             exit 2
           fi
           echo 'Carrier size, SHA-1 and SHA-256 verified.'
+          # Independent diagnostic regression; the strict qualification workflow still
+          # executes unchanged and fails on any warning.
+          python - "$temp/carrier.pdf" <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          from scriptorium.perelman_extractor_comparison import CARRIER, file_identity
+
+          expected = {
+              "stage": "extraction", "reason": "STDERR_WARNING",
+              "tool": "pdftotext", "tool_version": "24.02.0",
+              "physical_page": 1, "exit_code": 0, "stderr_present": True,
+          }
+          message = ("PDF preflight failed; no receipt generated. "
+                     + json.dumps(expected, sort_keys=True) + "\n").encode("utf-8")
+
+          def matches(code, stdout, stderr):
+              return code == 2 and stdout == b"" and stderr == message
+
+          assert matches(2, b"", message)
+          for case in (
+              (0, b"", message), (1, b"", message), (2, b"receipt", message),
+              (2, b"", b""), (2, b"", message + b"unexpected\n"),
+              (2, b"", message.replace(b'STDERR_WARNING', b'TIMEOUT')),
+              (2, b"", message.replace(b'"physical_page": 1', b'"physical_page": 2')),
+              (2, b"", message.replace(b'24.02.0', b'24.03.0')),
+          ):
+              assert not matches(*case)
+
+          carrier = Path(sys.argv[1])
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit("Strict refusal diagnostic carrier mismatch.")
+          try:
+              result = subprocess.run(
+                  [sys.executable, "-m", "scriptorium.local_pdf_preflight", str(carrier),
+                   "--all-pages", "--expect-page-count", "223",
+                   "--expect-sha256", CARRIER["sha256"]],
+                  capture_output=True, check=False, timeout=120,
+              )
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit("Strict refusal diagnostic execution failed.") from None
+          if not matches(result.returncode, result.stdout, result.stderr):
+              raise SystemExit("Strict refusal diagnostic differed; no verified result.")
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit("Strict refusal diagnostic carrier changed.")
+          print("Known strict refusal reproduced: physical page 1, STDERR_WARNING, CLI exit 2, no receipt.")
+          print("Diagnostic regression PASS; strict text-layer qualification remains NOT_QUALIFIED.")
+          PY
           # Diagnostic only: exact byte classification, never an extraction allowlist.
           python - "$temp/carrier.pdf" "$temp/control.pdf" "$temp/warning-control.json" <<'PY'
           import json, re, subprocess, sys

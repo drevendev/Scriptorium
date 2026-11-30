@@ -43,6 +43,20 @@ class FrontmatterImpactTests(unittest.TestCase):
         self.assertEqual(len(rows), 29)
         self.assertNotIn("PRIVATE_", json.dumps([structure, rows]))
 
+    def test_final_ornament_uses_rendered_spacing_without_rewriting_suffix(self):
+        raw = fixture().replace("=== * * * ===", "=== *&nbsp;*&#160;* ===", 1)
+        before, after, structure = front.project_without_frontmatter(raw)
+        self.assertEqual(before, freeze.extract_literary_body(raw))
+        self.assertIn("*\u00a0*\u00a0*", after)
+        self.assertTrue(before.endswith(after))
+        self.assertTrue(structure["complete_suffix_byte_identity_verified"])
+        for wrong in ("*&nbsp;*", "*&nbsp;*&nbsp;*&nbsp;*", "*&nbsp;note&nbsp;*"):
+            with self.subTest(wrong=wrong):
+                altered = raw.replace("*&nbsp;*&#160;*", wrong, 1)
+                with self.assertRaises(front.FrontmatterRefusal) as cm:
+                    front.project_without_frontmatter(altered)
+                self.assertIs(cm.exception.code, front.RefusalCode.FINAL_ORNAMENT)
+
     def test_refuses_wrong_heading_shape(self):
         raw = fixture()
         for altered in (

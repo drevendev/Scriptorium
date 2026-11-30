@@ -25,6 +25,15 @@ FEATURES = {
 }
 _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
 _HASH = re.compile(r"[0-9a-f]{64}\Z")
+_PROFILE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:+/-]{0,119}\Z")
+
+
+def _valid_profile_ids(profiles):
+    """A profile map contains bounded identifiers, never arbitrary text."""
+    return (type(profiles) is dict and bool(profiles)
+            and all(type(key) is str and type(value) is str
+                    and _PROFILE_ID.fullmatch(key) and _PROFILE_ID.fullmatch(value)
+                    for key, value in profiles.items()))
 
 
 def _exact(value, fields, description):
@@ -86,8 +95,8 @@ def _edition(snapshot, claimed):
             or char_row["actual"] < MIN_CHARS):
         raise ValueError("unverified full-length text")
     profiles = snapshot.get("profiles")
-    if type(profiles) is not dict or not profiles or any(type(x) is not str for x in profiles.values()):
-        raise ValueError("missing measurement profiles")
+    if not _valid_profile_ids(profiles):
+        raise ValueError("invalid measurement profiles")
     observations = {}
     for metric, unit in FEATURES.items():
         row = metric_map.get(metric)

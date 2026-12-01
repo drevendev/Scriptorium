@@ -6,6 +6,7 @@ on:
       - ".github/workflows/karamazov-diagnostic.yml"
       - "scriptorium/karamazov_diagnostic.py"
       - "scriptorium/karamazov_editorial_scope.py"
+      - "scriptorium/karamazov_editorial_attribution.py"
       - "scriptorium/karamazov_freeze.py"
       - "scriptorium/metrics.py"
       - "scriptorium/text.py"
@@ -14,6 +15,7 @@ on:
       - "scriptorium/wikisource_replay.py"
       - "tests/test_karamazov_diagnostic.py"
       - "tests/test_karamazov_editorial_scope.py"
+      - "tests/test_karamazov_editorial_attribution.py"
       - "corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json"
   workflow_dispatch:
 
@@ -145,5 +147,45 @@ jobs:
         with:
           name: karamazov-editorial-sensitivity
           path: /tmp/karamazov-editorial-sensitivity.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test electronic-edition attribution controls
+        run: python -m unittest discover -s tests -p test_karamazov_editorial_attribution.py -v
+      - name: Compare exact retained contexts to the 1991 electronic edition
+        run: |
+          python -m scriptorium.karamazov_editorial_attribution \
+            --manifest corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json \
+            --output /tmp/karamazov-editorial-attribution.json
+      - name: Verify source-free attribution and scientific holds
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/karamazov-editorial-attribution.json").read_text())
+          sensitivity = json.loads(Path("/tmp/karamazov-editorial-sensitivity.json").read_text())
+          keys = ("ordinal", "revision_id", "event_index", "kind", "correction_class")
+          assert [tuple(c[k] for k in keys) for c in data["cases"]] == [
+              tuple(c[k] for k in keys) for c in sensitivity["cases"]]
+          assert data["raw_sha1_verified_target_segments"] == 3
+          assert data["canonical_body_sha256"] == sensitivity["baseline_body_identity"]["raw_sha256"]
+          assert data["print_collation"] == "NOT_RUN"
+          assert data["source_text_included"] is False
+          assert data["public_tag_rights_cleared"] is False
+          assert data["m2_parity_admissible"] is False
+          allowed = {"BASELINE_CONTEXT_MATCH", "COUNTERFACTUAL_CONTEXT_MATCH",
+                     "AMBIGUOUS_COMPARATOR_CONTEXT", "AMBIGUOUS_SOURCE_CONTEXT",
+                     "NO_EXACT_CONTEXT_MATCH", "INSUFFICIENT_CONTEXT",
+                     "RENDERED_IDENTICAL", "WHITESPACE_EQUIVALENT",
+                     "NOT_RUN_ROBOTS_UNVERIFIED", "NOT_RUN_ROBOTS_DISALLOWED",
+                     "NOT_RUN_COMPARATOR_UNAVAILABLE"}
+          assert all(c["result"] in allowed for c in data["cases"])
+          print("KARAMAZOV_ATTRIBUTION_RESULTS=" + json.dumps(
+              [c["result"] for c in data["cases"]]))
+          PY
+      - name: Upload source-free electronic-edition attribution
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: karamazov-editorial-attribution
+          path: /tmp/karamazov-editorial-attribution.json
           if-no-files-found: error
           retention-days: 7

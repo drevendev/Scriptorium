@@ -105,6 +105,40 @@ class KaramazovEditorialScopeTests(unittest.TestCase):
         for text in ("Секретная строка", "ошибка", "правка", "Слово повести"):
             self.assertNotIn(text, payload)
 
+    def test_single_event_counterfactual_preserves_other_events_and_scope(self):
+        raw = page("Начало {{Опечатка|старое|новое|О1}} и {{NB}} конец.",
+                   "{{Опечатка|вне|текста|О3}}")
+        variants = []
+        inventory = audit.segment_inventory(raw, "book_chapter", _variants=variants)
+        baseline = freeze.extract_karamazov_body(raw, kind="book_chapter")
+        self.assertEqual(variants, [
+            (0, baseline.replace("новое", "старое", 1)),
+            (1, baseline.replace("NB", "", 1)),
+        ])
+        self.assertFalse(inventory["events"][2]["retained_in_body"])
+        self.assertNotIn("старое", json.dumps(inventory, ensure_ascii=False))
+
+    def test_sensitivity_full_replay_has_independent_numeric_deltas(self):
+        body = self.manifest["composite_identity"]
+        with patch.object(diagnostic, "FROZEN_BODY_CHARACTERS", body["character_count_including_spaces"]), \
+                patch.object(diagnostic, "FROZEN_BODY_SHA256", body["raw_sha256"]):
+            result = audit.build_sensitivity(self.manifest, fetcher=lambda _: self.sources)
+        self.assertEqual(result["raw_sha1_verified_segments"], 98)
+        self.assertEqual([case["kind"] for case in result["cases"]], ["TYPO", "NB"])
+        for case in result["cases"]:
+            self.assertEqual(len(case["metrics"]), 29)
+            for row in case["metrics"]:
+                a, b = row["baseline"], row["counterfactual"]
+                self.assertEqual(row["delta"], None if a is None or b is None else b - a)
+        chars = "fantlab.general.characters"
+        self.assertEqual(next(row["delta"] for row in result["cases"][1]["metrics"]
+                              if row["metric_id"] == chars), -2)
+        self.assertFalse(result["public_tag_rights_cleared"])
+        self.assertFalse(result["m2_parity_admissible"])
+        payload = json.dumps(result, ensure_ascii=False)
+        for text in ("Секретная строка", "ошибка", "правка", "Слово повести"):
+            self.assertNotIn(text, payload)
+
     def test_raw_drift_even_if_frozen_body_unchanged(self):
         sources = dict(self.sources)
         title = freeze.expected_segments()[2]["title"]

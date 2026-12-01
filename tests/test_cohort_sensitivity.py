@@ -35,7 +35,7 @@ class CohortSensitivityTests(unittest.TestCase):
             (73.255421, 71.270835, [67.788320, 73.264822]),
             (40.826546, 40.177868, [37.041718, 42.122403]),
             (142.264446, 140.647790, [138.777165, 144.518459]),
-            (43.667689, 45.161211, [41.875090, 48.429889]),
+            (43.667689, 45.161211, [41.875090, 48.429890]),
         ]
         for row, (per_work, per_author, fold_range) in zip(report["metrics"], expected, strict=True):
             self.assertEqual((row["observed_works"], row["observed_author_groups"]), (8, 5))

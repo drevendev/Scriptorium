@@ -7,6 +7,8 @@ on:
       - "scriptorium/humiliated_diagnostic.py"
       - "scriptorium/humiliated_inline_audit.py"
       - "tests/test_humiliated_inline_audit.py"
+      - "scriptorium/humiliated_superscript_sensitivity.py"
+      - "tests/test_humiliated_superscript_sensitivity.py"
       - "scriptorium/single_page_body.py"
       - "scriptorium/metrics.py"
       - "scriptorium/text.py"
@@ -39,6 +41,10 @@ jobs:
         run: python -m unittest discover -s tests -p test_humiliated_inline_audit.py -v
       - name: Inventory retained formatting against exact historical body
         run: python -m scriptorium.humiliated_inline_audit --output "$RUNNER_TEMP/humiliated-inline-audit.json"
+      - name: Superscript counterfactual regression tests
+        run: python -m unittest discover -s tests -p test_humiliated_superscript_sensitivity.py -v
+      - name: Measure exact superscript counterfactual
+        run: python -m scriptorium.humiliated_superscript_sensitivity --output "$RUNNER_TEMP/humiliated-superscript-sensitivity.json"
       - name: Analyze transient pinned Wikisource text
         run: |
           python -m scriptorium.humiliated_diagnostic \
@@ -69,6 +75,19 @@ jobs:
               assert re.fullmatch(r"[0-9a-f]{64}", digest)
           assert path.stat().st_size < 50000, "possible source-text leakage"
           assert not any(key in data for key in ("wikitext", "full_text", "literary_prose"))
+          sensitivity = json.loads((path.parent / "humiliated-superscript-sensitivity.json").read_text(encoding="utf-8"))
+          assert sensitivity["canonical_body_sha256"] == data["body"]["raw_sha256"]
+          assert sensitivity["canonical_characters"] == data["body"]["characters_including_spaces"] == 713925
+          assert sensitivity["counterfactual_characters"] == 713890
+          assert sensitivity["removed_decimal_superscripts"] == 35
+          assert sensitivity["editorial_attribution"] == "NOT_RUN"
+          assert sensitivity["comparison_class"] == "COUNTERFACTUAL_ONLY"
+          assert sensitivity["canonical_body_changed"] is False
+          assert sensitivity["public_rights_clearance"] is False and sensitivity["m2_weight"] == 0
+          assert sensitivity["scriptorium"]["profiles"] == data["scriptorium"]["profiles"]
+          assert {r["metric_id"]: r["canonical"] for r in sensitivity["metric_rows"]} == {r["metric_id"]: r["actual"] for r in rows}
+          assert len(sensitivity["metric_rows"]) == 29
+          assert all(r["delta"] == (None if r["canonical"] is None or r["counterfactual"] is None else r["counterfactual"] - r["canonical"]) for r in sensitivity["metric_rows"])
           print("HUMILIATED_DERIVED_ARTIFACT=PASS; M2=0/5; corpus_count_unchanged=true")
           PY
       - name: Upload only source-free inline inventory
@@ -83,5 +102,12 @@ jobs:
         with:
           name: humiliated-source-free-measured-fields
           path: ${{ runner.temp }}/humiliated-measured.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload source-free superscript sensitivity only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-superscript-sensitivity
+          path: ${{ runner.temp }}/humiliated-superscript-sensitivity.json
           if-no-files-found: error
           retention-days: 7

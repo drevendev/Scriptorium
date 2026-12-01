@@ -113,7 +113,7 @@ For the bundled snapshot (Git blob `a84986fd72ad616006b8ce179d1653e5ecf13729`):
 | Characters/sentence | 73.255421 | 71.270835 | 67.788320–73.264822 |
 | Dialogue share (%) | 40.826546 | 40.177868 | 37.041718–42.122403 |
 | Commas/1,000 words | 142.264446 | 140.647790 | 138.777165–144.518459 |
-| Dashes/1,000 words | 43.667689 | 45.161211 | 41.875090–48.429889 |
+| Dashes/1,000 words | 43.667689 | 45.161211 | 41.875090–48.429890 |
 
 The author-group statistic first averages the works of each author, then
 averages the five group means with equal weights. Eight leave-one-work-out

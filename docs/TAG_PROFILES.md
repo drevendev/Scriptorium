@@ -101,3 +101,22 @@ and retention flags, never arguments or literary prose. Raw template starts (inc
 excluded markup) are not equivalent to retained body events. The work index is handled
 by its separate front-matter extractor. No broader editorial inventory, print collation,
 metric sensitivity or public rights clearance is inferred from this diagnostic.
+
+### Editorial sensitivity (counterfactual, not corpus cleanup)
+
+Add `--sensitivity` to the command above and choose a new output filename to measure
+one retained event at a time against the unchanged 1,810,351-character baseline.
+The 29 metric rows per event preserve nulls and report signed counterfactual-minus-baseline
+deltas in the original metric units. A typo case substitutes the rendered original
+argument only at the proven retained occurrence; the NB case removes only the two
+letters, preserving the surrounding punctuation and whitespace. These are deliberately
+literal perturbations, not alternative diplomatic editions or proposed corrections.
+Neither variants nor source arguments are serialized. No combined perturbation is implied.
+
+The [1991 Nauka edition transcription, book XII chapter III, p. 180](https://rvb.ru/dostoevski/01text/vol10/01br_karamazov/35_2-19.htm)
+contains an NB marker in the same visible context as the current Wikisource display
+(revision 5812238). This is positive evidence against treating NB as automatically
+extraneous. The frozen revision 3473559 is distinct; exact historical source-location
+collation remains outstanding. The other three correction events (ordinal 75, oldid
+4012443; ordinal 82, oldid 4012446) still require independent attribution against the
+same edition. No change to source pins, rights, public tag release or M2.

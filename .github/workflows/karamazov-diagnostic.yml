@@ -108,3 +108,42 @@ jobs:
           path: /tmp/karamazov-editorial-scope.json
           if-no-files-found: error
           retention-days: 7
+      - name: Measure four independent editorial counterfactuals
+        run: |
+          python -m scriptorium.karamazov_editorial_scope --sensitivity \
+            --manifest corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json \
+            --output /tmp/karamazov-editorial-sensitivity.json
+      - name: Verify exact event inventory and baseline measurement
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/karamazov-editorial-sensitivity.json").read_text())
+          canonical = json.loads(Path("/tmp/karamazov-derived-fields.json").read_text())
+          baseline = {r["metric_id"]: r["actual"] for r in canonical["metric_rows"]}
+          assert data["raw_sha1_verified_segments"] == 98
+          assert data["baseline_body_identity"]["raw_sha256"] == canonical["body_identity"]["raw_sha256"]
+          assert [(c["ordinal"], c["revision_id"], c["kind"], c["correction_class"])
+                  for c in data["cases"]] == [
+              (75, 4012443, "TYPO", "О1"), (75, 4012443, "TYPO", "О1"),
+              (82, 4012446, "TYPO", "О3"), (84, 3473559, "NB", None)]
+          assert len({(c["ordinal"], c["event_index"]) for c in data["cases"]}) == 4
+          for case in data["cases"]:
+              assert len(case["metrics"]) == 29
+              assert {r["metric_id"]: r["baseline"] for r in case["metrics"]} == baseline
+              for row in case["metrics"]:
+                  a, b = row["baseline"], row["counterfactual"]
+                  assert row["delta"] == (None if a is None or b is None else b-a)
+          assert data["source_text_included"] is False
+          assert data["public_tag_rights_cleared"] is False
+          assert data["m2_parity_admissible"] is False
+          assert data["print_collation"] == "NOT_RUN"
+          print("KARAMAZOV_SENSITIVITY_SOURCE_FREE_PASS=4 cases x 29 metrics")
+          PY
+      - name: Upload source-free sensitivity results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: karamazov-editorial-sensitivity
+          path: /tmp/karamazov-editorial-sensitivity.json
+          if-no-files-found: error
+          retention-days: 7

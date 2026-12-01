@@ -1,0 +1,57 @@
+"""Offline cohort HTML: actual bundled values and CLI refusal boundaries."""
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+from io import StringIO
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from scriptorium.cohort_sensitivity import main
+
+
+SNAPSHOT = Path(__file__).resolve().parents[1] / "scriptorium/data/evidence-snapshot.json"
+
+
+class CohortHtmlTests(unittest.TestCase):
+    def invoke(self, *args):
+        buf = StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(main(["--snapshot", str(SNAPSHOT), *args]), 0)
+        return buf.getvalue()
+
+    def test_html_matches_every_summary_and_fold(self):
+        report = json.loads(self.invoke())
+        html = self.invoke("--format", "html")
+        self.assertEqual(html, self.invoke("--format", "html"))
+        self.assertIn("8 measured Russian originals", html)
+        self.assertIn("not confidence intervals", html)
+        self.assertIn(report["snapshot_sha256"], html)
+        self.assertEqual(html.count('class="metric"'), 5)
+        self.assertEqual(html.count("<details>"), 5)
+        self.assertEqual(html.count('<th scope="row">'), 105)
+        for metric in report["metrics"]:
+            for field in ("mean_per_work", "mean_per_author_group"):
+                self.assertIn(f"{metric[field]:.6f}", html)
+            for field in ("leave_one_work_out_means", "leave_one_author_group_out_means"):
+                for value in metric[field].values():
+                    self.assertIn(f"{value:.6f}", html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn("https://", html)
+
+    def test_exclusive_destination_and_invalid_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "report.html"
+            self.invoke("--format", "html", "--output", str(out))
+            before = out.read_bytes()
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                self.invoke("--format", "html", "--output", str(out))
+            self.assertEqual(out.read_bytes(), before)
+            snap = deepcopy(json.loads(SNAPSHOT.read_bytes()))
+            snap["books"] = [b for b in snap["books"] if b["key"] != "anna"]
+            invalid = Path(tmp) / "invalid.json"
+            invalid.write_text(json.dumps(snap), encoding="utf-8")
+            dest = Path(tmp) / "invalid.html"
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                main(["--snapshot", str(invalid), "--format", "html", "--output", str(dest)])
+            self.assertFalse(dest.exists())

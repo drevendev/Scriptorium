@@ -145,12 +145,17 @@ def build_receipt(snapshot, *, snapshot_sha256):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, required=True)
-    parser.add_argument("--output", type=Path, help="exclusive-create local JSON destination")
+    parser.add_argument("--format", choices=("json", "html"), default="json")
+    parser.add_argument("--output", type=Path, help="exclusive-create local report destination")
     args = parser.parse_args(argv)
     try:
         raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
         receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())
-        rendered = json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+        if args.format == "html":
+            from .cohort_sensitivity_html import render_built_receipt
+            rendered = render_built_receipt(receipt)
+        else:
+            rendered = json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
         if args.output is None:
             print(rendered, end="")
         else:

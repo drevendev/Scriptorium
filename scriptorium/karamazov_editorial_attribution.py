@@ -9,6 +9,7 @@ from hashlib import sha1, sha256
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import time
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.robotparser import RobotFileParser
@@ -233,6 +234,12 @@ def build_receipt(manifest: dict, *, fetcher=fetch_pinned_chapter_revisions,
         if status not in ("AVAILABLE", "NOT_RUN_ROBOTS_UNVERIFIED",
                           "NOT_RUN_ROBOTS_DISALLOWED", "NOT_RUN_COMPARATOR_UNAVAILABLE"):
             raise AttributionRefusal("COMPARATOR_STATUS")
+        digest = comp.get("response_sha256")
+        if status == "AVAILABLE":
+            if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+                raise AttributionRefusal("COMPARATOR_DIGEST")
+        elif digest is not None:
+            raise AttributionRefusal("COMPARATOR_DIGEST")
         for (index, event), (_, variant) in zip(retained, variants, strict=True):
             result = (compare_windows(baseline, variant, comp["text"])
                       if status == "AVAILABLE" else {"result": status})
@@ -240,7 +247,7 @@ def build_receipt(manifest: dict, *, fetcher=fetch_pinned_chapter_revisions,
                 "ordinal": ordinal, "revision_id": revision, "event_index": index,
                 "kind": event["kind"], "correction_class": event.get("correction_class"),
                 "comparator_url": _ROOT + "/dostoevski/01text/vol10/01br_karamazov/" + path,
-                "comparator_response_sha256": comp.get("response_sha256"),
+                "comparator_response_sha256": digest,
                 **result,
             })
     if len(rows) != 4:

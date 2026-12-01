@@ -8,6 +8,9 @@ on:
       - "scriptorium/humiliated_inline_audit.py"
       - "tests/test_humiliated_inline_audit.py"
       - "scriptorium/humiliated_superscript_sensitivity.py"
+      - "scriptorium/humiliated_superscript_attribution.py"
+      - "scriptorium/karamazov_editorial_attribution.py"
+      - "tests/test_humiliated_superscript_attribution.py"
       - "tests/test_humiliated_superscript_sensitivity.py"
       - "scriptorium/single_page_body.py"
       - "scriptorium/metrics.py"
@@ -109,5 +112,35 @@ jobs:
         with:
           name: humiliated-superscript-sensitivity
           path: ${{ runner.temp }}/humiliated-superscript-sensitivity.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Test exact electronic comparator contexts
+        run: python -m unittest discover -s tests -p test_humiliated_superscript_attribution.py -v
+      - name: Compare retained superscripts against scoped 1989 electronic chapters
+        run: python -m scriptorium.humiliated_superscript_attribution --output "$RUNNER_TEMP/humiliated-superscript-attribution.json"
+      - name: Validate source-free context receipt
+        run: |
+          python - <<'PY'
+          import json, os
+          from collections import Counter
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          data = json.loads((root / "humiliated-superscript-attribution.json").read_text())
+          sensitivity = json.loads((root / "humiliated-superscript-sensitivity.json").read_text())
+          assert data["canonical_body_sha256"] == sensitivity["canonical_body_sha256"]
+          assert len(data["events"]) == 35
+          assert Counter(row["section_ordinal"] for row in data["events"]) == {row["section_ordinal"]: row["removed"] for row in sensitivity["sections"]}
+          assert data["result_counts"] == dict(Counter(row["result"] for row in data["events"]))
+          assert all(set(row) == {"section_ordinal", "event_ordinal", "comparator_url", "response_sha256", "printed_page_range", "result"} for row in data["events"])
+          assert data["editorial_authorship"] == "UNKNOWN" and data["print_collation"] == "NOT_RUN"
+          assert not data["source_text_included"] and not data["canonical_body_changed"]
+          assert not data["public_rights_clearance"] and data["m2_weight"] == 0
+          PY
+      - name: Upload source-free electronic context comparison
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-superscript-attribution
+          path: ${{ runner.temp }}/humiliated-superscript-attribution.json
           if-no-files-found: error
           retention-days: 7

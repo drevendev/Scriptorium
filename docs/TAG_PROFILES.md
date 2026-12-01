@@ -120,3 +120,28 @@ extraneous. The frozen revision 3473559 is distinct; exact historical source-loc
 collation remains outstanding. The other three correction events (ordinal 75, oldid
 4012443; ordinal 82, oldid 4012446) still require independent attribution against the
 same edition. No change to source pins, rights, public tag release or M2.
+
+
+### Electronic-edition attribution (review-only)
+
+Run `python -m scriptorium.karamazov_editorial_attribution --manifest corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json --output /tmp/karamazov-attribution.json`.
+This narrower diagnostic independently verifies three exact raw revision SHA-1s and
+the four retained events identified by the full 98-segment audit and sensitivity replay.
+CI binds the event identities and canonical body digest to those full replays.
+
+The separate electronic comparators are RVB's Nauka 1991 vol. 10 transcription:
+[XI.IV](https://rvb.ru/dostoevski/01text/vol10/01br_karamazov/35_2-10.htm),
+[XII.I](https://rvb.ru/dostoevski/01text/vol10/01br_karamazov/35_2-17.htm) and
+[XII.III](https://rvb.ru/dostoevski/01text/vol10/01br_karamazov/35_2-19.htm).
+The fetch is bounded to those three pages, checks robots first, refuses redirects,
+and records the response digest. Only HTML text between the chapter heading and
+the 1991 bibliography is compared; scripts and styles are not evaluated.
+The exact isolated baseline and counterfactual windows must each be unique in
+their source chapter and include 24 unchanged characters on both sides.
+Only whitespace is collapsed. Repeated, unmatched or insufficient contexts
+remain unresolved; unavailable or disallowed acquisition remains NOT_RUN.
+Equal rendered forms are distinct from whitespace-only equivalence and
+from changed wording. The result is local electronic context agreement,
+not proof of physical print wording, historical editorial authorship,
+source rights, or full-edition equivalence. No prose or replacement strings are
+serialized. No variant changes the canonical body or metric baseline.

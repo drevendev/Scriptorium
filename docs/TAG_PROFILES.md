@@ -80,3 +80,24 @@ Each selected edition must be present in the snapshot as `measured`, Russian-lan
 For each confirmed tag the report contains the exact sample size and source bindings, plus five fixed, unit-labeled metrics: mean word length, mean sentence length, dialogue share, comma rate and dash rate. Observed **per-book unweighted** mean, population standard deviation *between works*, min/max and missing count are emitted. A one-book tag has a null dispersion, a zero-book tag has null statistics, and absent metrics are **not** imputed to zero. An absent metric row stays unknown; an explicitly unavailable row must identify a candidate measurement and carry an explicit JSON `null` actual value. A missing `actual` field, a noncandidate row or a numeric value declared unavailable is malformed and fails closed. These are descriptive distributions, not statistical confidence or author fingerprint scores. Reproducing a run requires the exact snapshot SHA-256 and taxonomy/edition evidence, recorded in the JSON output.
 
 **Important:** source/rights/tag evidence is curator-*declared*, not independently authenticated by this command. `public_release_ready=false` and `rights_independently_verified=false` are unconditional. There is no publication switch. Real Reader tag filters/tables require separate audit of the complete source, explicit lawful reuse, independent tag evidence, verified frozen edition/translator identity, nonduplicate 300k+ works, reviewer acceptance and a separately implemented fail-closed publication renderer. The current 11 measured editions do not imply 11 tag-admitted editions. M2 remains **0/5**.
+
+
+### Frozen Karamazov editorial-scope audit
+
+For the existing 98-revision Karamazov witness, run a separate source-free inventory before
+considering edition-level rights clearance:
+
+```sh
+python -m scriptorium.karamazov_editorial_scope \
+  --manifest corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json \
+  --output /tmp/karamazov-editorial-scope.json
+```
+
+This replays the unchanged composite, verifies each raw revision SHA-1 against its pin,
+and checks explicit typo and NB template retention through the actual v7 extraction path.
+A temporary unique substitution must restore the baseline text exactly. The receipt
+contains only revision IDs, structural counts, correction classes, argument lengths
+and retention flags, never arguments or literary prose. Raw template starts (including
+excluded markup) are not equivalent to retained body events. The work index is handled
+by its separate front-matter extractor. No broader editorial inventory, print collation,
+metric sensitivity or public rights clearance is inferred from this diagnostic.

@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/karamazov-diagnostic.yml"
       - "scriptorium/karamazov_diagnostic.py"
+      - "scriptorium/karamazov_editorial_scope.py"
       - "scriptorium/karamazov_freeze.py"
       - "scriptorium/metrics.py"
       - "scriptorium/text.py"
@@ -12,6 +13,7 @@ on:
       - "scriptorium/vocabulary.py"
       - "scriptorium/wikisource_replay.py"
       - "tests/test_karamazov_diagnostic.py"
+      - "tests/test_karamazov_editorial_scope.py"
       - "corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json"
   workflow_dispatch:
 
@@ -73,5 +75,36 @@ jobs:
         with:
           name: karamazov-derived-fields
           path: /tmp/karamazov-derived-fields.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test editorial scope without retaining source
+        run: python -m unittest discover -s tests -p test_karamazov_editorial_scope.py -v
+      - name: Audit explicit editorial templates in all pinned revisions
+        run: |
+          python -m scriptorium.karamazov_editorial_scope \
+            --manifest corpus/candidates/source-edition-traces/dostoevsky-brothers-karamazov-ru.revisions.json \
+            --output /tmp/karamazov-editorial-scope.json
+      - name: Verify source-free editorial receipt
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/karamazov-editorial-scope.json").read_text())
+          assert data["raw_sha1_verified_segments"] == len(data["segments"]) == 98
+          assert data["baseline_body_identity"]["raw_sha256"] == "26b9991c95b30d262c24ae38fb2332333a58df588a62a4310f9e5c4b507dbce6"
+          assert data["source_text_included"] is False
+          assert data["public_tag_rights_cleared"] is False
+          assert data["m2_parity_admissible"] is False
+          assert data["metric_impact"] == "NOT_RUN"
+          print("KARAMAZOV_EDITORIAL_COUNTS=" + json.dumps({
+              key: data[key] for key in ("raw_sha1_verified_segments",
+                  "retained_typo_count", "retained_nb_count", "discarded_processed_count")
+          }, sort_keys=True))
+          PY
+      - name: Upload source-free editorial inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: karamazov-editorial-scope
+          path: /tmp/karamazov-editorial-scope.json
           if-no-files-found: error
           retention-days: 7

@@ -124,9 +124,18 @@ def comparator_text(html: str, heading: str) -> str:
     parser.feed(html)
     parser.close()
     visible = _space("".join(parser.parts))
-    if parser.skip or _space(heading).casefold() not in visible.casefold():
+    # Bound the comparison to the chapter's heading and its bibliographic footer.
+    # Do not silently search the navigation, other works or page metadata.
+    heading = _space(heading)
+    footer = "Собрание сочинений в 15 томах."
+    if (parser.skip or _count(visible, heading) != 1
+            or _count(visible, footer) != 1):
         raise AttributionRefusal("COMPARATOR_HEADING_OR_HTML")
-    return visible
+    start = visible.index(heading) + len(heading)
+    end = visible.index(footer)
+    if start >= end or "Наука, 1991." not in visible[end:end + 180]:
+        raise AttributionRefusal("COMPARATOR_EDITION_FOOTER")
+    return visible[start:end]
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -162,7 +171,10 @@ def fetch_comparators() -> dict:
     try:
         raw, charset = _read(_ROOT + "/robots.txt")
         robots = RobotFileParser()
-        robots.parse(_decode(raw, charset).splitlines())
+        robot_text = _decode(raw, charset)
+        if not any(line.strip().lower().startswith("user-agent:") for line in robot_text.splitlines()):
+            raise AttributionRefusal("COMPARATOR_ROBOTS_FORMAT")
+        robots.parse(robot_text.splitlines())
         delay = robots.crawl_delay(_UA) or 0
         rate = robots.request_rate(_UA)
         if rate:

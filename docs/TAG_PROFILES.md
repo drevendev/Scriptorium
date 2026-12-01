@@ -82,6 +82,51 @@ For each confirmed tag the report contains the exact sample size and source bind
 **Important:** source/rights/tag evidence is curator-*declared*, not independently authenticated by this command. `public_release_ready=false` and `rights_independently_verified=false` are unconditional. There is no publication switch. Real Reader tag filters/tables require separate audit of the complete source, explicit lawful reuse, independent tag evidence, verified frozen edition/translator identity, nonduplicate 300k+ works, reviewer acceptance and a separately implemented fail-closed publication renderer. The current 11 measured editions do not imply 11 tag-admitted editions. M2 remains **0/5**.
 
 
+
+## Eight-work weighting sensitivity (separate diagnostic)
+
+A private, source-free calculation can examine the effect of unequal author
+representation before admitting any real tag labels. From the checkout:
+
+```sh
+python -m scriptorium.cohort_sensitivity \
+  --snapshot scriptorium/data/evidence-snapshot.json \
+  --output /tmp/scriptorium-cohort-weighting.json
+```
+
+The v1 selection is explicit: Anna Karenina and Resurrection (Leo Tolstoy),
+Running on Waves and Road to Nowhere (Grin), Brothers Karamazov and Humiliated
+and Insulted (Dostoevsky), Oblomov (Goncharov), and Hyperboloid (Alexei Tolstoy).
+All eight are already measured original-Russian editions; neither translations
+nor the disputed novel/povest classification of Silver Dove is included.
+This selection is **not** a confirmed genre, a rights decision or a new corpus.
+The command checks edition metadata, unique family/body identities, compatible
+profiles, full-length counts and complete candidate observations; incomplete
+measurements are refused rather than imputed. The snapshot SHA-256, source
+hashes, author grouping, individual scalar observations and units are retained.
+
+For the bundled snapshot (Git blob `a84986fd72ad616006b8ce179d1653e5ecf13729`):
+
+| Metric | Equal work weight | Equal author-group weight | Leave-one-author-group-out range |
+| --- | ---: | ---: | ---: |
+| Characters/word | 5.092346 | 5.117025 | 5.008457–5.200240 |
+| Characters/sentence | 73.255421 | 71.270835 | 67.788320–73.264822 |
+| Dialogue share (%) | 40.826546 | 40.177868 | 37.041718–42.122403 |
+| Commas/1,000 words | 142.264446 | 140.647790 | 138.777165–144.518459 |
+| Dashes/1,000 words | 43.667689 | 45.161211 | 41.875090–48.429890 |
+
+The author-group statistic first averages the works of each author, then
+averages the five group means with equal weights. Eight leave-one-work-out
+folds use equal work weights; five leave-one-author-group-out folds remove
+an entire group and use equal weights for the remaining groups. No intermediate
+rounding is performed. These ranges are **descriptive sensitivity**, not
+confidence intervals or estimates of genre/author effects. The fixed cohort
+is small, nonrandom and unequally represented; do not treat the means as
+population norms. The reported snapshot metadata is not independently
+authenticated by this calculation. No public tag profile, M2 parity,
+rights clearance or publication is enabled.
+
+
 ### Frozen Karamazov editorial-scope audit
 
 For the existing 98-revision Karamazov witness, run a separate source-free inventory before

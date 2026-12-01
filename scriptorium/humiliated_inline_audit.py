@@ -31,7 +31,7 @@ def _classify(value: str) -> str:
     return "OTHER_SYMBOLS"
 
 
-def _inventory(wikitext: str, canonical: str) -> list[dict]:
+def _projection_events(wikitext: str, canonical: str) -> list[tuple[int, str, int, int]]:
     """Independently reconstruct the extractor projection and locate tag spans.
 
     Section ordinals are one-based in expected_headings(), not printed pages.
@@ -80,11 +80,17 @@ def _inventory(wikitext: str, canonical: str) -> list[dict]:
         raise ValueError("inline audit projection differs from canonical body")
     left_trim = len(projected) - len(projected.lstrip())
     right_trim = len(projected.rstrip())
+    # Clamp to the retained body, then express offsets in canonical coordinates.
+    return [(section, tag, min(max(left, left_trim), right_trim) - left_trim,
+             min(max(right, left_trim), right_trim) - left_trim)
+            for section, tag, left, right in events]
+
+
+def _inventory(wikitext: str, canonical: str) -> list[dict]:
     counts: Counter = Counter()
     chars: Counter = Counter()
-    for section, tag, left, right in events:
-        a, z = max(left, left_trim), min(right, right_trim)
-        value = projected[a:z] if a < z else ""
+    for section, tag, left, right in _projection_events(wikitext, canonical):
+        value = canonical[left:right]
         key = (section, tag, _classify(value))
         counts[key] += 1
         chars[key] += len(value)
@@ -96,7 +102,7 @@ def _inventory(wikitext: str, canonical: str) -> list[dict]:
     ]
 
 
-def build_audit(*, fetcher=diag.fetch_pinned_wikitext) -> dict:
+def _pinned_body(*, fetcher=diag.fetch_pinned_wikitext) -> tuple[str, str]:
     observed = fetcher(title=diag.TITLE, revision_id=diag.REVISION_ID)
     raw = observed.get("wikitext")
     if not isinstance(raw, str):
@@ -116,6 +122,11 @@ def build_audit(*, fetcher=diag.fetch_pinned_wikitext) -> dict:
     if (len(canonical) != 713925 or sha256(canonical.encode("utf-8")).hexdigest() != _BODY
             or sha256(normalize_text(canonical).encode("utf-8")).hexdigest() != _BODY):
         raise ValueError("inline audit canonical body pin mismatch")
+    return raw, canonical
+
+
+def build_audit(*, fetcher=diag.fetch_pinned_wikitext) -> dict:
+    raw, canonical = _pinned_body(fetcher=fetcher)
     rows = _inventory(raw, canonical)
     return {
         "version": _VERSION, "candidate_id": diag.CANDIDATE,

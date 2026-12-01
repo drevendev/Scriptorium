@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import time
+import unicodedata
 from urllib.robotparser import RobotFileParser
 
 from . import humiliated_inline_audit as audit
@@ -29,6 +30,23 @@ _TARGETS = {
 }
 _ROOT = "https://rvb.ru/dostoevski/01text/vol4/"
 _ANCHOR = 24
+# Independently CRC/SHA-256 checked #689 artifact 15539491554.
+_PRIOR_ARTIFACT_SHA256 = "590cdca96f37d913bd080b2c9e336c9490acf217d0314bb78a67d4e5c47d9b5c"
+_PRIOR_COMPARATOR_SHA256 = {
+    3: "0ff69b693e34b961685ba293b42877b5f36dffaa49d5181eda46101654cb485c",
+    19: "8c1e3d0b9d0d0c7785aca2f3eaec92d363e05ccf83496a9de1b51ab0b66948b0",
+    23: "4a722a1d5c1ada7d5713a8783259d2066480f415d74077916b329d4a1647cb11",
+    24: "5379c951138a514a4afbade5b92f40ad79d90cea176b408ab955190d265c36a7",
+    38: "4c755043cbe3cab48cc94a2cd396f1c87169132b4aefefea3f3d2600323d269d",
+    39: "820b3f88e74627fa9dea02cd4622592726198603d3e1d52e10ef6ba9c1343f48",
+    40: "817f68e2151b7ff47cc295d29e8302063d882c5ae37ab1efa82790e3824ff311",
+    52: "397eed9b50f114c9de340c62e338f5bedd9e493e507642a3c7d211e5dc27f55b",
+}
+_PRIOR_UNMATCHED = frozenset({
+    (3, 2), (3, 4), (19, 2), (19, 5), (19, 6), (19, 8), (23, 2),
+    (24, 2), (38, 1), (38, 2), (39, 2), (40, 1), (40, 2), (40, 6),
+    (40, 7), (40, 9), (40, 11), (40, 12), (52, 2),
+})
 _UNAVAILABLE = frozenset(("NOT_RUN_ROBOTS_UNVERIFIED", "NOT_RUN_ROBOTS_DISALLOWED",
                           "NOT_RUN_COMPARATOR_UNAVAILABLE"))
 
@@ -42,13 +60,25 @@ def _collapse(value):
     return re.sub(r"\s+", " ", value)
 
 
-def _windows(body, left, right):
-    before = _collapse(body[max(0, left - 256):left])
-    after = _collapse(body[right:right + 256])
+def _fold_punctuation(value):
+    """Treat punctuation as a separator, never concatenate adjacent words.
+
+    Case, letters, digits, marks and symbols stay literal. This is diagnostic,
+    not a spelling normalization or evidence of whole-chapter identity.
+    """
+    return _collapse("".join(
+        " " if unicodedata.category(char).startswith("P") else char
+        for char in value
+    ))
+
+
+def _windows(body, left, right, normalize=_collapse):
+    before = normalize(body[max(0, left - 256):left])
+    after = normalize(body[right:right + 256])
     if len(before) < _ANCHOR or len(after) < _ANCHOR:
         return None
     a, b = before[-_ANCHOR:], after[:_ANCHOR]
-    return a + body[left:right] + b, _collapse(a + b)
+    return a + body[left:right] + b, normalize(a + b)
 
 
 class _SupText(shared._VisibleText):
@@ -102,26 +132,31 @@ def comparator(html, heading):
     return scoped, spans
 
 
-def compare_event(canonical, left, right, reference, spans):
-    """Compare the exact event, not an arbitrary identical digit elsewhere."""
-    windows = _windows(canonical, left, right)
+def compare_event(canonical, left, right, reference, spans, *, normalize=_collapse):
+    """Compare a unique two-sided event with the selected diagnostic projection."""
+    windows = _windows(canonical, left, right, normalize)
     if windows is None:
         return "INSUFFICIENT_CONTEXT"
     baseline, removed = windows
-    source = _collapse(canonical)
+    if normalize is _fold_punctuation and any(
+        sum(char.isalpha() for char in anchor) < 12
+        for anchor in (baseline[:_ANCHOR], baseline[-_ANCHOR:])
+    ):
+        return "INSUFFICIENT_CONTEXT"
+    source = normalize(canonical)
     if shared._count(source, baseline) != 1:
         return "AMBIGUOUS_SOURCE_CONTEXT"
     # If the removed form already occurs elsewhere, the counterfactual is ambiguous.
     if shared._count(source, removed):
         return "AMBIGUOUS_SOURCE_CONTEXT"
-    ref = _collapse(reference)
+    ref = normalize(reference)
     a, b = shared._count(ref, baseline), shared._count(ref, removed)
     if a == 1 and b == 0:
         marked = 0
         for x, y in spans:
             if reference[x:y] != canonical[left:right]:
                 continue
-            candidate = _windows(reference, x, y)
+            candidate = _windows(reference, x, y, normalize)
             if candidate is not None and candidate[0] == baseline:
                 marked += 1
         if marked == 1:
@@ -171,7 +206,50 @@ def fetch_comparators():
     return output
 
 
-def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetch_comparators):
+def _followup_result(section, ordinal, exact, comp, canonical, left, right):
+    """Only revisit the historical unresolved events on byte-identical witnesses."""
+    key = (section, ordinal)
+    if comp["status"] in _UNAVAILABLE:
+        return comp["status"]
+    if comp["response_sha256"] != _PRIOR_COMPARATOR_SHA256[section]:
+        return "NOT_RUN_COMPARATOR_DRIFT"
+    expected = ("NO_EXACT_CONTEXT_MATCH" if key in _PRIOR_UNMATCHED
+                else "SUPERSCRIPT_CONTEXT_MATCH")
+    if exact != expected:
+        raise ValueError("PRIOR_EXACT_RESULT_DRIFT")
+    if key not in _PRIOR_UNMATCHED:
+        return None
+    return "FOLDED_" + compare_event(canonical, left, right, comp["text"],
+                                    comp["spans"], normalize=_fold_punctuation)
+
+
+def followup_receipt(rows):
+    keys = [(r["section_ordinal"], r["event_ordinal"]) for r in rows]
+    if len(keys) != len(_PRIOR_UNMATCHED) or set(keys) != _PRIOR_UNMATCHED:
+        raise ValueError("FOLLOWUP_INVENTORY")
+    return {
+        "version": "scriptorium-humiliated-superscript-punctuation-v1",
+        "prior_artifact_id": 15539491554,
+        "prior_artifact_sha256": _PRIOR_ARTIFACT_SHA256,
+        "revision_id": diag.REVISION_ID,
+        "canonical_body_sha256": audit._BODY,
+        "comparison_scope": "PUNCTUATION_SPACE_FOLDED_LOCAL_CONTEXT_ONLY",
+        "normalization": "Unicode P categories to space; collapse whitespace; preserve other codepoints",
+        "anchor_chars_each_side": _ANCHOR,
+        "minimum_letters_each_side": 12,
+        "events": rows,
+        "result_counts": dict(sorted(Counter(r["result"] for r in rows).items())),
+        "editorial_authorship": "UNKNOWN",
+        "print_collation": "NOT_RUN",
+        "canonical_body_changed": False,
+        "source_text_included": False,
+        "public_rights_clearance": False,
+        "m2_weight": 0,
+    }
+
+
+def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetch_comparators,
+                  followup=None):
     raw, canonical = audit._pinned_body(fetcher=fetcher)
     # Validate exactly the already accepted inventory and all overlap/shape gates.
     sensitivity._counterfactual(raw, canonical, sensitivity._EXPECTED)
@@ -198,9 +276,15 @@ def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetc
         else:
             raise ValueError("COMPARATOR_STATUS")
         _, _, first, last = _TARGETS[section]
-        rows.append({"section_ordinal": section, "event_ordinal": counts[section],
-                     "comparator_url": _url(section), "response_sha256": digest,
-                     "printed_page_range": [first, last], "result": result})
+        row = {"section_ordinal": section, "event_ordinal": counts[section],
+               "comparator_url": _url(section), "response_sha256": digest,
+               "printed_page_range": [first, last], "result": result}
+        rows.append(row)
+        if followup is not None:
+            folded = _followup_result(section, counts[section], result, comp,
+                                      canonical, left, right)
+            if (section, counts[section]) in _PRIOR_UNMATCHED:
+                followup.append({**row, "exact_result": result, "result": folded})
     if dict(counts) != sensitivity._EXPECTED:
         raise ValueError("EVENT_INVENTORY")
     return {"version": "scriptorium-humiliated-superscript-attribution-v1",
@@ -215,12 +299,25 @@ def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetc
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--followup-output", type=Path)
     args = parser.parse_args()
     try:
-        receipt = build_receipt()
+        rows = [] if args.followup_output is not None else None
+        if args.followup_output is not None and (
+            args.followup_output.resolve() == args.output.resolve()
+            or args.followup_output.exists()
+        ):
+            raise ValueError("FOLLOWUP_DESTINATION")
+        receipt = build_receipt(followup=rows)
+        followup = followup_receipt(rows) if rows is not None else None
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2, allow_nan=False)
             handle.write("\n")
+        if followup is not None:
+            with args.followup_output.open("x", encoding="utf-8") as handle:
+                json.dump(followup, handle, sort_keys=True, indent=2, allow_nan=False)
+                handle.write("\n")
+            print("HUMILIATED_FOLDED_RESULTS=" + json.dumps(followup["result_counts"]))
     except Exception:
         parser.exit(2, "HUMILIATED_ATTRIBUTION_REFUSED SOURCE_OR_IO\n")
     print("HUMILIATED_ATTRIBUTION_RESULTS=" + json.dumps(receipt["result_counts"]))

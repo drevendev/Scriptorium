@@ -45,6 +45,56 @@ class SuperscriptAttributionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 attribution.comparator(changed, "Глава I")
 
+    def test_punctuation_fold_preserves_lexical_boundaries_and_codepoints(self):
+        fold = attribution._fold_punctuation
+        self.assertEqual(fold("слово—слово,  ё Ё 123 +"), "слово слово ё Ё 123 +")
+        self.assertNotEqual(fold("слово—слово"), fold("словослово"))
+        self.assertNotEqual(fold("ё"), fold("е"))
+        self.assertNotEqual(fold("слово2"), fold("слово 2"))
+
+    def test_folded_contexts_distinguish_markup_removal_and_lexical_difference(self):
+        left = "A sufficiently long unique left, context "
+        body = left + "2" + RIGHT
+        ref_left = left.replace(",", ";")
+        reference = ref_left + "2" + RIGHT
+        pos = len(left)
+        span = [(len(ref_left), len(ref_left) + 1)]
+        self.assertEqual(attribution.compare_event(body, pos, pos+1, reference, span),
+                         "NO_EXACT_CONTEXT_MATCH")
+        def compare(ref, spans=()):
+            return attribution.compare_event(body, pos, pos+1, ref, spans,
+                                             normalize=attribution._fold_punctuation)
+        self.assertEqual(compare(reference, span), "SUPERSCRIPT_CONTEXT_MATCH")
+        self.assertEqual(compare(reference), "DIGIT_CONTEXT_MATCH_MARKUP_UNVERIFIED")
+        self.assertEqual(compare(ref_left + RIGHT), "REMOVED_CONTEXT_MATCH")
+        self.assertEqual(compare(reference.replace("unique left", "unique lost")), "NO_EXACT_CONTEXT_MATCH")
+        self.assertEqual(compare(reference + reference), "AMBIGUOUS_COMPARATOR_CONTEXT")
+
+    def test_followup_pins_prior_exact_result_and_refuses_changed_witness(self):
+        comp = {"status": "AVAILABLE", "response_sha256": attribution._PRIOR_COMPARATOR_SHA256[3],
+                "text": BODY, "spans": [(POS, POS+1)]}
+        def result(exact, ordinal=2):
+            return attribution._followup_result(3, ordinal, exact, comp, BODY, POS, POS+1)
+        self.assertEqual(result("NO_EXACT_CONTEXT_MATCH"), "FOLDED_SUPERSCRIPT_CONTEXT_MATCH")
+        self.assertIsNone(result("SUPERSCRIPT_CONTEXT_MATCH", 1))
+        with self.assertRaisesRegex(ValueError, "PRIOR_EXACT_RESULT_DRIFT"):
+            result("SUPERSCRIPT_CONTEXT_MATCH")
+        comp["response_sha256"] = "0" * 64
+        self.assertEqual(result("NO_EXACT_CONTEXT_MATCH"), "NOT_RUN_COMPARATOR_DRIFT")
+        comp = {"status": "NOT_RUN_ROBOTS_DISALLOWED"}
+        self.assertEqual(result("NOT_RUN_ROBOTS_DISALLOWED"), "NOT_RUN_ROBOTS_DISALLOWED")
+
+    def test_followup_receipt_rejects_missing_or_duplicate_events(self):
+        rows = [{"section_ordinal": s, "event_ordinal": n,
+                 "result": "NOT_RUN_COMPARATOR_DRIFT"} for s, n in sorted(attribution._PRIOR_UNMATCHED)]
+        receipt = attribution.followup_receipt(rows)
+        self.assertEqual(receipt["result_counts"], {"NOT_RUN_COMPARATOR_DRIFT": 19})
+        self.assertEqual(receipt["prior_artifact_id"], 15539491554)
+        self.assertFalse(receipt["canonical_body_changed"])
+        for invalid in (rows[:-1], rows[:-1] + rows[:1]):
+            with self.assertRaisesRegex(ValueError, "FOLLOWUP_INVENTORY"):
+                attribution.followup_receipt(invalid)
+
     def test_receipt_only_fixed_fields_and_unavailable(self):
         targets = {3: attribution._TARGETS[3]}
         comp = {3: {"status": "AVAILABLE", "text": BODY, "spans": [(POS, POS+1)],

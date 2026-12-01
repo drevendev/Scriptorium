@@ -118,7 +118,10 @@ jobs:
       - name: Test exact electronic comparator contexts
         run: python -m unittest discover -s tests -p test_humiliated_superscript_attribution.py -v
       - name: Compare retained superscripts against scoped 1989 electronic chapters
-        run: python -m scriptorium.humiliated_superscript_attribution --output "$RUNNER_TEMP/humiliated-superscript-attribution.json"
+        run: |
+          python -m scriptorium.humiliated_superscript_attribution \
+            --output "$RUNNER_TEMP/humiliated-superscript-attribution.json" \
+            --followup-output "$RUNNER_TEMP/humiliated-superscript-punctuation.json"
       - name: Validate source-free context receipt
         run: |
           python - <<'PY'
@@ -136,11 +139,39 @@ jobs:
           assert data["editorial_authorship"] == "UNKNOWN" and data["print_collation"] == "NOT_RUN"
           assert not data["source_text_included"] and not data["canonical_body_changed"]
           assert not data["public_rights_clearance"] and data["m2_weight"] == 0
+          followup = json.loads((root / "humiliated-superscript-punctuation.json").read_text())
+          from scriptorium.humiliated_superscript_attribution import _PRIOR_UNMATCHED, _PRIOR_COMPARATOR_SHA256
+          assert followup["canonical_body_sha256"] == data["canonical_body_sha256"]
+          assert len(followup["events"]) == 19
+          assert {(r["section_ordinal"], r["event_ordinal"]) for r in followup["events"]} == _PRIOR_UNMATCHED
+          assert followup["result_counts"] == dict(Counter(r["result"] for r in followup["events"]))
+          exact = {(r["section_ordinal"], r["event_ordinal"]): r for r in data["events"]}
+          for row in followup["events"]:
+              key = (row["section_ordinal"], row["event_ordinal"])
+              assert set(row) == set(exact[key]) | {"exact_result"}
+              assert all(row[k] == v for k, v in exact[key].items() if k != "result")
+              assert row["exact_result"] == exact[key]["result"]
+              if row["result"].startswith("FOLDED_"):
+                  assert row["response_sha256"] == _PRIOR_COMPARATOR_SHA256[key[0]]
+                  assert row["exact_result"] == "NO_EXACT_CONTEXT_MATCH"
+              else:
+                  assert row["result"].startswith("NOT_RUN_")
+          assert followup["editorial_authorship"] == "UNKNOWN" and followup["print_collation"] == "NOT_RUN"
+          assert not followup["source_text_included"] and not followup["canonical_body_changed"]
+          assert not followup["public_rights_clearance"] and followup["m2_weight"] == 0
           PY
       - name: Upload source-free electronic context comparison
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: humiliated-superscript-attribution
           path: ${{ runner.temp }}/humiliated-superscript-attribution.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload source-free punctuation sensitivity comparison
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-superscript-punctuation
+          path: ${{ runner.temp }}/humiliated-superscript-punctuation.json
           if-no-files-found: error
           retention-days: 7

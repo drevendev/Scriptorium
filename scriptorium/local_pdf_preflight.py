@@ -16,40 +16,75 @@ MAX_COMPLETE_PAGES = 1024
 COMPLETE_VERSION = "scriptorium-local-pdf-complete-text-layer-v1"
 
 
+class PdfPreflightFailure(ValueError):
+    """Controlled source-free failure metadata; never include provider output."""
+
+    def __init__(self, stage: str, reason: str, message: str, *,
+                 tool: str | None = None, tool_version: str | None = None,
+                 physical_page: int | None = None, exit_code: int | None = None,
+                 stderr_present: bool | None = None):
+        super().__init__(message)
+        self.diagnostic = {
+            "stage": stage, "reason": reason, "tool": tool,
+            "tool_version": tool_version, "physical_page": physical_page,
+            "exit_code": exit_code, "stderr_present": stderr_present,
+        }
+
+
 def file_identity(path: Path) -> dict:
     digest = hashlib.sha256()
     size = 0
     with path.open("rb") as stream:
         if stream.read(5) != b"%PDF-":
-            raise ValueError("missing PDF signature")
+            raise PdfPreflightFailure("carrier_identity", "INVALID_SIGNATURE", "missing PDF signature")
         stream.seek(0)
         while chunk := stream.read(1024 * 1024):
             size += len(chunk)
             if size > MAX_BYTES:
-                raise ValueError("PDF exceeds local preflight byte cap")
+                raise PdfPreflightFailure("carrier_identity", "BYTE_CAP", "PDF exceeds local preflight byte cap")
             digest.update(chunk)
     return {"byte_count": size, "sha256": digest.hexdigest()}
 
 
-def _run(args: list[str], *, version: bool = False) -> str:
+def _run(args: list[str], *, version: bool = False,
+         tool_version: str | None = None) -> str:
+    tool = args[0]
+    stage = "tool_version" if version else "metadata" if tool == "pdfinfo" else "extraction"
+    page = int(args[2]) if stage == "extraction" else None
+
+    def failure(reason: str, message: str, *, exit_code: int | None = None,
+                stderr_present: bool | None = None) -> PdfPreflightFailure:
+        return PdfPreflightFailure(stage, reason, message, tool=tool,
+                                   tool_version=tool_version, physical_page=page,
+                                   exit_code=exit_code, stderr_present=stderr_present)
+
     try:
         result = subprocess.run(
             args, capture_output=True, check=False, timeout=90,
             env={**os.environ, "LC_ALL": "C"},
         )
-        if result.returncode or (result.stderr and not version):
-            raise ValueError("PDF tool failed or reported warnings")
-        data = result.stderr + result.stdout if version else result.stdout
+    except subprocess.TimeoutExpired as exc:
+        raise failure("TIMEOUT", "PDF tool timed out",
+                      stderr_present=None if exc.stderr is None else bool(exc.stderr)) from None
+    except OSError:
+        raise failure("EXECUTION_ERROR", "PDF tool unavailable or could not execute") from None
+    if result.returncode or (result.stderr and not version):
+        raise failure("NONZERO_EXIT" if result.returncode else "STDERR_WARNING",
+                      "PDF tool failed or reported warnings",
+                      exit_code=result.returncode, stderr_present=bool(result.stderr))
+    data = result.stderr + result.stdout if version else result.stdout
+    try:
         return data.decode("utf-8", errors="strict")
-    except (OSError, subprocess.TimeoutExpired, UnicodeError) as exc:
-        raise ValueError("PDF tool unavailable, timed out or returned invalid UTF-8") from exc
-
+    except UnicodeError:
+        raise failure("INVALID_UTF8", "PDF tool returned invalid UTF-8",
+                      exit_code=result.returncode, stderr_present=bool(result.stderr)) from None
 
 def _version(tool: str) -> str:
     match = re.search(r"(?m)^" + re.escape(tool) + r" version ([0-9.]+)$",
                       _run([tool, "-v"], version=True))
     if not match:
-        raise ValueError("unrecognized PDF tool version")
+        raise PdfPreflightFailure("tool_version", "UNRECOGNIZED_VERSION",
+                                  "unrecognized PDF tool version", tool=tool)
     return match.group(1)
 
 
@@ -63,9 +98,14 @@ def preflight(
         or re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256) is None
     ):
         raise ValueError("expected SHA-256 must contain exactly 64 hexadecimal digits")
-    path = path.resolve(strict=True)
-    if not path.is_file():
-        raise ValueError("input must be a regular PDF")
+    try:
+        path = path.resolve(strict=True)
+        if not path.is_file():
+            raise PdfPreflightFailure("carrier_identity", "NOT_REGULAR_FILE",
+                                      "input must be a regular PDF")
+    except OSError:
+        raise PdfPreflightFailure("carrier_identity", "PATH_UNAVAILABLE",
+                                  "PDF path unavailable") from None
     complete = pages is None
     if complete:
         if (expected_sha256 is None or type(expected_page_count) is not int
@@ -75,18 +115,27 @@ def preflight(
             or any(type(p) is not int or p < 1 for p in pages)
             or len(set(pages)) != len(pages)):
         raise ValueError("provide 1–32 unique positive physical page numbers")
-    identity = file_identity(path)
+    try:
+        identity = file_identity(path)
+    except OSError:
+        raise PdfPreflightFailure("carrier_identity", "READ_ERROR", "PDF read failed") from None
     if expected_sha256 is not None and identity["sha256"] != expected_sha256.lower():
-        raise ValueError("PDF SHA-256 does not match the expected carrier")
+        raise PdfPreflightFailure("carrier_identity", "SHA256_MISMATCH",
+                                  "PDF SHA-256 does not match the expected carrier")
     versions = {name: _version(name) for name in ("pdfinfo", "pdftotext")}
-    info = _run(["pdfinfo", str(path)])
+    info = _run(["pdfinfo", str(path)], tool_version=versions["pdfinfo"])
     matches = re.findall(r"(?m)^Pages:[ \t]*([1-9][0-9]*)[ \t]*$", info)
     if len(matches) != 1:
-        raise ValueError("ambiguous physical PDF page count")
+        raise PdfPreflightFailure("metadata", "AMBIGUOUS_PAGE_COUNT",
+                                  "ambiguous physical PDF page count", tool="pdfinfo",
+                                  tool_version=versions["pdfinfo"], exit_code=0, stderr_present=False)
     total = int(matches[0])
     if complete:
         if total != expected_page_count:
-            raise ValueError("physical page count does not match the expected carrier")
+            raise PdfPreflightFailure("metadata", "PAGE_COUNT_MISMATCH",
+                                      "physical page count does not match the expected carrier",
+                                      tool="pdfinfo", tool_version=versions["pdfinfo"],
+                                      exit_code=0, stderr_present=False)
         pages = list(range(1, total + 1))
     if max(pages) > total:
         raise ValueError("sample exceeds physical PDF page count")
@@ -95,7 +144,7 @@ def preflight(
     output_bytes = 0
     for page in sorted(pages):
         raw = _run(["pdftotext", "-f", str(page), "-l", str(page),
-                    "-enc", "UTF-8", "-nopgbrk", str(path), "-"])
+                    "-enc", "UTF-8", "-nopgbrk", str(path), "-"], tool_version=versions["pdftotext"])
         if complete:
             encoded = raw.encode("utf-8")
             output_digest.update(len(encoded).to_bytes(8, "big"))
@@ -106,8 +155,12 @@ def preflight(
             "extracted_codepoints_including_whitespace": len(raw),
             "non_whitespace_codepoints": sum(not c.isspace() for c in raw),
         })
-    if file_identity(path) != identity:
-        raise ValueError("PDF changed during inspection")
+    try:
+        final_identity = file_identity(path)
+    except OSError:
+        raise PdfPreflightFailure("carrier_recheck", "READ_ERROR", "PDF read failed") from None
+    if final_identity != identity:
+        raise PdfPreflightFailure("carrier_recheck", "CARRIER_CHANGED", "PDF changed during inspection")
     receipt = {
         "version": VERSION, "source_free": True, "carrier": identity,
         "tool_versions": versions, "physical_page_count": total,
@@ -153,6 +206,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         receipt = preflight(args.pdf, args.pages, expected_sha256=args.expect_sha256,
                             expected_page_count=args.expect_page_count)
+    except PdfPreflightFailure as exc:
+        parser.exit(2, "PDF preflight failed; no receipt generated. "
+                    + json.dumps(exc.diagnostic, sort_keys=True) + "\n")
     except (OSError, ValueError):
         parser.exit(2, "PDF preflight failed; no receipt generated.\n")
     print(json.dumps(receipt, ensure_ascii=False, sort_keys=True))

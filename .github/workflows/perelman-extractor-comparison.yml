@@ -1,0 +1,241 @@
+name: Perelman 1913 bounded extractor disagreement
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/perelman-extractor-comparison.yml"
+      - "scriptorium/perelman_extractor_comparison.py"
+      - "tests/test_perelman_extractor_comparison.py"
+      - "scriptorium/pdf_warning_inventory.py"
+      - "scriptorium/local_pdf_preflight.py"
+      - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-extractor-disagreement.json"
+      - "corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-mupdf-warning-control.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extractor-disagreement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Python 3.13
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Test diagnostic and strict qualification separately
+        run: python -m unittest tests.test_perelman_extractor_comparison tests.test_local_pdf_preflight tests.test_pdf_warning_inventory -v
+      - name: Install and probe both extractors
+        run: |
+          set -euo pipefail
+          if ! command -v pdfinfo || ! command -v pdftotext; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          sudo apt-get install -y --no-install-recommends mupdf-tools=1.23.10+ds1-1build3
+          test "$(dpkg-query -W -f='${Version}' mupdf-tools)" = '1.23.10+ds1-1build3'
+          command -v pdftotext
+          command -v pdfinfo
+          command -v mutool
+          pdftotext -v
+          pdfinfo -v
+          mutool -v
+      - name: Compare three observed interior folios and two quiet controls
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p build/repro
+          curl --fail --silent --show-error --location --max-redirs 3 --proto '=https' --max-time 120 --max-filesize 28168847 \
+            --user-agent 'Scriptorium research (https://github.com/drevendev/Scriptorium)' \
+            'https://upload.wikimedia.org/wikipedia/commons/8/8c/%D0%9F%D0%B5%D1%80%D0%B5%D0%BB%D1%8C%D0%BC%D0%B0%D0%BD_%D0%AF.%D0%98._%D0%97%D0%B0%D0%BD%D0%B8%D0%BC%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F_%D1%84%D0%B8%D0%B7%D0%B8%D0%BA%D0%B0._%D0%9A%D0%BD%D0%B8%D0%B3%D0%B0_1_%281913%29.pdf' \
+            -o "$temp/carrier.pdf"
+          test "$(wc -c < "$temp/carrier.pdf")" = 28168847
+          printf '%s  %s\n' '3c616f547ff283a2cafd1ac26b448a8e8013f648' "$temp/carrier.pdf" | sha1sum --check --status
+          if ! printf '%s  %s\n' '3d87d22a42ad949654265e066f81211d7831e32c8b62b96c967cd4cd33e7ed61' "$temp/carrier.pdf" | sha256sum --check --status; then
+            echo 'Carrier SHA-256 check failed; no receipt generated.' >&2
+            exit 2
+          fi
+          echo 'Carrier size, SHA-1 and SHA-256 verified.'
+          # Independent diagnostic regression; the strict qualification workflow still
+          # executes unchanged and fails on any warning.
+          python - "$temp/carrier.pdf" <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          from scriptorium.perelman_extractor_comparison import CARRIER, file_identity
+
+          expected = {
+              "stage": "extraction", "reason": "STDERR_WARNING",
+              "tool": "pdftotext", "tool_version": "24.02.0",
+              "physical_page": 1, "exit_code": 0, "stderr_present": True,
+          }
+          message = ("PDF preflight failed; no receipt generated. "
+                     + json.dumps(expected, sort_keys=True) + "\n").encode("utf-8")
+
+          def matches(code, stdout, stderr):
+              return code == 2 and stdout == b"" and stderr == message
+
+          assert matches(2, b"", message)
+          for case in (
+              (0, b"", message), (1, b"", message), (2, b"receipt", message),
+              (2, b"", b""), (2, b"", message + b"unexpected\n"),
+              (2, b"", message.replace(b'STDERR_WARNING', b'TIMEOUT')),
+              (2, b"", message.replace(b'"physical_page": 1', b'"physical_page": 2')),
+              (2, b"", message.replace(b'24.02.0', b'24.03.0')),
+          ):
+              assert not matches(*case)
+
+          carrier = Path(sys.argv[1])
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit("Strict refusal diagnostic carrier mismatch.")
+          try:
+              result = subprocess.run(
+                  [sys.executable, "-m", "scriptorium.local_pdf_preflight", str(carrier),
+                   "--all-pages", "--expect-page-count", "223",
+                   "--expect-sha256", CARRIER["sha256"]],
+                  capture_output=True, check=False, timeout=120,
+              )
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit("Strict refusal diagnostic execution failed.") from None
+          if not matches(result.returncode, result.stdout, result.stderr):
+              raise SystemExit("Strict refusal diagnostic differed; no verified result.")
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit("Strict refusal diagnostic carrier changed.")
+          print("Known strict refusal reproduced: physical page 1, STDERR_WARNING, CLI exit 2, no receipt.")
+          print("Diagnostic regression PASS; strict text-layer qualification remains NOT_QUALIFIED.")
+          PY
+          # Diagnostic only: exact byte classification, never an extraction allowlist.
+          python - "$temp/carrier.pdf" "$temp/control.pdf" "$temp/warning-control.json" <<'PY'
+          import json, re, subprocess, sys
+          from pathlib import Path
+          from scriptorium.perelman_extractor_comparison import CARRIER, PAGES, file_identity, process
+
+          # Known provider message from ArtifexSoftware/mupdf tag 1.23.10,
+          # source/fitz/colorspace.c, fz_enable_icc. Hypothesis until observed.
+          ICC = b'warning: ICC support is not available\n'
+          def classify(stderr):
+              return 'QUIET' if stderr == b'' else 'EXACT_ICC_ONLY' if stderr == ICC else 'UNKNOWN_OR_MIXED'
+
+          assert classify(ICC) == 'EXACT_ICC_ONLY'
+          assert classify(b'') == 'QUIET'
+          for invalid in [ICC + ICC, ICC + b'PRIVATE\n', ICC[:-1], b' ' + ICC, b'PRIVATE\n']:
+              assert classify(invalid) == 'UNKNOWN_OR_MIXED'
+
+          def fixture():
+              stream = b'BT /F1 12 Tf 20 40 Td (Control text) Tj ET\n'
+              objects = [
+                  b'<< /Type /Catalog /Pages 2 0 R >>',
+                  b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+                  b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+                  b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+                  b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'endstream',
+              ]
+              pdf = bytearray(b'%PDF-1.4\n')
+              offsets = []
+              for i, obj in enumerate(objects, 1):
+                  offsets.append(len(pdf))
+                  pdf.extend(b'%d 0 obj\n' % i + obj + b'\nendobj\n')
+              xref = len(pdf)
+              pdf.extend(b'xref\n0 6\n0000000000 65535 f \n')
+              for offset in offsets:
+                  pdf.extend(b'%010d 00000 n \n' % offset)
+              pdf.extend(b'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref)
+              return bytes(pdf)
+
+          def probe(path, page):
+              try:
+                  p = process(['mutool', 'draw', '-q', '-F', 'txt', str(path), str(page)])
+              except subprocess.TimeoutExpired:
+                  return {'status': 'TIMEOUT', 'exit_code': None, 'warning_surface': None}, None, False
+              except OSError:
+                  return {'status': 'EXECUTION_ERROR', 'exit_code': None, 'warning_surface': None}, None, False
+              return {
+                  'status': 'COMPLETED' if p.returncode == 0 else 'NONZERO_EXIT',
+                  'exit_code': p.returncode,
+                  'warning_surface': classify(p.stderr),
+                  'stderr_line_count': len(p.stderr.splitlines()),
+              }, p.stderr, b' '.join(p.stdout.split()) == b'Control text'
+
+          carrier, control, control_receipt = map(Path, sys.argv[1:])
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit('Warning control carrier identity mismatch.')
+          try:
+              version = process(['mutool', '-v'])
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit('Warning control version probe failed.') from None
+          if version.returncode or not re.fullmatch(rb'(?:mutool|MuPDF) version 1\.23\.10\s*', version.stdout + version.stderr):
+              raise SystemExit('Warning control version mismatch.')
+          control.write_bytes(fixture())
+          baseline, stderr, control_text_equal = probe(control, 1)
+          control_valid = baseline['status'] == 'COMPLETED' and control_text_equal
+          rows = []
+          for page in PAGES:
+              row, observed, _ = probe(carrier, page)
+              rows.append({
+                  'physical_page': page, **row,
+                  'stderr_bytes_equal_valid_control': observed == stderr if control_valid and observed is not None else None,
+                  'exact_icc_reproduced_on_control_and_carrier': control_valid and baseline['warning_surface'] == 'EXACT_ICC_ONLY'
+                      and row['status'] == 'COMPLETED' and row['warning_surface'] == 'EXACT_ICC_ONLY',
+              })
+          if file_identity(carrier) != CARRIER:
+              raise SystemExit('Warning control carrier changed.')
+          receipt = {
+              'schema': 'scriptorium-perelman-mupdf-warning-control-v1',
+              'source_free': True, 'carrier': CARRIER, 'mutool_version': '1.23.10',
+              'control': {**baseline, 'synthetic_text_exact': control_text_equal, 'valid': control_valid},
+              'pages': rows, 'warning_policy_changed': False,
+              'strict_text_layer_qualification': 'NOT_QUALIFIED', 'accuracy_status': 'NOT_RUN',
+              'admitted_for_calibration': False, 'm2_parity_admissible': False,
+          }
+          control_receipt.write_text(json.dumps(receipt, sort_keys=True) + '\n', encoding='utf-8')
+          print(json.dumps(receipt, sort_keys=True))
+          PY
+          if ! cmp -s -- "$temp/warning-control.json" 'corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-mupdf-warning-control.json'; then
+            echo 'MuPDF warning control receipt differs from retained exact replay; no verified artifact.' >&2
+            exit 2
+          fi
+          echo 'MuPDF warning control receipt byte-identical to retained replay.'
+          cp "$temp/warning-control.json" build/repro/perelman-1913.mupdf-warning-control.json
+          python -m scriptorium.perelman_extractor_comparison "$temp/carrier.pdf" > "$temp/comparison.json"
+          python - "$temp/comparison.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          r = json.loads(Path(sys.argv[1]).read_text())
+          assert r["source_free"] is True
+          assert r["accuracy_status"] == "NOT_RUN"
+          assert r["strict_text_layer_qualification"] == "NOT_QUALIFIED"
+          assert r["extraction_strategy"] == "NOT_RUN"
+          assert [p["physical_page"] for p in r["pages"]] == [59, 109, 159, 202, 203]
+          assert all(p["reference_errors"] is None for p in r["pages"])
+          assert all(not r[k] for k in ("literary_body_frozen", "admitted_for_calibration",
+                     "m2_parity_admissible", "rights_independently_verified",
+                     "minimum_300k_proved_from_frozen_body", "ocr_correctness_verified"))
+          print(json.dumps(r, sort_keys=True))
+          PY
+          if ! cmp -s -- "$temp/comparison.json" 'corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.pdf-extractor-disagreement.json'; then
+            echo 'Extractor disagreement receipt differs from retained exact replay; no verified artifact.' >&2
+            exit 2
+          fi
+          echo 'Extractor disagreement receipt byte-identical to retained replay.'
+          cp "$temp/comparison.json" build/repro/perelman-1913.extractor-disagreement.json
+      - name: Upload warning control separately from strict comparison
+        if: ${{ always() && hashFiles('build/repro/perelman-1913.mupdf-warning-control.json') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perelman-1913-mupdf-warning-control
+          path: build/repro/perelman-1913.mupdf-warning-control.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload source-free diagnostic only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: perelman-1913-extractor-disagreement
+          path: build/repro/perelman-1913.extractor-disagreement.json
+          if-no-files-found: error
+          retention-days: 7

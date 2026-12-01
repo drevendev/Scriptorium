@@ -1,0 +1,165 @@
+"""Source-free, offline weighting diagnostic for eight selected Russian editions.
+
+Membership is an explicit research selection, not an admitted genre taxonomy.
+The snapshot and edition identities describe measurements, not authenticated rights.
+"""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha256
+import json
+from math import isfinite
+from pathlib import Path
+from statistics import fmean
+
+from .tag_profile import FEATURES, MIN_CHARS, _HASH, _PROFILE_ID, _read_json_object, _valid_profile_ids
+
+VERSION = "scriptorium-eight-work-weighting-v1"
+MEMBERS = {
+    "anna": ("leo-tolstoy", "Лев Толстой"),
+    "resurrection": ("leo-tolstoy", "Лев Толстой"),
+    "waves": ("alexander-grin", "Александр Грин"),
+    "road": ("alexander-grin", "Александр Грин"),
+    "karamazov": ("fyodor-dostoevsky", "Фёдор Достоевский"),
+    "humiliated": ("fyodor-dostoevsky", "Фёдор Достоевский"),
+    "oblomov": ("ivan-goncharov", "Иван Гончаров"),
+    "hyperboloid": ("alexei-tolstoy", "Алексей Толстой"),
+}
+
+
+def _mean(values):
+    return round(fmean(values), 6)
+
+
+def _summarize(rows, metric):
+    by_author = {}
+    for row in rows:
+        by_author.setdefault(row["author_group"], []).append(row["observations"][metric])
+    # Do not round the intermediate author means.
+    means = {key: fmean(vals) for key, vals in sorted(by_author.items())}
+    work_values = [row["observations"][metric] for row in rows]
+    author_folds = {key: _mean(v for k, v in means.items() if k != key) for key in means}
+    work_folds = {row["key"]: _mean(v for i, v in enumerate(work_values) if i != j)
+                  for j, row in enumerate(rows)}
+    return {
+        "id": metric, "unit": FEATURES[metric],
+        "observed_works": len(rows), "observed_author_groups": len(means),
+        "mean_per_work": _mean(work_values),
+        "mean_per_author_group": _mean(means.values()),
+        "leave_one_work_out_means": work_folds,
+        "leave_one_author_group_out_means": author_folds,
+        "leave_one_work_out_range": [min(work_folds.values()), max(work_folds.values())],
+        "leave_one_author_group_out_range": [min(author_folds.values()), max(author_folds.values())],
+    }
+
+
+def build_receipt(snapshot, *, snapshot_sha256):
+    """Measure weighting sensitivity; incomplete observations fail closed, not imputed."""
+    if (type(snapshot_sha256) is not str or not _HASH.fullmatch(snapshot_sha256)
+            or type(snapshot) is not dict
+            or snapshot.get("schema") != "scriptorium-ru-reader-v2"
+            or snapshot.get("scientific_claim") != "DIAGNOSTIC_ONLY"
+            or snapshot.get("fantlab_input_identity") != "UNKNOWN"
+            or type(snapshot.get("counts")) is not dict
+            or type(snapshot["counts"].get("m2_source_matched")) is not int
+            or snapshot["counts"]["m2_source_matched"] != 0
+            or type(snapshot.get("comparability")) is not dict
+            or snapshot["comparability"].get("m2_parity_admissible") is not False):
+        raise ValueError("unverified diagnostic boundary")
+    books = snapshot.get("books")
+    if type(books) is not list:
+        raise ValueError("missing edition inventory")
+    selected = {}
+    for book in books:
+        if type(book) is not dict or type(book.get("key")) is not str:
+            raise ValueError("malformed edition")
+        key = book["key"]
+        if key in MEMBERS:
+            if key in selected:
+                raise ValueError("duplicate selected key")
+            selected[key] = book
+    if set(selected) != set(MEMBERS):
+        raise ValueError("incomplete selected cohort")
+
+    rows = []
+    profiles = None
+    seen = {field: set() for field in ("candidate_id", "family_id", "source_sha256")}
+    for key, book in sorted(selected.items()):
+        group, display_author = MEMBERS[key]
+        if (book.get("display_author") != display_author
+                or book.get("language") != "ru" or book.get("original_language") != "ru"
+                or "translator" not in book or book["translator"] is not None
+                or book.get("text_status") != "measured"):
+            raise ValueError("selected original/author metadata mismatch")
+        for field in ("candidate_id", "family_id", "edition_id", "source_sha256"):
+            value = book.get(field)
+            pattern = _HASH if field == "source_sha256" else _PROFILE_ID
+            if type(value) is not str or not pattern.fullmatch(value):
+                raise ValueError("invalid selected edition identity")
+            if field in seen:
+                if value in seen[field]:
+                    raise ValueError("duplicate selected work/body")
+                seen[field].add(value)
+        current = book.get("profiles")
+        if not _valid_profile_ids(current) or (profiles is not None and current != profiles):
+            raise ValueError("incompatible measurement profiles")
+        profiles = current
+        metrics = {}
+        if type(book.get("metrics")) is not list:
+            raise ValueError("missing metric inventory")
+        for row in book["metrics"]:
+            if type(row) is not dict or type(row.get("id")) is not str or row["id"] in metrics:
+                raise ValueError("malformed metric inventory")
+            metrics[row["id"]] = row
+        values = {}
+        for metric in ("fantlab.general.characters", *FEATURES):
+            row = metrics.get(metric, {})
+            value = row.get("actual")
+            if (row.get("kind") != "candidate" or row.get("status") != "measured"
+                    or type(value) not in (int, float) or not isfinite(value) or value < 0
+                    or (FEATURES.get(metric) == "%" and value > 100)):
+                raise ValueError("selected observation unavailable or malformed")
+            values[metric] = value
+        chars = values.pop("fantlab.general.characters")
+        if type(chars) is not int or chars < MIN_CHARS:
+            raise ValueError("selected edition below full-length threshold")
+        rows.append({"key": key, "author_group": group,
+                     **{field: book[field] for field in
+                        ("candidate_id", "family_id", "edition_id", "source_sha256")},
+                     "characters_including_spaces": chars, "observations": values})
+    return {
+        "schema_version": VERSION, "snapshot_sha256": snapshot_sha256,
+        "source_metric_profiles": profiles, "works": rows,
+        "metrics": [_summarize(rows, metric) for metric in FEATURES],
+        "scientific_boundary": {
+            "class": "selected_cohort_weighting_diagnostic",
+            "author_grouping": "explicit selection checked against snapshot display metadata",
+            "tag_admission": False, "rights_independently_verified": False,
+            "public_release_ready": False, "fantlab_parity": False,
+            "m2_source_matched": 0, "source_text_included": False,
+            "folds_are_confidence_intervals": False,
+        },
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--snapshot", type=Path, required=True)
+    parser.add_argument("--output", type=Path, help="exclusive-create local JSON destination")
+    args = parser.parse_args(argv)
+    try:
+        raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
+        receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())
+        rendered = json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+        if args.output is None:
+            print(rendered, end="")
+        else:
+            with args.output.open("x", encoding="utf-8") as output:
+                output.write(rendered)
+    except (OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
+        parser.error("invalid selected-cohort evidence or destination; no source text processed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

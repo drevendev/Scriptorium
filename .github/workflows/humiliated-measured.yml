@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/humiliated-measured.yml"
       - "scriptorium/humiliated_diagnostic.py"
+      - "scriptorium/humiliated_inline_audit.py"
+      - "tests/test_humiliated_inline_audit.py"
       - "scriptorium/single_page_body.py"
       - "scriptorium/metrics.py"
       - "scriptorium/text.py"
@@ -33,6 +35,10 @@ jobs:
           python-version: "3.13"
       - name: Positive, negative and privacy regression tests
         run: python -m unittest discover -s tests -p test_humiliated_diagnostic.py -v
+      - name: Inline audit regression tests
+        run: python -m unittest discover -s tests -p test_humiliated_inline_audit.py -v
+      - name: Inventory retained formatting against exact historical body
+        run: python -m scriptorium.humiliated_inline_audit --output "$RUNNER_TEMP/humiliated-inline-audit.json"
       - name: Analyze transient pinned Wikisource text
         run: |
           python -m scriptorium.humiliated_diagnostic \
@@ -65,6 +71,13 @@ jobs:
           assert not any(key in data for key in ("wikitext", "full_text", "literary_prose"))
           print("HUMILIATED_DERIVED_ARTIFACT=PASS; M2=0/5; corpus_count_unchanged=true")
           PY
+      - name: Upload only source-free inline inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-inline-audit
+          path: ${{ runner.temp }}/humiliated-inline-audit.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload only derived measurements, never prose
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

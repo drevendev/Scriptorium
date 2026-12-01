@@ -94,6 +94,23 @@ python -m scriptorium.cohort_sensitivity \
   --output /tmp/scriptorium-cohort-weighting.json
 ```
 
+To read the same diagnostic offline in a browser without uploading anything:
+
+```sh
+python -m scriptorium.cohort_sensitivity \
+  --snapshot scriptorium/data/evidence-snapshot.json \
+  --format html --output /tmp/scriptorium-cohort-weighting.html
+```
+
+The self-contained private report compares both weights in five readable cards,
+shows both exclusion ranges and expands to all individual observations and 65
+exclusion folds using native keyboard-accessible disclosure controls. The exact
+snapshot digest, edition identifiers, body digests and metric profiles remain
+visible. It requires no network resources or JavaScript; JSON remains the default
+and retains full-precision input observations. HTML is generated only from a freshly
+validated snapshot, not an arbitrary saved report. The output path must not already
+exist. This is not a public tag page, rights clearance or a confirmed genre.
+
 The v1 selection is explicit: Anna Karenina and Resurrection (Leo Tolstoy),
 Running on Waves and Road to Nowhere (Grin), Brothers Karamazov and Humiliated
 and Insulted (Dostoevsky), Oblomov (Goncharov), and Hyperboloid (Alexei Tolstoy).

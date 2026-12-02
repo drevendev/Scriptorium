@@ -176,6 +176,65 @@ class SuperscriptAttributionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "LAYOUT_INVENTORY"):
                 attribution.layout_receipt(invalid)
 
+
+    def test_inline_locus_independent_unique_sides(self):
+        left = "Beginning with a unique descriptive clause"
+        right = "a distinctly different following sentence."
+        body = left + "2" + right
+        def compare(ref, spans, source=body):
+            comp = {"status": "AVAILABLE", "response_sha256":
+                    attribution._PRIOR_COMPARATOR_SHA256[38],
+                    "text": ref, "spans": spans}
+            return attribution._inline_locus(38, comp, source, len(left), len(left)+1)
+        for ref, label, expected in (
+            (left + "2" + right, True, "TWO_SIDED_MARKED_LEAD"),
+            (left + "3" + right, False, "TWO_SIDED_MARKED_LEAD"),
+            (left + "2" + "unrelated ending", True, "LEFT_MARKED_LEAD"),
+        ):
+            with self.subTest(expected=expected, label=label):
+                row = compare(ref, [(len(left), len(left)+1)])
+                self.assertEqual(row["locus_result"], expected)
+                self.assertIs(row["candidate_same_label"], label)
+                self.assertNotIn(left, json.dumps(row))
+        self.assertEqual(compare(body, [])["locus_result"], "NO_UNIQUE_MARKED_ANCHOR")
+        self.assertEqual(compare(body + body, [(len(left), len(left)+1),
+                         (len(body)+len(left), len(body)+len(left)+1)])
+                         ["locus_result"], "NO_UNIQUE_MARKED_ANCHOR")
+        conflicting = left + "2 unrelated." + " separate words 3" + right
+        second = conflicting.index("3")
+        self.assertEqual(compare(conflicting, [(len(left), len(left)+1), (second, second+1)])
+                         ["locus_result"], "CONFLICTING_MARKED_ANCHORS")
+        self.assertEqual(compare(body, [(len(left), len(left)+1)], body+body)
+                         ["locus_result"], "NO_UNIQUE_MARKED_ANCHOR")
+        with self.assertRaisesRegex(ValueError, "INLINE_COMPARATOR_SPAN"):
+            compare(body, [(len(left), len(left)+1)] * 2)
+
+    def test_inline_locus_drift_and_insufficient_context(self):
+        comp = {"status": "AVAILABLE", "response_sha256": "0"*64}
+        self.assertEqual(attribution._inline_locus(38, comp, BODY, POS, POS+1)
+                         ["locus_result"], "NOT_RUN_COMPARATOR_DRIFT")
+        comp = {"status": "NOT_RUN_ROBOTS_DISALLOWED"}
+        self.assertEqual(attribution._inline_locus(38, comp, BODY, POS, POS+1)
+                         ["locus_result"], "NOT_RUN_ROBOTS_DISALLOWED")
+        comp = {"status": "AVAILABLE", "response_sha256":
+                attribution._PRIOR_COMPARATOR_SHA256[38], "text": BODY, "spans": []}
+        self.assertEqual(attribution._inline_locus(38, comp, "a2b", 1, 2)
+                         ["locus_result"], "INSUFFICIENT_ANCHOR")
+        with self.assertRaisesRegex(ValueError, "INLINE_SOURCE_SHAPE_DRIFT"):
+            attribution._inline_locus(38, comp, "2 Пример (нем.).", 0, 1)
+
+    def test_inline_locus_receipt_exact_inventory(self):
+        rows = [{"section_ordinal": s, "event_ordinal": n,
+                 "locus_result": "NO_UNIQUE_MARKED_ANCHOR"}
+                for s, n in sorted(attribution._INLINE_TARGETS)]
+        receipt = attribution.inline_locus_receipt(rows)
+        self.assertEqual(receipt["result_counts"], {"NO_UNIQUE_MARKED_ANCHOR": 2})
+        self.assertFalse(receipt["canonical_body_changed"])
+        self.assertFalse(receipt["source_text_included"])
+        for bad in (rows[:1], rows[:1]*2):
+            with self.assertRaisesRegex(ValueError, "INLINE_LOCUS_INVENTORY"):
+                attribution.inline_locus_receipt(bad)
+
     def test_note_line_and_comparator_drift(self):
         shape, line = attribution._note_line("слово1 далее", 5, 6)
         self.assertEqual((shape, line), ("INLINE", None))

@@ -123,7 +123,8 @@ jobs:
             --output "$RUNNER_TEMP/humiliated-superscript-attribution.json" \
             --followup-output "$RUNNER_TEMP/humiliated-superscript-punctuation.json" \
             --note-output "$RUNNER_TEMP/humiliated-note-paragraphs.json" \
-            --layout-output "$RUNNER_TEMP/humiliated-note-layout.json"
+            --layout-output "$RUNNER_TEMP/humiliated-note-layout.json" \
+            --inline-locus-output "$RUNNER_TEMP/humiliated-inline-locus.json"
       - name: Validate source-free context receipt
         run: |
           python - <<'PY'
@@ -210,6 +211,39 @@ jobs:
           assert layout["editorial_authorship"] == "UNKNOWN" and layout["print_collation"] == "NOT_RUN"
           assert not layout["source_text_included"] and not layout["canonical_body_changed"]
           assert not layout["public_rights_clearance"] and layout["m2_weight"] == 0
+          locus = json.loads((root / "humiliated-inline-locus.json").read_text())
+          from scriptorium.humiliated_superscript_attribution import _INLINE_TARGETS, _INLINE_EXTENT
+          assert locus["canonical_body_sha256"] == data["canonical_body_sha256"]
+          assert len(locus["events"]) == 2
+          assert {(r["section_ordinal"], r["event_ordinal"]) for r in locus["events"]} == _INLINE_TARGETS
+          assert locus["result_counts"] == dict(Counter(r["locus_result"] for r in locus["events"]))
+          statuses = {"TWO_SIDED_MARKED_LEAD", "LEFT_MARKED_LEAD", "RIGHT_MARKED_LEAD",
+                      "CONFLICTING_MARKED_ANCHORS", "NO_UNIQUE_MARKED_ANCHOR", "INSUFFICIENT_ANCHOR",
+                      "NOT_RUN_COMPARATOR_DRIFT", "NOT_RUN_ROBOTS_UNVERIFIED",
+                      "NOT_RUN_ROBOTS_DISALLOWED", "NOT_RUN_COMPARATOR_UNAVAILABLE"}
+          for row in locus["events"]:
+              key = (row["section_ordinal"], row["event_ordinal"])
+              assert set(row) == set(exact[key]) | {"locus_result", "source_anchor_occurrences",
+                  "reference_anchor_occurrences", "decimal_spans", "left_hits", "right_hits",
+                  "joint_hits", "candidate_same_label", "matching_context_chars"}
+              assert all(row[k] == v for k, v in exact[key].items())
+              assert note_by_key[key]["source_shape"] == "INLINE"
+              assert row["locus_result"] in statuses
+              if row["decimal_spans"] is not None:
+                  assert row["response_sha256"] == _PRIOR_COMPARATOR_SHA256[key[0]]
+                  assert all(len(row[k]) == 2 and all(x in (0, 1, 2) for x in row[k])
+                             for k in ("source_anchor_occurrences", "reference_anchor_occurrences"))
+                  assert 0 <= row["joint_hits"] <= min(row["left_hits"], row["right_hits"])
+                  assert max(row["left_hits"], row["right_hits"]) <= row["decimal_spans"]
+              if row["locus_result"].endswith("_MARKED_LEAD"):
+                  assert type(row["candidate_same_label"]) is bool
+                  assert len(row["matching_context_chars"]) == 2
+                  assert all(0 <= x <= _INLINE_EXTENT for x in row["matching_context_chars"])
+              else:
+                  assert row["candidate_same_label"] is None and row["matching_context_chars"] is None
+          assert locus["editorial_authorship"] == "UNKNOWN" and locus["print_collation"] == "NOT_RUN"
+          assert not locus["source_text_included"] and not locus["canonical_body_changed"]
+          assert not locus["public_rights_clearance"] and locus["m2_weight"] == 0
           PY
       - name: Upload source-free electronic context comparison
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -240,5 +274,13 @@ jobs:
         with:
           name: humiliated-note-layout
           path: ${{ runner.temp }}/humiliated-note-layout.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload source-free inline navigation leads
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-inline-locus
+          path: ${{ runner.temp }}/humiliated-inline-locus.json
           if-no-files-found: error
           retention-days: 7

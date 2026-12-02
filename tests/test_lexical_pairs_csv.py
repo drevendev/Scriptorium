@@ -9,7 +9,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scriptorium.lexical_pairs_csv import AGGREGATES, main, render_reviewed_pairs_csv
+from scriptorium.cli import main as reader_main
+from scriptorium.lexical_pairs_csv import (
+    AGGREGATES, main, render_reviewed_pairs_csv, render_reviewed_pairs_markdown,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 GRIN = ROOT / "assets/grin-lexical-diagnostic.json"
@@ -81,6 +84,52 @@ class LexicalPairsCSVTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main([str(GRIN), str(bad), "--output", str(out)])
             self.assertFalse(out.exists())
+
+    def test_markdown_preserves_all_aggregate_values_and_limits(self):
+        rendered = render_reviewed_pairs_markdown(GRIN.read_bytes(), CROSS.read_bytes())
+        rows = [line.split("|")[1:-1] for line in rendered.splitlines()
+                if line.startswith("| ")][2:]
+        self.assertEqual(len(rows), len(AGGREGATES))
+        for index, field in enumerate(AGGREGATES):
+            for column, source in ((2, GRIN), (3, CROSS)):
+                data = json.loads(source.read_bytes(), parse_float=Decimal)["aggregate"]
+                self.assertEqual(rows[index][column].strip(),
+                                 str(data.get(field, "NOT_RETAINED")))
+        self.assertEqual(rendered.count("NOT_RETAINED"), 3)
+        self.assertIn("-7.771349 п. п.", rendered)
+        self.assertIn("-14.366258 п. п.", rendered)
+        self.assertIn("+0.1330 бит", rendered)
+        self.assertIn("M2: 0/5", rendered)
+        self.assertIn("корпус NOT_VERIFIED", rendered)
+        for source in (GRIN, CROSS):
+            for work in json.loads(source.read_bytes())["works"]:
+                self.assertIn(work["edition_id"], rendered)
+                self.assertIn(work["normalized_sha256"], rendered)
+        with self.assertRaises(ValueError):
+            render_reviewed_pairs_markdown(GRIN.read_bytes() + b" ", CROSS.read_bytes())
+
+    def test_installed_dispatch_root_and_explicit_formats(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "report.md"
+            args = ["lexical-pairs", "--root", str(ROOT), "--format", "markdown"]
+            self.assertEqual(reader_main(args + ["--output", str(out)]), 0)
+            expected = render_reviewed_pairs_markdown(GRIN.read_bytes(), CROSS.read_bytes())
+            self.assertEqual(out.read_bytes(), expected.encode())
+            self.assertEqual(reader_main(args + ["--check", str(out)]), 0)
+            self.assertEqual(reader_main(["lexical-pairs", "--root", str(ROOT),
+                                          "--check", str(CSV)]), 0)
+            with redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(reader_main(["lexical-pairs", str(GRIN), str(CROSS),
+                                              "--format", "markdown"]), 0)
+            self.assertEqual(stdout.getvalue(), expected)
+            for invalid in (args + ["--output", str(out)],
+                            ["lexical-pairs", "--root", str(ROOT), str(GRIN)],
+                            ["lexical-pairs", str(GRIN)],
+                            ["lexical-pairs", str(CROSS), str(GRIN),
+                             "--format", "markdown"]):
+                with self.subTest(invalid=invalid), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    reader_main(invalid)
+            self.assertEqual(out.read_bytes(), expected.encode())
 
 
 if __name__ == "__main__":

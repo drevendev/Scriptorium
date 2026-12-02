@@ -41,6 +41,10 @@ def main():
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")
         pairs = (root / "pairs.md").read_text(encoding="utf-8")
         assert "M2: 0/5" in pairs and "-7.771349" in pairs and "+0.1330" in pairs
+        run("lexical-pairs", "--root", repo, "--format", "html", "--output", root / "pairs.html")
+        run("lexical-pairs", "--root", repo, "--format", "html", "--check", root / "pairs.html")
+        html = (root / "pairs.html").read_text(encoding="utf-8")
+        assert html.count("<meter ") == 6 and "NOT_RETAINED" in html and "M2: 0/5" in html
         run("diagnostic", repo / "benchmarks/fantlab/work270306-wikisource-diagnostic.json",
             "--output", root / "historical.html")
         assert (root / "historical.html").read_text(encoding="utf-8").count('scope="row"') == 28

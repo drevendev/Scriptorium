@@ -404,6 +404,112 @@ def _layout_result(section, comp, canonical, left, right):
     return result("NO_PAYLOAD_MATCH" if candidates else "NO_SAME_LABEL_BLOCK", **counts)
 
 
+
+# The two inline events left unresolved after the exact, punctuation and
+# layout diagnostics. These are navigation leads, not confirmed matches.
+_INLINE_TARGETS = frozenset({(38, 1), (40, 7)})
+_INLINE_ANCHOR = 16
+_INLINE_EXTENT = 48
+
+
+def _inline_sides(text, a, b):
+    # Trim only the marker-facing whitespace after the existing diagnostic
+    # punctuation fold. Preserve lexical boundaries within each side.
+    return (_fold_punctuation(text[max(0, a-256):a]).rstrip()[-_INLINE_EXTENT:],
+            _fold_punctuation(text[b:b+256]).lstrip()[:_INLINE_EXTENT])
+
+
+def _inline_locus(section, comp, canonical, left, right):
+    """Locate unique independent anchors at actual decimal superscripts.
+
+    A shorter or one-sided anchor is only a collation lead. Neither confirms
+    editorial attribution nor permits changes to the frozen body.
+    """
+    shape, _ = _note_line(canonical, left, right)
+    if shape != "INLINE":
+        raise ValueError("INLINE_SOURCE_SHAPE_DRIFT")
+    fields = ("source_anchor_occurrences", "reference_anchor_occurrences",
+              "decimal_spans", "left_hits", "right_hits", "joint_hits",
+              "candidate_same_label", "matching_context_chars")
+    empty = dict.fromkeys(fields)
+    def result(status, **values):
+        return {"locus_result": status, **empty, **values}
+    if comp["status"] in _UNAVAILABLE:
+        return result(comp["status"])
+    if comp["response_sha256"] != _PRIOR_COMPARATOR_SHA256[section]:
+        return result("NOT_RUN_COMPARATOR_DRIFT")
+    reference = comp["text"]
+    before, after = _inline_sides(canonical, left, right)
+    anchors = (before[-_INLINE_ANCHOR:], after[:_INLINE_ANCHOR])
+    if any(len(x) != _INLINE_ANCHOR or sum(c.isalpha() for c in x) < 12
+           for x in anchors):
+        return result("INSUFFICIENT_ANCHOR")
+    source_fold, ref_fold = _fold_punctuation(canonical), _fold_punctuation(reference)
+    source_counts = [shared._count(source_fold, x) for x in anchors]
+    ref_counts = [shared._count(ref_fold, x) for x in anchors]
+    candidates = []
+    last = -1
+    for a, b in sorted(comp["spans"]):
+        if not (0 <= a < b <= len(reference)) or a < last:
+            raise ValueError("INLINE_COMPARATOR_SPAN")
+        last = b
+        if b-a == 1 and reference[a:b].isdecimal():
+            pre, post = _inline_sides(reference, a, b)
+            candidates.append((a, b, pre, post))
+    lhs = {i for i, (_, _, pre, _) in enumerate(candidates)
+           if pre.endswith(anchors[0])}
+    rhs = {i for i, (_, _, _, post) in enumerate(candidates)
+           if post.startswith(anchors[1])}
+    counts = dict(source_anchor_occurrences=source_counts,
+                  reference_anchor_occurrences=ref_counts,
+                  decimal_spans=len(candidates), left_hits=len(lhs),
+                  right_hits=len(rhs), joint_hits=len(lhs & rhs))
+    # Every selected side must be unique in the complete source and scoped
+    # reference, not merely unique among same-number superscripts.
+    unique = [source_counts[i] == ref_counts[i] == 1 and len(hits) == 1
+              for i, hits in enumerate((lhs, rhs))]
+    if all(unique) and lhs != rhs:
+        return result("CONFLICTING_MARKED_ANCHORS", **counts)
+    if not any(unique):
+        return result("NO_UNIQUE_MARKED_ANCHOR", **counts)
+    index = next(iter(lhs if unique[0] else rhs))
+    a, b, pre, post = candidates[index]
+    def common(x, y):
+        return next((i for i, (u, v) in enumerate(zip(x, y)) if u != v),
+                    min(len(x), len(y)))
+    status = ("TWO_SIDED_MARKED_LEAD" if all(unique) else
+              "LEFT_MARKED_LEAD" if unique[0] else "RIGHT_MARKED_LEAD")
+    return result(status, **counts,
+                  candidate_same_label=reference[a:b] == canonical[left:right],
+                  matching_context_chars=[common(before[::-1], pre[::-1]),
+                                          common(after, post)])
+
+
+def inline_locus_receipt(rows):
+    keys = [(r["section_ordinal"], r["event_ordinal"]) for r in rows]
+    if len(keys) != len(_INLINE_TARGETS) or set(keys) != _INLINE_TARGETS:
+        raise ValueError("INLINE_LOCUS_INVENTORY")
+    return {
+        "version": "scriptorium-humiliated-inline-locus-v1",
+        "prior_layout_artifact_id": 15564609730,
+        "prior_layout_artifact_sha256": "f3917dfe457bd61387d356f9f8dae9a6dce39ff10774d799092e7b7f3a6390f9",
+        "revision_id": diag.REVISION_ID,
+        "canonical_body_sha256": audit._BODY,
+        "comparison_scope": "INDEPENDENT_SHORT_ANCHORS_NAVIGATION_ONLY",
+        "anchor_chars_each_side": _INLINE_ANCHOR,
+        "minimum_letters_each_side": 12,
+        "context_extent": _INLINE_EXTENT,
+        "events": rows,
+        "result_counts": dict(sorted(Counter(r["locus_result"] for r in rows).items())),
+        "editorial_authorship": "UNKNOWN",
+        "print_collation": "NOT_RUN",
+        "canonical_body_changed": False,
+        "source_text_included": False,
+        "public_rights_clearance": False,
+        "m2_weight": 0,
+    }
+
+
 def layout_receipt(rows):
     keys = [(r["section_ordinal"], r["event_ordinal"]) for r in rows]
     expected = {(section, n) for section, count in sensitivity._EXPECTED.items()
@@ -454,7 +560,7 @@ def note_receipt(rows):
 
 
 def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetch_comparators,
-                  followup=None, notes=None, layout=None):
+                  followup=None, notes=None, layout=None, inline=None):
     raw, canonical = audit._pinned_body(fetcher=fetcher)
     # Validate exactly the already accepted inventory and all overlap/shape gates.
     sensitivity._counterfactual(raw, canonical, sensitivity._EXPECTED)
@@ -490,6 +596,13 @@ def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetc
             notes.append({**row, "source_shape": shape, "note_result": note_result})
         if layout is not None:
             layout.append({**row, **_layout_result(section, comp, canonical, left, right)})
+        if inline is not None and (section, counts[section]) in _INLINE_TARGETS:
+            if status == "AVAILABLE" and digest == _PRIOR_COMPARATOR_SHA256[section]:
+                if (result != "NO_EXACT_CONTEXT_MATCH"
+                        or _followup_result(section, counts[section], result, comp,
+                                            canonical, left, right) != "FOLDED_NO_EXACT_CONTEXT_MATCH"):
+                    raise ValueError("INLINE_PRIOR_RESULT_DRIFT")
+            inline.append({**row, **_inline_locus(section, comp, canonical, left, right)})
         if followup is not None:
             folded = _followup_result(section, counts[section], result, comp,
                                       canonical, left, right)
@@ -512,21 +625,24 @@ def main():
     parser.add_argument("--followup-output", type=Path)
     parser.add_argument("--note-output", type=Path)
     parser.add_argument("--layout-output", type=Path)
+    parser.add_argument("--inline-locus-output", type=Path)
     args = parser.parse_args()
     try:
         rows = [] if args.followup_output is not None else None
         notes = [] if args.note_output is not None else None
         layout = [] if args.layout_output is not None else None
-        destinations = [p for p in (args.output, args.followup_output, args.note_output, args.layout_output)
+        inline = [] if args.inline_locus_output is not None else None
+        destinations = [p for p in (args.output, args.followup_output, args.note_output, args.layout_output, args.inline_locus_output)
                         if p is not None]
         if len({p.resolve() for p in destinations}) != len(destinations) or any(
             p.exists() for p in destinations
         ):
             raise ValueError("OUTPUT_DESTINATION")
-        receipt = build_receipt(followup=rows, notes=notes, layout=layout)
+        receipt = build_receipt(followup=rows, notes=notes, layout=layout, inline=inline)
         followup = followup_receipt(rows) if rows is not None else None
         note_data = note_receipt(notes) if notes is not None else None
         layout_data = layout_receipt(layout) if layout is not None else None
+        inline_data = inline_locus_receipt(inline) if inline is not None else None
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2, allow_nan=False)
             handle.write("\n")
@@ -545,6 +661,11 @@ def main():
                 json.dump(layout_data, handle, sort_keys=True, indent=2, allow_nan=False)
                 handle.write("\n")
             print("HUMILIATED_LAYOUT_RESULTS=" + json.dumps(layout_data["result_counts"]))
+        if inline_data is not None:
+            with args.inline_locus_output.open("x", encoding="utf-8") as handle:
+                json.dump(inline_data, handle, sort_keys=True, indent=2, allow_nan=False)
+                handle.write("\n")
+            print("HUMILIATED_INLINE_LOCUS_RESULTS=" + json.dumps(inline_data["result_counts"]))
     except Exception:
         parser.exit(2, "HUMILIATED_ATTRIBUTION_REFUSED SOURCE_OR_IO\n")
     print("HUMILIATED_ATTRIBUTION_RESULTS=" + json.dumps(receipt["result_counts"]))

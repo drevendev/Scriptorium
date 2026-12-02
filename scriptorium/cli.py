@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import sys
 
-COMMANDS = {"batch": "scriptorium.batch", "analyze": "scriptorium.analyze", "verify": "scriptorium.verify", "epub": "scriptorium.epub", "compare": "scriptorium.compare", "metrics": "scriptorium.metric_catalog", "site": "scriptorium.site_renderer", "evidence": "scriptorium.benchmark_metric_matrix", "n-evidence": "scriptorium.native_n_evidence", "n-compare": "scriptorium.native_n_crosswork_cli", "n-four": "scriptorium.native_n_fourwork_cli", "word-gap": "scriptorium.word_gap", "word-boundaries": "scriptorium.boundary_probe", "voice": "scriptorium.voice_profile", "distinctives": "scriptorium.lexical_contrast", "lexical-pairs": "scriptorium.lexical_pairs_csv", "tags": "scriptorium.tag_profile"}
+COMMANDS = {"batch": "scriptorium.batch", "analyze": "scriptorium.analyze", "verify": "scriptorium.verify", "epub": "scriptorium.epub", "compare": "scriptorium.compare", "metrics": "scriptorium.metric_catalog", "site": "scriptorium.site_renderer", "evidence": "scriptorium.benchmark_metric_matrix", "n-evidence": "scriptorium.native_n_evidence", "n-compare": "scriptorium.native_n_crosswork_cli", "n-four": "scriptorium.native_n_fourwork_cli", "word-gap": "scriptorium.word_gap", "word-boundaries": "scriptorium.boundary_probe", "voice": "scriptorium.voice_profile", "distinctives": "scriptorium.lexical_contrast", "lexical-pairs": "scriptorium.lexical_pairs_csv", "measured-pair": "scriptorium.measured_pair", "tags": "scriptorium.tag_profile"}
 MAX_DIAGNOSTIC_BYTES = 8 * 1024 * 1024
 
 
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args or args[0] in {"-h", "--help"}:
         print("Scriptorium Reader — private text analysis and evidence-labelled literary reports")
-        print("Usage: scriptorium <analyze|verify|epub|batch|compare|distinctives|lexical-pairs|tags|metrics|diagnostic|evidence|n-evidence|n-compare|n-four|word-gap|word-boundaries|voice|site> [options]")
+        print("Usage: scriptorium <analyze|verify|epub|batch|compare|distinctives|lexical-pairs|measured-pair|tags|metrics|diagnostic|evidence|n-evidence|n-compare|n-four|word-gap|word-boundaries|voice|site> [options]")
         print("  analyze     UTF-8 manuscript -> JSON, HTML, Markdown or CSV (29 metrics)")
         print("  verify      Replay private TXT/EPUB reports (--epub, --provenance; --json for CI)")
         print("  epub        Local EPUB XHTML spine -> JSON/HTML/CSV/Markdown and source-free identity")
@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  compare     Two private JSON reports, --texts or --epubs -> HTML/JSON/CSV/Markdown")
         print("  distinctives Two private UTF-8 texts or --report saved.json -> source-free lexical contrast")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
+        print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")
         print("  tags        Curated measured-edition tags or --report saved.json -> private profiles")
         print("  metrics     Look up the 29 installed metric IDs, units and evidence (text/JSON)")
         print("  diagnostic  Curated historical diagnostic -> offline HTML")

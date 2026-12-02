@@ -251,3 +251,48 @@ with instructions and SHA-256 digests. A fresh wheel install and real CLI replay
 in a separate network namespace must succeed, including byte-exact CSV and
 modified-receipt refusal, before retaining the seven-day Actions artifact.
 No external package-registry release or new reuse license is implied.
+
+
+## Equal-token lexical richness (separate private extension)
+
+Raw distinct-form totals generally increase with text length. To compare the
+expected number of observed surface forms at the same token count, use the
+installed module:
+
+```console
+python -m scriptorium.lexical_richness left.txt right.txt
+python -m scriptorium.lexical_richness left.txt right.txt --sample-size 500 --sample-size 5000 --format json --output richness.json
+```
+
+Profile: `scriptorium-lexical-rarefaction-v1`, separate from the existing
+lexical-contrast report and FantLab metrics. Default sample sizes are 100,
+1000 and 10000 word tokens; specify up to ten distinct positive integers
+through 100000. Each side is sampled conceptually from its own empirical
+token positions uniformly without replacement. For N tokens and a form
+occurring f times, its probability of appearing in a sample of m positions
+is 1 - C(N-f,m)/C(N,m), with the absence term zero when N-f < m.
+Summing those probabilities gives the expected distinct surface forms.
+See the hypergeometric expectation in [Estimating total species richness:
+Fitting rarefaction by asymptotic approximation](https://doi.org/10.1002/ecs2.4363),
+equation 1; this adaptation treats token positions as observations and word
+forms as categories. The implementation groups equal frequencies and uses a
+stable logarithmic product rather than factorials or random sampling.
+Results and signed right-minus-left differences are rounded to six decimal
+places; the difference is computed from the displayed per-side values.
+
+For example, four occurrences of one form always yield one distinct form
+in a two-token sample; four different forms yield two. A side with fewer
+than m tokens has a null/NOT_RUN value; no delta is computed unless both
+sides have sufficient tokens. No extrapolation or automatic substitution of
+a shorter sample. This is not a contiguous-window diversity measure and
+ignores token order. It controls sample size, not topic, edition, language,
+orthography, coverage or author differences. Compare compatible language and
+edition scopes; the command does not authenticate these. No confidence
+intervals or author/quality scores.
+
+The existing NFC/casefold surface-form identity is reused (no dictionary,
+lemmatization or ё/е folding). The JSON contains only counts, normalized
+whole-input digests, profile IDs and aggregate expectations; no frequency
+spectrum, individual forms, paths or word hashes. Output is create-only,
+local and not publication-ready. The 300000-character floor and all rights,
+corpus, attribution and FantLab gates remain unchanged.

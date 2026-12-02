@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 650
+STATE_REVISION: 651
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-02
-LAST_RESULT: #693 merged at 91243a3e; two unresolved inline superscript navigation leads retained; no canonical body or parity change.
+LAST_RESULT: #694 merged at 222b0b2f; installed lexical-pairs CLI accepted. Standalone bundle remains a distinct delivery candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-PAIRS-CLI-001
+UNIT_ID: SCRIP-LEXICAL-PAIRS-OFFLINE-BUNDLE-001
 ISSUE: #562
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-lexical-pairs-cli-562
-BASE: 91243a3eba6638f60c61122b2a5c3b42dd6f3801
+BRANCH: scrip-lexical-pairs-offline-bundle-562
+BASE: 222b0b2f6935a58942129dea63f05279c1d48bdc
 
-ACCEPTANCE: installed CLI replays two pinned public lexical projections as exact CSV or Russian Markdown; all 13 fields, three signed deltas, four edition identities and explicit missing/scientific limits; create-only and check modes; later exact-head CI and acceptance.
+ACCEPTANCE: tested wheel and two reviewed aggregate receipts, instructions and SHA-256 manifest; fresh no-index installation and real Markdown/byte-exact CSV replay in a separate directory and network namespace; modified receipt refused; retain only verified CI preview, no release or license claim.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful from the installed Rea
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 offline lexical pair report | Installed CLI and exact-source aggregate replay, no new corpus or parity claim | Later exact-head CI and acceptance |
+| P1 | #562 standalone lexical pair bundle | Exact wheel/receipts, fresh isolated offline replay and verified downloadable CI artifact | Later exact-head CI and acceptance |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |

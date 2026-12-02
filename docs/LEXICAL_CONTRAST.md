@@ -214,3 +214,23 @@ python -m scriptorium.lexical_pairs_csv assets/grin-lexical-diagnostic.json asse
 ```
 
 Use `--output` for a new file or omit it to write stdout. The fixed schema `scriptorium-reviewed-lexical-pairs-csv-v1` includes pair, section, field, value, unit and status. Both receipt digests are checked before parsing. The export is deterministic and carries the original source identities, exact retained precision, review receipts, methodology and scientific boundaries, not prose or per-form data. Actual publication of this added table/export requires separate exact-head browser and live verification.
+
+
+## Read both reviewed pairs from the installed CLI
+
+```console
+scriptorium lexical-pairs --root . --format markdown
+scriptorium lexical-pairs --root . --format markdown --output pairs.md
+scriptorium lexical-pairs --root . --check assets/lexical-pairs.csv
+scriptorium lexical-pairs assets/grin-lexical-diagnostic.json assets/bely-tolstoy-lexical-diagnostic.json --format markdown
+```
+
+The Russian Markdown report shows all 13 retained aggregate fields with units,
+three precision-aware signed deltas, all four edition identities and normalized
+hashes, and both reviewed CI/projection identities. The two missing Grin token
+shares stay NOT_RETAINED. The command reuses the immutable projection digest
+checks and the existing CSV arithmetic; it does not fetch or analyze books.
+Use two explicit JSON paths or a checkout via `--root`, not both. CSV remains the
+default and its bytes are unchanged. `--check` compares the selected format's
+bytes without writing; `--output` creates a new file only. This is diagnostic
+replay, not corpus admission, author identification or FantLab parity (M2 0/5).

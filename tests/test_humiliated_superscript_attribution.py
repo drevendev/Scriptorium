@@ -119,6 +119,63 @@ class SuperscriptAttributionTests(unittest.TestCase):
         self.assertEqual(compare("<p><sup>1</sup> Пример перевода (франц.).</p>" * 2),
                          (shape, "AMBIGUOUS_COMPARATOR_NOTE"))
 
+    def test_layout_separates_label_spacing_and_uses_actual_boundaries(self):
+        canonical = "Рассказ\n1 Пример перевода (нем.).\nПродолжение"
+        pos = len("Рассказ\n")
+        def compare(html, source=canonical):
+            blocks = []
+            text, spans = attribution.comparator(
+                "<h3>Глава I</h3>" + html + "<footer>" + FOOTER + "</footer>",
+                "Глава I", layout_blocks=blocks)
+            comp = {"status": "AVAILABLE", "response_sha256":
+                    attribution._PRIOR_COMPARATOR_SHA256[3],
+                    "text": text, "spans": spans, "layout_blocks": blocks}
+            return attribution._layout_result(3, comp, source, pos, pos+1)
+        for html in ("<p><sup>1</sup>Пример перевода (нем.).</p>",
+                     "<div><hr><sup>1</sup>Пример перевода (нем.).<br>Дальше</div>"):
+            with self.subTest(html=html):
+                row = compare(html)
+                self.assertEqual(row["layout_result"], "EXACT_PAYLOAD_MATCH")
+                self.assertEqual(row["exact_payload_matches"], 1)
+                self.assertIsNotNone(row["matched_edges"])
+                self.assertNotIn("Пример", json.dumps(row, ensure_ascii=False))
+        for html in ("<p>1 Пример перевода (нем.).</p>",
+                     "<p>before <sup>1</sup>Пример перевода (нем.).</p>",
+                     "<p><sup>1</sup>Пример перевода (нем.). Лишнее</p>",
+                     "<p><sup>2</sup>Пример перевода (нем.).</p>",
+                     "<p><sup>1</sup>Пример перевода (нем.).<sup>2</sup></p>"):
+            with self.subTest(html=html):
+                self.assertNotIn(compare(html)["layout_result"],
+                                 ("EXACT_PAYLOAD_MATCH", "FOLDED_PAYLOAD_MATCH"))
+        note = "<p><sup>1</sup>Пример перевода (нем.).</p>"
+        self.assertEqual(compare(note * 2)["layout_result"], "AMBIGUOUS_COMPARATOR_GLOSS")
+        self.assertEqual(compare(note, canonical + "\n1 Пример перевода (нем.).")
+                         ["layout_result"], "AMBIGUOUS_SOURCE_GLOSS")
+        self.assertEqual(compare(note.replace("Пример перевода", "Пример, перевода"))
+                         ["layout_result"], "FOLDED_PAYLOAD_MATCH")
+
+    def test_layout_refuses_drift_and_missing_boundaries(self):
+        body = "1 Пример (нем.)."
+        comp = {"status": "AVAILABLE", "response_sha256": "0"*64}
+        self.assertEqual(attribution._layout_result(3, comp, body, 0, 1)
+                         ["layout_result"], "NOT_RUN_COMPARATOR_DRIFT")
+        comp["response_sha256"] = attribution._PRIOR_COMPARATOR_SHA256[3]
+        self.assertEqual(attribution._layout_result(3, comp, body, 0, 1)
+                         ["layout_result"], "NOT_RUN_LAYOUT_UNAVAILABLE")
+
+    def test_layout_receipt_requires_complete_event_inventory(self):
+        rows = [{"section_ordinal": s, "event_ordinal": n,
+                 "layout_result": "NOT_APPLICABLE"}
+                for s, count in attribution.sensitivity._EXPECTED.items()
+                for n in range(1, count + 1)]
+        receipt = attribution.layout_receipt(rows)
+        self.assertEqual(receipt["result_counts"], {"NOT_APPLICABLE": 35})
+        self.assertFalse(receipt["source_text_included"])
+        self.assertFalse(receipt["canonical_body_changed"])
+        for invalid in (rows[:-1], rows[:-1] + rows[:1]):
+            with self.assertRaisesRegex(ValueError, "LAYOUT_INVENTORY"):
+                attribution.layout_receipt(invalid)
+
     def test_note_line_and_comparator_drift(self):
         shape, line = attribution._note_line("слово1 далее", 5, 6)
         self.assertEqual((shape, line), ("INLINE", None))

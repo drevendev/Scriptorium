@@ -634,6 +634,41 @@ class LexicalContrastCsvTests(unittest.TestCase):
                 ):
                     render_lexical_contrast(forged, kind)
 
+    def test_joint_distribution_bounds_and_independent_rounding(self):
+        from scriptorium.lexical_contrast_html import render_lexical_contrast_html
+
+        report = sample("кот " * 8 + "пёс " * 2, "кот " + "пёс " * 9)
+        # Exclusive mass plus identical shared mass attains the upper bound.
+        # Rounding bits and percent independently crosses the exact bound.
+        upper = sample("кот пёс пёс", "кот мышь мышь")
+        self.assertEqual(upper["aggregate"]["token_distribution_overlap_percent"],
+                         33.333333)
+        self.assertEqual(upper["aggregate"]["jensen_shannon_divergence_bits"],
+                         0.666667)
+        valid = (report, upper, sample("кот", "пёс"),
+                 sample("кот пёс", "КОТ ПЁС"),
+                 sample("кот пёс", "пёс кот"), sample("", "кот"))
+        for candidate in valid:
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(valid=candidate["status"], kind=kind):
+                    self.assertTrue(render_lexical_contrast(candidate, kind))
+            self.assertTrue(render_lexical_contrast_html(candidate))
+
+        for changes in (
+            {"token_distribution_overlap_percent": 100},
+            {"jensen_shannon_divergence_bits": 0},
+            {"token_distribution_overlap_percent": 90,
+             "jensen_shannon_divergence_bits": 0.2},
+        ):
+            forged = {**report, "aggregate": {**report["aggregate"], **changes}}
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(changes=changes, kind=kind), self.assertRaisesRegex(
+                    ValueError, "divergence and token overlap"
+                ):
+                    render_lexical_contrast(forged, kind)
+            with self.assertRaisesRegex(ValueError, "divergence and token overlap"):
+                render_lexical_contrast_html(forged)
+
     def test_cli_offline_csv_and_create_only_destination(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

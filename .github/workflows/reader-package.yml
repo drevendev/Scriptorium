@@ -74,6 +74,11 @@ jobs:
           test -s voice-installed.md
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format json > measured-pair-installed.json
           "$RUNNER_TEMP/reader-venv/bin/python" -c 'import json; d=json.load(open("measured-pair-installed.json")); assert len(d["rows"]) == 29 and d["right"]["translator"]["id"] == "alexandra-a-beketova" and not d["source_text_included"]'
+          "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format html --output measured-pair-installed.html
+          grep -q 'M2: 0/5' measured-pair-installed.html
+          test "$(grep -o '<meter ' measured-pair-installed.html | wc -l)" -eq 6
+          "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format html > measured-pair-replay.html
+          cmp measured-pair-installed.html measured-pair-replay.html
           grep -q "M2: 0/5; M3: открыт" voice-installed.md
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" voice --check "$GITHUB_WORKSPACE/assets/voice-preview.json"
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" voice --ablate --format markdown > voice-ablation.md

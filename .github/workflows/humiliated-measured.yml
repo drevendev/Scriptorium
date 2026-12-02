@@ -122,7 +122,8 @@ jobs:
           python -m scriptorium.humiliated_superscript_attribution \
             --output "$RUNNER_TEMP/humiliated-superscript-attribution.json" \
             --followup-output "$RUNNER_TEMP/humiliated-superscript-punctuation.json" \
-            --note-output "$RUNNER_TEMP/humiliated-note-paragraphs.json"
+            --note-output "$RUNNER_TEMP/humiliated-note-paragraphs.json" \
+            --layout-output "$RUNNER_TEMP/humiliated-note-layout.json"
       - name: Validate source-free context receipt
         run: |
           python - <<'PY'
@@ -181,6 +182,34 @@ jobs:
           assert notes["editorial_authorship"] == "UNKNOWN" and notes["print_collation"] == "NOT_RUN"
           assert not notes["source_text_included"] and not notes["canonical_body_changed"]
           assert not notes["public_rights_clearance"] and notes["m2_weight"] == 0
+          layout = json.loads((root / "humiliated-note-layout.json").read_text())
+          assert layout["canonical_body_sha256"] == data["canonical_body_sha256"]
+          assert len(layout["events"]) == 35
+          assert {(r["section_ordinal"], r["event_ordinal"]) for r in layout["events"]} == set(exact)
+          assert layout["result_counts"] == dict(Counter(r["layout_result"] for r in layout["events"]))
+          from scriptorium.humiliated_superscript_attribution import _SupText
+          allowed_edges = {tag + ":" + side for tag in _SupText._BLOCK for side in ("START", "END")}
+          note_by_key = {(r["section_ordinal"], r["event_ordinal"]): r for r in notes["events"]}
+          for row in layout["events"]:
+              key = (row["section_ordinal"], row["event_ordinal"])
+              assert set(row) == set(exact[key]) | {"source_shape", "layout_result", "marked_blocks",
+                  "same_label_blocks", "exact_payload_matches", "folded_payload_matches", "matched_edges"}
+              assert all(row[k] == v for k, v in exact[key].items())
+              assert row["source_shape"] == note_by_key[key]["source_shape"]
+              assert row["layout_result"] in {"NOT_APPLICABLE", "EXACT_PAYLOAD_MATCH", "FOLDED_PAYLOAD_MATCH",
+                  "AMBIGUOUS_SOURCE_GLOSS", "AMBIGUOUS_COMPARATOR_GLOSS", "NO_PAYLOAD_MATCH", "NO_SAME_LABEL_BLOCK",
+                  "NOT_RUN_COMPARATOR_DRIFT", "NOT_RUN_LAYOUT_UNAVAILABLE", "NOT_RUN_ROBOTS_UNVERIFIED",
+                  "NOT_RUN_ROBOTS_DISALLOWED", "NOT_RUN_COMPARATOR_UNAVAILABLE"}
+              if row["marked_blocks"] is not None:
+                  assert 0 <= row["exact_payload_matches"] <= row["folded_payload_matches"] <= row["same_label_blocks"] <= row["marked_blocks"]
+                  assert row["response_sha256"] == _PRIOR_COMPARATOR_SHA256[key[0]]
+              if row["matched_edges"] is not None:
+                  assert row["layout_result"] in {"EXACT_PAYLOAD_MATCH", "FOLDED_PAYLOAD_MATCH"}
+                  assert len(row["matched_edges"]) == 2 and all(edge and set(edge) <= allowed_edges for edge in row["matched_edges"])
+                  assert row["source_shape"] == "LINE_LEADING_TRANSLATION_GLOSS"
+          assert layout["editorial_authorship"] == "UNKNOWN" and layout["print_collation"] == "NOT_RUN"
+          assert not layout["source_text_included"] and not layout["canonical_body_changed"]
+          assert not layout["public_rights_clearance"] and layout["m2_weight"] == 0
           PY
       - name: Upload source-free electronic context comparison
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -203,5 +232,13 @@ jobs:
         with:
           name: humiliated-note-paragraphs
           path: ${{ runner.temp }}/humiliated-note-paragraphs.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload source-free note layout diagnostic
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humiliated-note-layout
+          path: ${{ runner.temp }}/humiliated-note-layout.json
           if-no-files-found: error
           retention-days: 7

@@ -18,6 +18,7 @@ sha256sum -c SHA256SUMS  # Linux; on macOS: shasum -a 256 -c SHA256SUMS
 python3 -m venv .venv
 .venv/bin/python -m pip --disable-pip-version-check install --no-index --no-deps ./*.whl
 .venv/bin/scriptorium lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format markdown
+.venv/bin/scriptorium lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format html --output pairs.html
 .venv/bin/scriptorium lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --output pairs.csv
 sha256sum -c EXPECTED-CSV.sha256  # macOS: shasum -a 256 -c EXPECTED-CSV.sha256
 ```
@@ -29,6 +30,7 @@ python -m venv .venv
 $wheel = (Get-ChildItem -File *.whl).FullName
 .\.venv\Scripts\python.exe -m pip --disable-pip-version-check install --no-index --no-deps $wheel
 .\.venv\Scripts\scriptorium.exe lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format markdown
+.\.venv\Scripts\scriptorium.exe lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format html --output pairs.html
 .\.venv\Scripts\scriptorium.exe lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --output pairs.csv
 Get-FileHash -Algorithm SHA256 pairs.csv
 ```
@@ -37,6 +39,11 @@ Compare the Windows CSV digest with EXPECTED-CSV.sha256 (case-insensitive).
 For the downloaded files, compare Get-FileHash -Algorithm SHA256 against each
 entry in SHA256SUMS before installing. Output files are create-only: choose a
 new output name or move the old file before repeating. The default format is CSV.
+
+Open `pairs.html` in a browser. It contains three fixed-scale comparisons, an
+exact accessible table, edition evidence and print styling. No scripts, remote
+assets or automatic requests are needed. Evidence links are optional online
+navigation. The HTML preserves NOT_RETAINED values and scientific caveats.
 
 ## What this demonstrates
 

@@ -221,6 +221,7 @@ Use `--output` for a new file or omit it to write stdout. The fixed schema `scri
 ```console
 scriptorium lexical-pairs --root . --format markdown
 scriptorium lexical-pairs --root . --format markdown --output pairs.md
+scriptorium lexical-pairs --root . --format html --output pairs.html
 scriptorium lexical-pairs --root . --check assets/lexical-pairs.csv
 scriptorium lexical-pairs assets/grin-lexical-diagnostic.json assets/bely-tolstoy-lexical-diagnostic.json --format markdown
 ```
@@ -234,6 +235,13 @@ Use two explicit JSON paths or a checkout via `--root`, not both. CSV remains th
 default and its bytes are unchanged. `--check` compares the selected format's
 bytes without writing; `--output` creates a new file only. This is diagnostic
 replay, not corpus admission, author identification or FantLab parity (M2 0/5).
+
+The standalone HTML version shows the same exact measurements and edition
+identities, three native fixed-scale comparisons, a keyboard-focusable numeric
+table and print styling. No scripts or external resources are required; the CI
+provenance links are optional navigation. It validates the same two immutable
+receipt digests and can be replayed with `--format html --check pairs.html`.
+This does not change the canonical CSV or the public Pages site.
 
 ### Standalone CI preview without a checkout
 

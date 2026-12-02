@@ -169,6 +169,11 @@ jobs:
           "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format markdown > "$verify/pairs.md"
           grep -q 'M2: 0/5' "$verify/pairs.md"
           grep -q 'NOT_RETAINED' "$verify/pairs.md"
+          "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format html --output "$verify/pairs.html"
+          "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format html --check "$verify/pairs.html"
+          grep -q 'M2: 0/5' "$verify/pairs.html"
+          grep -q 'NOT_RETAINED' "$verify/pairs.html"
+          test "$(grep -o '<meter ' "$verify/pairs.html" | wc -l)" -eq 6
           "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --output "$verify/pairs.csv"
           cmp "$verify/pairs.csv" "$verify/canonical.csv"
           (cd "$verify"; sha256sum -c "$bundle/EXPECTED-CSV.sha256")
@@ -181,7 +186,7 @@ jobs:
           grep -q 'unable to replay exact reviewed lexical projections' "$verify/rejected.err"
           test ! -e "$verify/rejected.csv"
           sha256sum -c SHA256SUMS
-          echo "Standalone lexical-pairs PASS: isolated network, fresh wheel install, Markdown, byte-exact CSV, modified receipt refused"
+          echo "Standalone lexical-pairs PASS: isolated network, fresh wheel install, Markdown, HTML, byte-exact CSV, modified receipt refused"
           OFFLINE
       - name: Retain verified standalone lexical pairs preview
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

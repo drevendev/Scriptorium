@@ -60,8 +60,20 @@ async function inspect(page, url, label) {
     assert.equal(await region.evaluate(n=>getComputedStyle(n).outlineStyle),"solid");
     if(label!=="desktop") {
       assert.ok(dims.scroll>dims.client,"narrow table must be scrollable");
+      const before=await region.evaluate(n=>n.scrollLeft);
+      assert.equal(before,0,label+": table starts at the first column");
       await page.keyboard.press("ArrowRight");
-      await page.waitForFunction(()=>document.querySelector(".scroll").scrollLeft>0);
+      // The established Grin no-JS browser check polls from Node: page-side
+      // waitForFunction can stall when scripts are disabled, even during native scroll.
+      let after=before;
+      for(let poll=0;poll<30;poll++){
+        after=await region.evaluate(n=>n.scrollLeft);
+        if(after>before)break;
+        await new Promise(resolve=>setTimeout(resolve,80));
+      }
+      assert.ok(after>before,label+": native ArrowRight must scroll "+JSON.stringify({before,after,...dims}));
+      assert.equal(await region.evaluate(n=>n===document.activeElement),true);
+      console.log(label+": native keyboard scroll "+before+" -> "+after);
       await page.screenshot({path:path.join(evidence,"standalone-lexical-pairs-"+label+"-keyboard.png")});
     }
   }

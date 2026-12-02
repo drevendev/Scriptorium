@@ -234,3 +234,12 @@ Use two explicit JSON paths or a checkout via `--root`, not both. CSV remains th
 default and its bytes are unchanged. `--check` compares the selected format's
 bytes without writing; `--output` creates a new file only. This is diagnostic
 replay, not corpus admission, author identification or FantLab parity (M2 0/5).
+
+### Standalone CI preview without a checkout
+
+See [the offline bundle guide](LEXICAL_PAIRS_OFFLINE.md). The Reader workflow
+stages only the existing tested wheel and the two public aggregate JSON receipts,
+with instructions and SHA-256 digests. A fresh wheel install and real CLI replay
+in a separate network namespace must succeed, including byte-exact CSV and
+modified-receipt refusal, before retaining the seven-day Actions artifact.
+No external package-registry release or new reuse license is implied.

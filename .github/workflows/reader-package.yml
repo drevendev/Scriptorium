@@ -7,6 +7,10 @@ on:
       - "scriptorium/**"
       - "tests/**"
       - "tools/reader_package_smoke.py"
+      - "docs/LEXICAL_PAIRS_OFFLINE.md"
+      - "assets/grin-lexical-diagnostic.json"
+      - "assets/bely-tolstoy-lexical-diagnostic.json"
+      - "assets/lexical-pairs.csv"
       - "tools/private_compare_smoke.py"
       - "tools/private_batch_smoke.py"
       - "tools/private_epub_smoke.py"
@@ -18,6 +22,10 @@ on:
       - "scriptorium/**"
       - "tests/**"
       - "tools/reader_package_smoke.py"
+      - "docs/LEXICAL_PAIRS_OFFLINE.md"
+      - "assets/grin-lexical-diagnostic.json"
+      - "assets/bely-tolstoy-lexical-diagnostic.json"
+      - "assets/lexical-pairs.csv"
       - "tools/private_compare_smoke.py"
       - "tools/private_batch_smoke.py"
       - "tools/private_epub_smoke.py"
@@ -30,7 +38,7 @@ permissions:
 jobs:
   installed-reader:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -114,3 +122,71 @@ jobs:
             cmp "gallery.$format" "gallery-check.$format"
             test -s "gallery.$format"
           done
+
+      - name: Stage standalone lexical pairs preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/lexical-pairs-offline"
+          verify="$RUNNER_TEMP/lexical-pairs-verification"
+          mkdir "$bundle" "$verify"
+          mkdir "$verify/home"
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          cp "${wheels[0]}" "$bundle/"
+          cp assets/grin-lexical-diagnostic.json assets/bely-tolstoy-lexical-diagnostic.json "$bundle/"
+          cp assets/lexical-pairs.csv "$verify/canonical.csv"
+          cp docs/LEXICAL_PAIRS_OFFLINE.md "$bundle/README.md"
+          printf '\nBuild source commit: %s\n' "$(git rev-parse HEAD)" >> "$bundle/README.md"
+          (
+            cd "$bundle"
+            printf '%s  pairs.csv\n' "$(sha256sum "$verify/canonical.csv" | cut -d ' ' -f 1)" > EXPECTED-CSV.sha256
+            LC_ALL=C sha256sum ./*.whl bely-tolstoy-lexical-diagnostic.json grin-lexical-diagnostic.json README.md EXPECTED-CSV.sha256 > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - name: Install and replay lexical pairs without checkout or network
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/lexical-pairs-offline"
+          verify="$RUNNER_TEMP/lexical-pairs-verification"
+          python_bin="$(command -v python)"
+          host_net="$(readlink /proc/self/ns/net)"
+          # GitHub-hosted Linux runner: isolate networking for the unprivileged
+          # installation and real console-script calls. No online fallback.
+          sudo unshare --net -- runuser -u "$(id -un)" -- env -i \
+            PATH=/usr/bin:/bin HOME="$verify/home" LANG=C.UTF-8 PYTHONUTF8=1 \
+            /bin/bash -s -- "$bundle" "$verify" "$python_bin" "$host_net" <<'OFFLINE'
+          set -euo pipefail
+          bundle="$1"
+          verify="$2"
+          python_bin="$3"
+          test "$(readlink /proc/self/ns/net)" != "$4"
+          cd "$bundle"
+          "$python_bin" -m venv "$verify/venv"
+          "$verify/venv/bin/python" -m pip --disable-pip-version-check --isolated install --no-index --no-deps ./*.whl
+          cli="$verify/venv/bin/scriptorium"
+          "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --format markdown > "$verify/pairs.md"
+          grep -q 'M2: 0/5' "$verify/pairs.md"
+          grep -q 'NOT_RETAINED' "$verify/pairs.md"
+          "$cli" lexical-pairs grin-lexical-diagnostic.json bely-tolstoy-lexical-diagnostic.json --output "$verify/pairs.csv"
+          cmp "$verify/pairs.csv" "$verify/canonical.csv"
+          (cd "$verify"; sha256sum -c "$bundle/EXPECTED-CSV.sha256")
+          cp grin-lexical-diagnostic.json "$verify/tampered.json"
+          printf '\n' >> "$verify/tampered.json"
+          if "$cli" lexical-pairs "$verify/tampered.json" bely-tolstoy-lexical-diagnostic.json --output "$verify/rejected.csv" 2>"$verify/rejected.err"; then
+            echo "Modified receipt was accepted" >&2
+            exit 1
+          fi
+          grep -q 'unable to replay exact reviewed lexical projections' "$verify/rejected.err"
+          test ! -e "$verify/rejected.csv"
+          sha256sum -c SHA256SUMS
+          echo "Standalone lexical-pairs PASS: isolated network, fresh wheel install, Markdown, byte-exact CSV, modified receipt refused"
+          OFFLINE
+      - name: Retain verified standalone lexical pairs preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: scriptorium-lexical-pairs-offline
+          path: ${{ runner.temp }}/lexical-pairs-offline/
+          if-no-files-found: error
+          retention-days: 7

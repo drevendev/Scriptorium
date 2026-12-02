@@ -117,6 +117,22 @@ def _validate_joint_distribution(overlap: float, divergence: float) -> None:
         raise ValueError("inconsistent lexical divergence and token overlap")
 
 
+def _validate_overlap_support(overlap: float, left_tokens: int, right_tokens: int,
+                              left_forms: int, right_forms: int, shared: int) -> None:
+    """Bound empirical shared mass using only declared support and token counts."""
+    # Each shared type has at least one token on each side. Exclusive types
+    # consume at least one token each and cannot contribute any shared mass.
+    lower = 100 * (shared / max(left_tokens, right_tokens))
+    upper = 100 * min(
+        (left_tokens - (left_forms - shared)) / left_tokens,
+        (right_tokens - (right_forms - shared)) / right_tokens,
+    ) if shared else 0.0
+    # The percentage is rounded independently to six decimals.
+    tolerance = 0.5e-6 + 1e-12
+    if overlap + tolerance < lower or overlap - tolerance > upper:
+        raise ValueError("inconsistent lexical token overlap and support counts")
+
+
 def render_lexical_contrast_csv(report: dict[str, object]) -> str:
     """Return a tidy, UTF-8-compatible four-column table with explicit units.
 
@@ -342,6 +358,11 @@ def render_lexical_contrast_csv(report: dict[str, object]) -> str:
             _validate_joint_distribution(
                 aggregate["token_distribution_overlap_percent"],
                 aggregate["jensen_shannon_divergence_bits"],
+            )
+            _validate_overlap_support(
+                aggregate["token_distribution_overlap_percent"],
+                left["word_tokens"], right["word_tokens"],
+                left_forms, right_forms, shared,
             )
 
         # Every eligible pooled form has exactly one dominance classification.

@@ -36,6 +36,11 @@ def main():
         assert len(data["metrics"]) == 29
         assert data["source"]["raw_sha256"] == hashlib.sha256(raw).hexdigest()
         assert len(list(csv.DictReader(io.StringIO((root / "report.csv").read_text(encoding="utf-8"))))) == 29
+        assert "lexical-pairs" in run("--help").stdout
+        run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
+        run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")
+        pairs = (root / "pairs.md").read_text(encoding="utf-8")
+        assert "M2: 0/5" in pairs and "-7.771349" in pairs and "+0.1330" in pairs
         run("diagnostic", repo / "benchmarks/fantlab/work270306-wikisource-diagnostic.json",
             "--output", root / "historical.html")
         assert (root / "historical.html").read_text(encoding="utf-8").count('scope="row"') == 28

@@ -95,6 +95,55 @@ class SuperscriptAttributionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "FOLLOWUP_INVENTORY"):
                 attribution.followup_receipt(invalid)
 
+    def test_note_paragraph_requires_actual_leading_sup_and_full_line(self):
+        line = "1 Пример перевода (франц.)."
+        canonical = "Рассказ\n" + line + "\nПродолжение"
+        pos = len("Рассказ\n")
+        def compare(paragraph):
+            blocks = []
+            ref, spans = attribution.comparator(
+                "<h3>Глава I</h3>" + paragraph + "<footer>" + FOOTER + "</footer>",
+                "Глава I", note_blocks=blocks)
+            comp = {"status": "AVAILABLE", "response_sha256":
+                    attribution._PRIOR_COMPARATOR_SHA256[3],
+                    "text": ref, "spans": spans, "note_blocks": blocks}
+            return attribution._note_result(3, comp, canonical, pos, pos+1)
+        shape = "LINE_LEADING_TRANSLATION_GLOSS"
+        self.assertEqual(compare("<p><sup>1</sup> Пример перевода (франц.).</p>"),
+                         (shape, "NOTE_PARAGRAPH_EXACT_MATCH"))
+        for paragraph in ("<p>1 Пример перевода (франц.).</p>",
+                          "<p>before <sup>1</sup> Пример перевода (франц.).</p>",
+                          "<p><sup>1</sup> Пример перевода (франц.). Лишнее</p>",
+                          "<p><sup>1</sup> Другой перевод (франц.).</p>"):
+            self.assertEqual(compare(paragraph), (shape, "NO_NOTE_PARAGRAPH_MATCH"))
+        self.assertEqual(compare("<p><sup>1</sup> Пример перевода (франц.).</p>" * 2),
+                         (shape, "AMBIGUOUS_COMPARATOR_NOTE"))
+
+    def test_note_line_and_comparator_drift(self):
+        shape, line = attribution._note_line("слово1 далее", 5, 6)
+        self.assertEqual((shape, line), ("INLINE", None))
+        self.assertEqual(attribution._note_line("1 обычная строка", 0, 1)[0],
+                         "LINE_LEADING_OTHER")
+        canonical = "1 Пример (нем.).\n"
+        comp = {"status": "AVAILABLE", "response_sha256": "0"*64}
+        self.assertEqual(attribution._note_result(3, comp, canonical, 0, 1),
+                         ("LINE_LEADING_TRANSLATION_GLOSS", "NOT_RUN_COMPARATOR_DRIFT"))
+        with self.assertRaisesRegex(ValueError, "NOTE_EVENT_SHAPE"):
+            attribution._note_line("word", 0, 1)
+
+    def test_note_receipt_inventory_and_no_source(self):
+        rows = [{"section_ordinal": s, "event_ordinal": n,
+                 "source_shape": "INLINE", "note_result": "NOT_APPLICABLE"}
+                for s, count in attribution.sensitivity._EXPECTED.items()
+                for n in range(1, count+1)]
+        receipt = attribution.note_receipt(rows)
+        self.assertEqual(receipt["shape_counts"], {"INLINE": 35})
+        self.assertFalse(receipt["source_text_included"])
+        self.assertFalse(receipt["canonical_body_changed"])
+        for invalid in (rows[:-1], rows[:-1]+rows[:1]):
+            with self.assertRaisesRegex(ValueError, "NOTE_INVENTORY"):
+                attribution.note_receipt(invalid)
+
     def test_receipt_only_fixed_fields_and_unavailable(self):
         targets = {3: attribution._TARGETS[3]}
         comp = {3: {"status": "AVAILABLE", "text": BODY, "spans": [(POS, POS+1)],

@@ -88,6 +88,8 @@ class _SupText(shared._VisibleText):
         super().__init__()
         self.spans = []
         self.start = None
+        self.paragraph_start = None
+        self.paragraphs = []
 
     def _offset(self):
         return sum(map(len, self.parts))
@@ -98,6 +100,8 @@ class _SupText(shared._VisibleText):
                 raise ValueError("COMPARATOR_NESTED_SUP")
             self.start = self._offset()
         super().handle_starttag(tag, attrs)
+        if not self.skip and tag == "p":
+            self.paragraph_start = self._offset()
 
     def handle_endtag(self, tag):
         if not self.skip and tag == "sup":
@@ -105,6 +109,9 @@ class _SupText(shared._VisibleText):
                 raise ValueError("COMPARATOR_UNBALANCED_SUP")
             self.spans.append((self.start, self._offset()))
             self.start = None
+        if not self.skip and tag == "p" and self.paragraph_start is not None:
+            self.paragraphs.append((self.paragraph_start, self._offset()))
+            self.paragraph_start = None
         super().handle_endtag(tag)
 
 
@@ -116,7 +123,7 @@ def _unique_boundary(text, value):
     return hits[0]
 
 
-def comparator(html, heading):
+def comparator(html, heading, *, note_blocks=None):
     parsed = _SupText()
     parsed.feed(html)
     parsed.close()
@@ -129,6 +136,15 @@ def comparator(html, heading):
         raise ValueError("COMPARATOR_EDITION")
     scoped = visible[start:end]
     spans = [(a - start, b - start) for a, b in parsed.spans if start <= a <= b <= end]
+    if note_blocks is not None:
+        # Only explicitly delimited paragraphs whose first visible item is a
+        # retained superscript. Do not infer note layout from digit text alone.
+        for p, q in parsed.paragraphs:
+            if not start <= p <= q <= end:
+                continue
+            for a, b in parsed.spans:
+                if p <= a < b <= q and not visible[p:a].strip():
+                    note_blocks.append((a - start, b - start, q - start))
     return scoped, spans
 
 
@@ -198,8 +214,11 @@ def fetch_comparators():
         time.sleep(max(2, delay))
         try:
             raw, charset = shared._read(url)
-            body, spans = comparator(shared._decode(raw, charset), heading)
+            note_blocks = []
+            body, spans = comparator(shared._decode(raw, charset), heading,
+                                     note_blocks=note_blocks)
             output[section] = {"status": "AVAILABLE", "text": body, "spans": spans,
+                               "note_blocks": note_blocks,
                                "response_sha256": sha256(raw).hexdigest()}
         except Exception:
             output[section] = {"status": "NOT_RUN_COMPARATOR_UNAVAILABLE"}
@@ -248,8 +267,90 @@ def followup_receipt(rows):
     }
 
 
+
+_GLOSS_SUFFIX = re.compile(r"\((?:нем|франц|англ|лат|итал|греч)\.\)\.?\s*$")
+
+
+def _note_line(canonical, left, right):
+    """Report source line shape, not authorship or authority to remove text."""
+    if not (0 <= left < right <= len(canonical)
+            and len(canonical[left:right]) == 1
+            and canonical[left:right].isdecimal()):
+        raise ValueError("NOTE_EVENT_SHAPE")
+    start = canonical.rfind("\n", 0, left) + 1
+    end = canonical.find("\n", right)
+    if end == -1:
+        end = len(canonical)
+    if canonical[start:left].strip():
+        return "INLINE", None
+    tail = canonical[right:end]
+    if (not tail or not tail[0].isspace() or len(tail) > 256
+            or not any(c.isalpha() for c in tail)):
+        return "LINE_LEADING_OTHER", None
+    shape = ("LINE_LEADING_TRANSLATION_GLOSS" if _GLOSS_SUFFIX.search(tail)
+             else "LINE_LEADING_OTHER")
+    return shape, canonical[left:end]
+
+
+def _note_result(section, comp, canonical, left, right):
+    shape, line = _note_line(canonical, left, right)
+    if line is None:
+        return shape, "NOT_APPLICABLE"
+    if comp["status"] in _UNAVAILABLE:
+        return shape, comp["status"]
+    if comp["response_sha256"] != _PRIOR_COMPARATOR_SHA256[section]:
+        return shape, "NOT_RUN_COMPARATOR_DRIFT"
+    if "note_blocks" not in comp:
+        return shape, "NOT_RUN_NOTE_BLOCKS_UNAVAILABLE"
+    reference = comp["text"]
+    candidates = []
+    for a, b, q in comp["note_blocks"]:
+        if not (0 <= a < b <= q <= len(reference)):
+            raise ValueError("NOTE_BLOCK_SCOPE")
+        if reference[a:b] == canonical[left:right]:
+            candidates.append(reference[a:q])
+    for normalize, result in ((_collapse, "NOTE_PARAGRAPH_EXACT_MATCH"),
+                              (_fold_punctuation, "NOTE_PARAGRAPH_FOLDED_MATCH")):
+        target = normalize(line).strip()
+        # A match requires uniqueness on both sides. A paragraph prefix,
+        # ordinary unmarked digit or a duplicate gloss is not sufficient.
+        if shared._count(normalize(canonical), target) != 1:
+            return shape, "AMBIGUOUS_SOURCE_NOTE"
+        matches = sum(normalize(value).strip() == target for value in candidates)
+        if matches > 1:
+            return shape, "AMBIGUOUS_COMPARATOR_NOTE"
+        if matches == 1:
+            return shape, result
+    return shape, "NO_NOTE_PARAGRAPH_MATCH"
+
+
+def note_receipt(rows):
+    keys = [(r["section_ordinal"], r["event_ordinal"]) for r in rows]
+    expected = {(section, n) for section, count in sensitivity._EXPECTED.items()
+                for n in range(1, count + 1)}
+    if len(keys) != len(expected) or set(keys) != expected:
+        raise ValueError("NOTE_INVENTORY")
+    return {
+        "version": "scriptorium-humiliated-note-paragraphs-v1",
+        "prior_punctuation_artifact_id": 15549116066,
+        "prior_punctuation_artifact_sha256": "31814b4bf37361f9c87932f4f525faef73cf4d15e719c4d1502e26b459b4fdf3",
+        "revision_id": diag.REVISION_ID,
+        "canonical_body_sha256": audit._BODY,
+        "comparison_scope": "LINE_LEADING_SOURCE_AND_EXPLICIT_ELECTRONIC_PARAGRAPH_ONLY",
+        "events": rows,
+        "shape_counts": dict(sorted(Counter(r["source_shape"] for r in rows).items())),
+        "result_counts": dict(sorted(Counter(r["note_result"] for r in rows).items())),
+        "editorial_authorship": "UNKNOWN",
+        "print_collation": "NOT_RUN",
+        "canonical_body_changed": False,
+        "source_text_included": False,
+        "public_rights_clearance": False,
+        "m2_weight": 0,
+    }
+
+
 def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetch_comparators,
-                  followup=None):
+                  followup=None, notes=None):
     raw, canonical = audit._pinned_body(fetcher=fetcher)
     # Validate exactly the already accepted inventory and all overlap/shape gates.
     sensitivity._counterfactual(raw, canonical, sensitivity._EXPECTED)
@@ -280,6 +381,9 @@ def build_receipt(*, fetcher=diag.fetch_pinned_wikitext, comparator_fetcher=fetc
                "comparator_url": _url(section), "response_sha256": digest,
                "printed_page_range": [first, last], "result": result}
         rows.append(row)
+        if notes is not None:
+            shape, note_result = _note_result(section, comp, canonical, left, right)
+            notes.append({**row, "source_shape": shape, "note_result": note_result})
         if followup is not None:
             folded = _followup_result(section, counts[section], result, comp,
                                       canonical, left, right)
@@ -300,16 +404,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--followup-output", type=Path)
+    parser.add_argument("--note-output", type=Path)
     args = parser.parse_args()
     try:
         rows = [] if args.followup_output is not None else None
-        if args.followup_output is not None and (
-            args.followup_output.resolve() == args.output.resolve()
-            or args.followup_output.exists()
+        notes = [] if args.note_output is not None else None
+        destinations = [p for p in (args.output, args.followup_output, args.note_output)
+                        if p is not None]
+        if len({p.resolve() for p in destinations}) != len(destinations) or any(
+            p.exists() for p in destinations
         ):
-            raise ValueError("FOLLOWUP_DESTINATION")
-        receipt = build_receipt(followup=rows)
+            raise ValueError("OUTPUT_DESTINATION")
+        receipt = build_receipt(followup=rows, notes=notes)
         followup = followup_receipt(rows) if rows is not None else None
+        note_data = note_receipt(notes) if notes is not None else None
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2, allow_nan=False)
             handle.write("\n")
@@ -318,6 +426,11 @@ def main():
                 json.dump(followup, handle, sort_keys=True, indent=2, allow_nan=False)
                 handle.write("\n")
             print("HUMILIATED_FOLDED_RESULTS=" + json.dumps(followup["result_counts"]))
+        if note_data is not None:
+            with args.note_output.open("x", encoding="utf-8") as handle:
+                json.dump(note_data, handle, sort_keys=True, indent=2, allow_nan=False)
+                handle.write("\n")
+            print("HUMILIATED_NOTE_RESULTS=" + json.dumps(note_data["result_counts"]))
     except Exception:
         parser.exit(2, "HUMILIATED_ATTRIBUTION_REFUSED SOURCE_OR_IO\n")
     print("HUMILIATED_ATTRIBUTION_RESULTS=" + json.dumps(receipt["result_counts"]))

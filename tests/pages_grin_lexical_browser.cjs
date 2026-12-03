@@ -189,6 +189,39 @@ async function inspect(browser, origin, tag, width, height) {
         }
         assert.equal(await page.locator("#cross-table tbody tr").count(),5);
         assert.equal(await page.locator("#pair-aggregates tbody tr").count(),13);
+        const richnessSection=page.locator("#four-work-richness");
+        assert.equal(await richnessSection.locator("figure").count(),3);
+        for (const asset of ["grin-richness-diagnostic.json","bely-tolstoy-richness-diagnostic.json"]){
+          const relative="assets/"+asset;
+          const expected=fs.readFileSync(path.join(root,relative));
+          const response=await page.request.get(origin+"/"+relative);
+          assert.equal(response.status(),200);
+          assert.deepEqual(await response.body(),expected);
+          const receipt=JSON.parse(expected);
+          for(const row of receipt.rows){
+            const fig=richnessSection.locator('figure[data-richness-sample="'+row.sample_word_tokens+'"]');
+            assert.equal(await fig.locator(".lex-meter").count(),4);
+            for(const [index,side] of ["left","right"].entries()){
+              const label=fig.locator('[data-richness-work="'+receipt.works[index].id+'"]');
+              const value=row[side+"_expected_distinct_forms"];
+              assert.equal(Number((await label.innerText()).replaceAll(" ","").replace(",",".")),value);
+              const ratio=await label.locator("xpath=../following-sibling::div[1]/span").evaluate(e=>e.getBoundingClientRect().width/e.parentElement.clientWidth);
+              assert.ok(Math.abs(ratio-value/row.sample_word_tokens)<0.002,tag+": four-work richness scale");
+            }
+          }
+        }
+        const crossRichness="assets/bely-tolstoy-richness-diagnostic.json";
+        const richLink=richnessSection.locator('a[download][href="./'+crossRichness+'"]');
+        await richLink.focus();
+        assert.equal(await richLink.evaluate(e=>document.activeElement===e),true);
+        const richPromise=page.waitForEvent("download");
+        await richLink.press("Enter");
+        const richDownload=await richPromise;
+        assert.equal(richDownload.suggestedFilename(),"bely-tolstoy-richness-diagnostic.json");
+        assert.deepEqual(fs.readFileSync(await richDownload.path()),fs.readFileSync(path.join(root,crossRichness)));
+        assert.equal(await richDownload.failure(),null);
+        assert.equal(page.url(),origin+"/lexical-pairs.html");
+        assert.equal(await richnessSection.locator("figure").count(),3);
         const pairCsv = "assets/lexical-pairs.csv";
         const pairCsvExpected = fs.readFileSync(path.join(root,pairCsv));
         const pairCsvResponse = await page.request.get(origin+"/"+pairCsv);

@@ -6,6 +6,8 @@ on:
       - '.github/workflows/bely-tolstoy-lexical-pair.yml'
       - 'scriptorium/bely_tolstoy_lexical_pair.py'
       - 'scriptorium/lexical_contrast*.py'
+      - 'scriptorium/lexical_richness.py'
+      - 'tests/test_lexical_richness.py'
       - 'scriptorium/silver_dove*.py'
       - 'scriptorium/hyperboloid*.py'
       - 'scriptorium/wikisource_replay.py'
@@ -33,7 +35,7 @@ jobs:
           python-version: '3.13'
       - name: Test lexical pair and common replay
         run: |
-          python -m unittest tests.test_bely_tolstoy_lexical_pair -v
+          python -m unittest tests.test_bely_tolstoy_lexical_pair tests.test_lexical_richness -v
           python -m unittest discover -s tests -p 'test_lexical_contrast*.py' -v
       - name: Replay the two exact sources transiently
         run: |
@@ -42,7 +44,8 @@ jobs:
             --garin-revision corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.revision.json \
             --garin-body corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.body.json \
             --output /tmp/bely-tolstoy-lexical.json \
-            --html-output /tmp/bely-tolstoy-lexical.html
+            --html-output /tmp/bely-tolstoy-lexical.html \
+            --richness-output /tmp/bely-tolstoy-richness.json
       - name: Verify source-free report and scientific limits
         run: |
           python - <<'PY'
@@ -73,7 +76,45 @@ jobs:
           assert report['public_release_ready'] is False
           assert report['corpus_admission'] == 'NOT_VERIFIED'
           assert Path('/tmp/bely-tolstoy-lexical.html').read_text(encoding='utf-8') == render_lexical_contrast(report, 'html')
-          print('BELY_TOLSTOY_SOURCE_FREE_PAIR=PASS; M2=0')
+          assert 'equal_token_richness' not in data
+          sidecar = json.loads(Path('/tmp/bely-tolstoy-richness.json').read_text(encoding='utf-8'))
+          assert sidecar['schema_version'] == 'scriptorium-bely-tolstoy-frozen-lexical-richness-v1'
+          assert sidecar['status'] == data['status']
+          assert sidecar['source_text_included'] is False
+          assert sidecar['per_form_data_included'] is False
+          assert sidecar['m2_parity_admissible'] is False
+          assert sidecar['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert sidecar['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          richness = sidecar['lexical_richness']
+          assert richness['profile'] == 'scriptorium-lexical-rarefaction-v1'
+          assert richness['compatibility_status'] == 'extension'
+          assert richness['corpus_admission'] == 'NOT_VERIFIED'
+          assert richness['public_release_ready'] is False
+          assert [r['sample_word_tokens'] for r in richness['rows']] == [100, 1000, 10000]
+          for side, edition, tokens, types, raw_digest in (
+              ('left', 'bely-silver-dove-1990-oldid-5588003', 88236, 22707,
+               '496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183'),
+              ('right', 'tolstoy-hyperboloid-azlib-oldid-5014458', 71921, 20858,
+               'a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513'),
+          ):
+              evidence = sidecar['source_evidence'][side]
+              assert evidence == {**data['source_evidence'][side], 'raw_sha256': raw_digest}
+              assert evidence['edition_id'] == edition
+              assert richness[side]['word_tokens'] == report[side]['word_tokens'] == tokens
+              assert richness[side]['distinct_forms'] == report[side]['distinct_forms'] == types
+              for field in ('normalized_sha256', 'characters_including_spaces', 'meets_300000_character_floor'):
+                  assert richness[side][field] == report[side][field]
+              for profile in ('normalization_profile', 'vocabulary_profile'):
+                  assert richness[profile] == report[side][profile]
+              values = [row[side + '_expected_distinct_forms'] for row in richness['rows']]
+              assert values == sorted(values)
+              for row, value in zip(richness['rows'], values, strict=True):
+                  assert 1 <= value <= min(types, row['sample_word_tokens'])
+          for row in richness['rows']:
+              assert row['status'] == 'COMPARABLE'
+              assert row['right_minus_left_expected_forms'] == round(
+                  row['right_expected_distinct_forms'] - row['left_expected_distinct_forms'], 6)
+          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; M2=0')
           PY
       - name: Upload derived report only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -82,5 +123,6 @@ jobs:
           path: |
             /tmp/bely-tolstoy-lexical.json
             /tmp/bely-tolstoy-lexical.html
+            /tmp/bely-tolstoy-richness.json
           if-no-files-found: error
           retention-days: 7

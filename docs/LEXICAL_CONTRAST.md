@@ -311,3 +311,22 @@ No source words, per-form hashes or frequency spectra are retained. The
 sidecar is an extension diagnostic requiring separate review; it does not
 establish author identity, corpus admission, a translator effect or FantLab
 parity, and is not published to Pages automatically.
+
+### Frozen Bely/Tolstoy equal-token diagnostic replay
+
+The existing read-only cross-author workflow accepts the optional
+`--richness-output` path on `python -m scriptorium.bely_tolstoy_lexical_pair`.
+It reuses the already pinned Silver Dove (revision 5588003) and Hyperboloid
+of Engineer Garin (revision 5014458) original Russian bodies, with unchanged
+source replay, legal and size checks. The original contrast JSON and HTML
+remain unchanged. The separate JSON sidecar binds both edition IDs, raw and
+normalized body hashes, profiles and token/type counts. CI checks the previously
+reviewed 88,236 / 71,921 word tokens and 22,707 / 20,858 distinct forms, and
+the default 100 / 1000 / 10000 token rows. These totals alone cannot determine
+the expectations; the calculation requires the transient exact form counts.
+
+This is a descriptive comparison of two specific editions, not a measure of
+author identity, quality, genre effects or FantLab parity. Neither a source
+prose excerpt nor individual forms, per-form hashes or frequency spectra
+are retained. The sidecar requires separate numerical review before any
+public Reader projection; existing public reports are not modified.

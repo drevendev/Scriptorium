@@ -80,6 +80,73 @@ class GrinLexicalPairTests(unittest.TestCase):
                 target._assemble(self.road, self.waves, self.a, self.b,
                                  include_richness=True)
 
+    def test_contiguous_windows_preserve_baseline_and_bind_witnesses(self):
+        road = "кот " * 1001
+        waves = "ветер ёж " * 501
+        a, b = identity(road), identity(waves)
+        baseline = target._assemble(road, waves, a, b, include_richness=True)
+        enriched = target._assemble(road, waves, a, b, include_richness=True,
+                                    include_windows=True)
+        sidecar = enriched.pop("contiguous_lexical_windows")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.WINDOWS_SCHEMA)
+        self.assertEqual(sidecar["source_evidence"], baseline["equal_token_richness"]["source_evidence"])
+        for flag in ("source_text_included", "per_form_data_included",
+                     "per_window_data_included", "m2_parity_admissible"):
+            self.assertFalse(sidecar[flag])
+        self.assertEqual(sidecar["public_reader_release"], "REQUIRES_SEPARATE_REVIEW")
+        report = sidecar["lexical_windows"]
+        self.assertEqual(report["left"]["summary"]["window_count"], 2)
+        self.assertEqual(report["left"]["summary"]["sum_distinct_forms"], 2)
+        self.assertEqual(report["right"]["summary"]["window_count"], 3)
+        self.assertEqual(report["right"]["summary"]["sum_distinct_forms"], 6)
+        self.assertEqual(report["right_minus_left_mean_forms"], 1)
+        for word in ("кот", "ветер", "ёж"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+        windows_only = target._assemble(road, waves, a, b, include_windows=True)
+        self.assertEqual(windows_only.pop("contiguous_lexical_windows"), sidecar)
+        self.assertEqual(windows_only, target._assemble(road, waves, a, b))
+
+    def test_windows_reject_drift_and_preserve_missingness(self):
+        real = target.build_windows(self.road, self.waves)
+        result = target._assemble(self.road, self.waves, self.a, self.b,
+                                  include_windows=True)["contiguous_lexical_windows"]
+        for side in ("left", "right"):
+            summary = result["lexical_windows"][side]["summary"]
+            self.assertEqual(summary["status"], "INSUFFICIENT_TOKENS")
+            self.assertEqual(summary["window_count"], 0)
+            self.assertIsNone(summary["mean_distinct_forms"])
+        self.assertIsNone(result["lexical_windows"]["right_minus_left_mean_forms"])
+        for side, field, value in (("left", "word_tokens", 999),
+                                   ("right", "distinct_forms", 999),
+                                   ("right", "normalized_sha256", "0" * 64),
+                                   ("left", "characters_including_spaces", 999),
+                                   ("right", "meets_300000_character_floor", True)):
+            altered = {**real, side: {**real[side], field: value}}
+            with self.subTest(side=side, field=field), patch.object(
+                    target, "build_windows", return_value=altered):
+                with self.assertRaisesRegex(ValueError, "windows witness differs"):
+                    target._assemble(self.road, self.waves, self.a, self.b,
+                                     include_windows=True)
+        for field in ("normalization_profile", "vocabulary_profile"):
+            with patch.object(target, "build_windows", return_value={**real, field: "wrong"}):
+                with self.assertRaisesRegex(ValueError, "windows profile differs"):
+                    target._assemble(self.road, self.waves, self.a, self.b,
+                                     include_windows=True)
+
+    def test_windows_alias_refused_before_replay(self):
+        common = ["--road-revision", "r.json", "--road-body", "b.json",
+                  "--waves-source", "w.json", "--waves-body", "wb.json",
+                  "--output", "contrast.json"]
+        for extra in (["--windows-output", "./contrast.json"],
+                      ["--richness-output", "r-rich.json", "--windows-output", "./r-rich.json"],
+                      ["--html-output", "r.html", "--windows-output", "./r.html"]):
+            with self.subTest(extra=extra), patch.object(target, "build_pinned_pair") as build:
+                with self.assertRaises(SystemExit) as exc:
+                    target.main(common + extra)
+                self.assertEqual(exc.exception.code, 2)
+                build.assert_not_called()
+
     def test_modified_body_or_claimed_digest_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.road + "!", self.waves, self.a, self.b)

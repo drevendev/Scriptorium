@@ -330,3 +330,19 @@ author identity, quality, genre effects or FantLab parity. Neither a source
 prose excerpt nor individual forms, per-form hashes or frequency spectra
 are retained. The sidecar requires separate numerical review before any
 public Reader projection; existing public reports are not modified.
+
+
+### Frozen Grin contiguous-window diagnostic replay
+
+Add `--windows-output grin-windows.json` to the existing pinned Grin replay
+command. It independently uses the same `scriptorium-contiguous-lexical-windows-v1`
+profile as the Bely/Tolstoy pair: all complete 1,000-token windows with step one,
+all normalized surface forms, no dictionary dependency. Expected window counts
+from the already verified token totals are 64,073 and 54,779; the distinct-form
+sums, minima, maxima and means must be measured from the exact transient texts.
+The original contrast and optional equal-token richness outputs are unchanged.
+The sidecar binds the same edition IDs, raw/normalized hashes and profiles,
+retains only aggregate counts, and requires separate numerical review before
+any public projection. Overlapping windows are dependent descriptive
+observations, not confidence estimates, author attribution or FantLab UASZ.
+No new corpus admission or M2 progress is asserted.

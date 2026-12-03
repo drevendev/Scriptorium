@@ -76,7 +76,18 @@ async function inspect(browser, origin, tag, width, height) {
     const richnessDownload=await richnessDownloadPromise;
     assert.equal(richnessDownload.suggestedFilename(),"grin-richness-diagnostic.json");
     assert.deepEqual(fs.readFileSync(await richnessDownload.path()),richnessBytes);
-    await richnessSection.screenshot({path:path.join(screenshots,"grin-richness-"+tag+".png"),animations:"disabled"});
+    // A native download must leave the reader document and all charts intact.
+    assert.equal(await richnessDownload.failure(),null,tag+": richness download completed");
+    assert.equal(page.isClosed(),false,tag+": reader stays open after JSON download");
+    assert.equal(page.url(),origin+"/lexical-grin.html",tag+": reader route after JSON download");
+    assert.equal(await richnessSection.count(),1,tag+": richness section after JSON download");
+    assert.equal(await richnessSection.isVisible(),true,tag+": richness section remains visible");
+    assert.equal(await richnessSection.locator("figure").count(),3,tag+": charts remain attached");
+    // Match the existing real full-page capture path. Locator screenshots wait
+    // for element stability (which failed in the no-JS Chromium context).
+    const capture=await page.screenshot({path:path.join(screenshots,"grin-richness-"+tag+".png"),fullPage:true,animations:"disabled"});
+    assert.ok(capture.length>2000,tag+": nonempty full-page richness evidence");
+    assert.equal(page.url(),origin+"/lexical-grin.html",tag+": reader route after capture");
     const csvRel="assets/grin-lexical-diagnostic.csv";
     const csvResource=await page.request.get(origin+"/"+csvRel);
     assert.equal(csvResource.status(),200,tag+": CSV route");

@@ -596,6 +596,7 @@ async function inspectLiveLexical(browser, origin, evidenceDir) {
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),
         name + ": public two-pair Reader horizontal overflow");
+      await require("./contiguous_richness_browser.cjs").inspectContiguous(page,origin,path.resolve(__dirname,".."));
       await page.screenshot({
         path: path.join(evidenceDir, "live-lexical-pairs-" + name + ".png"),
         fullPage: true, animations: "disabled",

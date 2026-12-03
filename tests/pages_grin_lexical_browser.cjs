@@ -222,6 +222,7 @@ async function inspect(browser, origin, tag, width, height) {
         assert.equal(await richDownload.failure(),null);
         assert.equal(page.url(),origin+"/lexical-pairs.html");
         assert.equal(await richnessSection.locator("figure").count(),3);
+        await require("./contiguous_richness_browser.cjs").inspectContiguous(page,origin,root);
         const pairCsv = "assets/lexical-pairs.csv";
         const pairCsvExpected = fs.readFileSync(path.join(root,pairCsv));
         const pairCsvResponse = await page.request.get(origin+"/"+pairCsv);

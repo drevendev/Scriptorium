@@ -1,0 +1,72 @@
+{
+  "schema_version": "scriptorium-bely-tolstoy-richness-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "provenance": {
+    "source_pr": 704,
+    "source_commit": "27f0e8da4f2973ddeda874aa2b305ad714d304fc",
+    "reviewed_merge_commit": "bac1efc1cb3c2abd3e564647fbefd6d112f9af19",
+    "ci_run_id": 47053645717,
+    "ci_artifact_id": 15693671612,
+    "ci_zip_sha256": "ac56edcdd0d0cee50598a546a51d8aee15999c6ac95e394c394dbdcedddbbd45",
+    "ci_json_sha256": "84f9ebd5f2042a5997bd15c2c859227141b8597078b6d47002f70b883aa88bce"
+  },
+  "methodology": {
+    "profile": "scriptorium-lexical-rarefaction-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "sampling": "uniform token positions without replacement; no order model"
+  },
+  "works": [
+    {
+      "id": "bely-silver-dove",
+      "title": "Серебряный голубь",
+      "edition_id": "bely-silver-dove-1990-oldid-5588003",
+      "revision_id": 5588003,
+      "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "characters_including_spaces": 563125,
+      "word_tokens": 88236,
+      "distinct_forms": 22707,
+      "raw_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183"
+    },
+    {
+      "id": "tolstoy-hyperboloid-garin",
+      "title": "Гиперболоид инженера Гарина",
+      "edition_id": "tolstoy-hyperboloid-azlib-oldid-5014458",
+      "revision_id": 5014458,
+      "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "characters_including_spaces": 499066,
+      "word_tokens": 71921,
+      "distinct_forms": 20858,
+      "raw_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513"
+    }
+  ],
+  "rows": [
+    {
+      "left_expected_distinct_forms": 87.322615,
+      "right_expected_distinct_forms": 89.851613,
+      "right_minus_left_expected_forms": 2.528998,
+      "sample_word_tokens": 100,
+      "status": "COMPARABLE"
+    },
+    {
+      "left_expected_distinct_forms": 675.736306,
+      "right_expected_distinct_forms": 721.964011,
+      "right_minus_left_expected_forms": 46.227705,
+      "sample_word_tokens": 1000,
+      "status": "COMPARABLE"
+    },
+    {
+      "left_expected_distinct_forms": 4614.229273,
+      "right_expected_distinct_forms": 5020.653272,
+      "right_minus_left_expected_forms": 406.423999,
+      "sample_word_tokens": 10000,
+      "status": "COMPARABLE"
+    }
+  ]
+}

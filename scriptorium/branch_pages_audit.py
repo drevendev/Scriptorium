@@ -34,6 +34,7 @@ REQUIRED_ASSETS = (
     "assets/n-uncertainty-grin-summary.json",
     "assets/n-uncertainty-road-summary.json",
     "assets/grin-lexical-diagnostic.json",
+    "assets/grin-richness-diagnostic.json",
     "assets/bely-tolstoy-lexical-diagnostic.json",
     "assets/grin-lexical-diagnostic.csv",
     "assets/lexical-pairs.csv",

@@ -51,6 +51,43 @@ async function inspect(browser, origin, tag, width, height) {
     assert.equal(data.aggregate.shared_form_count,5901);
     assert.equal(data.aggregate.token_distribution_overlap_percent,59.843147);
     assert.equal(data.provenance.ci_run_id,45009800452);
+    const richnessPath="assets/grin-richness-diagnostic.json";
+    const richnessBytes=fs.readFileSync(path.join(root,richnessPath));
+    const richnessResource=await page.request.get(origin+"/"+richnessPath);
+    assert.equal(richnessResource.status(),200);
+    assert.deepEqual(await richnessResource.body(),richnessBytes);
+    const richness=JSON.parse(richnessBytes);
+    const richnessSection=page.locator("#equal-token-richness");
+    assert.equal(await richnessSection.locator("figure").count(),3);
+    for(const row of richness.rows){
+      const fig=richnessSection.locator('figure[data-sample="'+row.sample_word_tokens+'"]');
+      for(const [index,side] of ["left","right"].entries()){
+        const value=row[side+"_expected_distinct_forms"];
+        assert.equal(Number((await fig.locator('[data-side="'+side+'"]').innerText()).replaceAll(" ","").replace(",",".")),value);
+        const ratio=await fig.locator(".lex-meter span").nth(index).evaluate(e=>e.getBoundingClientRect().width/e.parentElement.clientWidth);
+        assert.ok(Math.abs(ratio-value/row.sample_word_tokens)<0.002,tag+": richness bar scale");
+      }
+    }
+    const richnessLink=richnessSection.locator('a[download][href="./'+richnessPath+'"]');
+    await richnessLink.focus();
+    assert.equal(await richnessLink.evaluate(e=>document.activeElement===e),true);
+    const richnessDownloadPromise=page.waitForEvent("download");
+    await richnessLink.press("Enter");
+    const richnessDownload=await richnessDownloadPromise;
+    assert.equal(richnessDownload.suggestedFilename(),"grin-richness-diagnostic.json");
+    assert.deepEqual(fs.readFileSync(await richnessDownload.path()),richnessBytes);
+    // A native download must leave the reader document and all charts intact.
+    assert.equal(await richnessDownload.failure(),null,tag+": richness download completed");
+    assert.equal(page.isClosed(),false,tag+": reader stays open after JSON download");
+    assert.equal(page.url(),origin+"/lexical-grin.html",tag+": reader route after JSON download");
+    assert.equal(await richnessSection.count(),1,tag+": richness section after JSON download");
+    assert.equal(await richnessSection.isVisible(),true,tag+": richness section remains visible");
+    assert.equal(await richnessSection.locator("figure").count(),3,tag+": charts remain attached");
+    // Match the existing real full-page capture path. Locator screenshots wait
+    // for element stability (which failed in the no-JS Chromium context).
+    const capture=await page.screenshot({path:path.join(screenshots,"grin-richness-"+tag+".png"),fullPage:true,animations:"disabled"});
+    assert.ok(capture.length>2000,tag+": nonempty full-page richness evidence");
+    assert.equal(page.url(),origin+"/lexical-grin.html",tag+": reader route after capture");
     const csvRel="assets/grin-lexical-diagnostic.csv";
     const csvResource=await page.request.get(origin+"/"+csvRel);
     assert.equal(csvResource.status(),200,tag+": CSV route");

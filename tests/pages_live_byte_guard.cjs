@@ -18,6 +18,7 @@ const PUBLISHED = Object.freeze([
   "assets/pages-reader.js",
   "assets/evidence-snapshot.json",
   "assets/grin-lexical-diagnostic.json",
+  "assets/grin-richness-diagnostic.json",
   "assets/bely-tolstoy-lexical-diagnostic.json",
   "assets/grin-lexical-diagnostic.csv",
   "assets/lexical-pairs.csv",

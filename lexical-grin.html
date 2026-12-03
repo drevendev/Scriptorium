@@ -48,7 +48,7 @@
 <p class="eyebrow">ДВА ПОЛНЫХ РОМАНА · ПРОВЕРЕННЫЕ ЧИСЛА</p>
 <h1 id="lex-title">Грин и Грин: <em>похож ли словарь?</em></h1>
 <p>Что общего у «Дороги в никуда» и «Бегущей по волнам»? Сравниваем реальные словоформы двух закреплённых русских редакций: где совпадает словарь, а где расходятся частоты. Без исходной прозы, рейтингов качества и выдуманной «похожести авторов».</p>
-<p><a href="./lexical-pairs.html">Сравнить с Белым и Толстым ↗</a> · <a href="#lexical-data">Смотреть измерения ↓</a> · <a href="#methodology">Как считали ↓</a> · <a href="./assets/grin-lexical-diagnostic.json">Скачать исходные числовые агрегаты ↗</a></p>
+<p><a href="./lexical-pairs.html">Сравнить с Белым и Толстым ↗</a> · <a href="#lexical-data">Смотреть измерения ↓</a> · <a href="#equal-token-richness">Сравнить богатство словаря ↓</a> · <a href="#methodology">Как считали ↓</a> · <a href="./assets/grin-lexical-diagnostic.json">Скачать исходные числовые агрегаты ↗</a></p>
 </section>
 <section class="lex-stats" aria-label="Главные результаты">
 <div class="lex-stat"><strong>23,19%</strong><span>совпадение уникальных словоформ (Jaccard)</span></div>
@@ -76,6 +76,22 @@
 <p class="lex-foot">¹ Среди форм с суммарной частотой не ниже пяти; частота как минимум вдвое выше по сглаженному относительному показателю. Общих форм 5 901; форм без выраженного преобладания 1 719 в этом пороговом подмножестве.</p>
 </section>
 <section class="lex-callout" role="note" aria-label="Научные ограничения"><strong>Диагностическое сравнение, не воспроизведение FantLab.</strong> Две книги одного автора — не два независимых автора. Различаются объём, источники транскрипции, орфография и редакционная история. Корпусный допуск ещё <code>NOT_VERIFIED</code>; точная редакция исходного анализа FantLab неизвестна. M2: <strong>0/5</strong>. Ни один показатель не является оценкой литературного качества.</section>
+<section class="lex-panel" id="equal-token-richness" aria-labelledby="richness-title">
+<h2 id="richness-title">Сколько разных слов в одинаковой выборке?</h2>
+<p>В книгах разное число токенов: 65 072 и 55 778. Чтобы сравнить разнообразие словаря при одинаковом объёме, рассчитываем ожидаемое число уникальных словоформ при равномерном выборе позиций без возвращения. Это математическое ожидание, не случайный эксперимент и не оценка качества. Порядок слов не учитывается.</p>
+<p class="lex-foot">Каждая пара полос начинается с нуля и имеет общий максимум — размер выборки. Точные значения (до 6 знаков) подписаны рядом; дробные числа — ожидаемое количество словоформ, а не наблюдаемые целые счётчики.</p>
+<figure class="lex-measure" data-sample="100"><figcaption>100 токенов · разность (Бегущая − Дорога): -2,415682</figcaption>
+<p>Дорога в никуда — <strong data-side="left">88,915546</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:88.915546%"></span></div>
+<p>Бегущая по волнам — <strong data-side="right">86,499864</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:86.499864%;background:#788fa5"></span></div></figure>
+<figure class="lex-measure" data-sample="1000"><figcaption>1 000 токенов · разность (Бегущая − Дорога): -31,796627</figcaption>
+<p>Дорога в никуда — <strong data-side="left">682,233039</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:68.223304%"></span></div>
+<p>Бегущая по волнам — <strong data-side="right">650,436412</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:65.043641%;background:#788fa5"></span></div></figure>
+<figure class="lex-measure" data-sample="10000"><figcaption>10 000 токенов · разность (Бегущая − Дорога): -267,562612</figcaption>
+<p>Дорога в никуда — <strong data-side="left">4 453,741130</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:44.537411%"></span></div>
+<p>Бегущая по волнам — <strong data-side="right">4 186,178518</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:41.861785%;background:#788fa5"></span></div></figure>
+<p>В этих двух закреплённых редакциях «Дорога» имеет больше ожидаемых словоформ во всех трёх выборках. Это описательное сравнение, не статистический тест, не авторский профиль и не воспроизведение FantLab; корпусный допуск NOT_VERIFIED, M2 0/5. Различия изданий и орфографии остаются.</p>
+<div class="lex-actions"><a href="./assets/grin-richness-diagnostic.json" download>Скачать точные значения и происхождение (JSON)</a><a href="https://github.com/drevendev/Scriptorium/pull/702">Проверка расчёта #702</a></div>
+</section>
 <section class="lex-panel" id="methodology" aria-labelledby="lex-method-title"><h2 id="lex-method-title">Как получены значения?</h2>
 <p>Сравниваем регистронезависимые поверхностные словоформы после NFC-нормализации. Лемматизации, замены «ё» на «е» и морфологических догадок нет. Jaccard: пересечение уникальных форм / объединение; перекрытие токенов: сумма минимумов относительных частот. Jensen–Shannon: эмпирическая дивергенция с основанием логарифма 2 (биты), без сглаживания. Для определения преобладающих форм используется сглаживание Jeffreys +0,5 только при пороге ≥5 совместных употреблений.</p>
 <p>Расчёт повторён в Python для двух юридически допустимых оригиналов Грина (1930 и 1928). Источники закреплены по ревизии и SHA-256; литературный текст обрабатывался временно и не сохранялся в Reader. Здесь опубликованы только десятичные агрегаты и ссылки на свидетелей. Сравнение — расширение Scriptorium v1, не профиль AOT.</p>

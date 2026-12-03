@@ -134,6 +134,7 @@ jobs:
           cp assets/n-uncertainty-grin-summary.json build/branch-root-preview/assets/n-uncertainty-grin-summary.json
           cp assets/n-uncertainty-road-summary.json build/branch-root-preview/assets/n-uncertainty-road-summary.json
           cp assets/grin-lexical-diagnostic.json build/branch-root-preview/assets/grin-lexical-diagnostic.json
+          cp assets/grin-richness-diagnostic.json build/branch-root-preview/assets/grin-richness-diagnostic.json
           cp assets/bely-tolstoy-lexical-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           cp assets/grin-lexical-diagnostic.csv build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           cp assets/lexical-pairs.csv build/branch-root-preview/assets/lexical-pairs.csv
@@ -154,6 +155,7 @@ jobs:
           test -s build/branch-root-preview/assets/n-uncertainty-grin-summary.json
           test -s build/branch-root-preview/assets/n-uncertainty-road-summary.json
           test -s build/branch-root-preview/assets/grin-lexical-diagnostic.json
+          test -s build/branch-root-preview/assets/grin-richness-diagnostic.json
           test -s build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           test -s build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           test -s build/branch-root-preview/assets/lexical-pairs.csv
@@ -175,6 +177,7 @@ jobs:
           cmp assets/n-uncertainty-grin-summary.json build/branch-root-preview/assets/n-uncertainty-grin-summary.json
           cmp assets/n-uncertainty-road-summary.json build/branch-root-preview/assets/n-uncertainty-road-summary.json
           cmp assets/grin-lexical-diagnostic.json build/branch-root-preview/assets/grin-lexical-diagnostic.json
+          cmp assets/grin-richness-diagnostic.json build/branch-root-preview/assets/grin-richness-diagnostic.json
           cmp assets/bely-tolstoy-lexical-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           cmp assets/grin-lexical-diagnostic.csv build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           cmp assets/lexical-pairs.csv build/branch-root-preview/assets/lexical-pairs.csv

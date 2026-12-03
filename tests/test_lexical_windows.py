@@ -20,6 +20,50 @@ class LexicalWindowTests(unittest.TestCase):
                                      round(sum(expected)/len(expected), 6) if expected else None)
                     self.assertEqual(actual["status"], "OBSERVED" if expected else "INSUFFICIENT_TOKENS")
 
+    def test_summary_consumes_single_pass_without_materializing_series(self):
+        from unittest.mock import patch
+
+        def observations():
+            yield from (3, 2, 2, 3)
+
+        with patch("scriptorium.lexical_windows._iter_rolling_unique_dictionary_counts",
+                   return_value=observations()) as stream:
+            actual = summarize(("a", "b", "c", "c", "a", "b"), 3)
+        stream.assert_called_once_with(("a", "b", "c", "c", "a", "b"), 3, {"a", "b", "c"})
+        self.assertEqual(actual, {
+            "window_count": 4,
+            "sum_distinct_forms": 10,
+            "min_distinct_forms": 2,
+            "max_distinct_forms": 3,
+            "mean_distinct_forms": 2.5,
+            "status": "OBSERVED",
+        })
+
+    def test_long_repeated_work_has_bounded_window_aggregate_memory(self):
+        import tracemalloc
+
+        # Allocate the input before tracing: measure window aggregation only.
+        tokens = ("а", "б") * 100000
+        # The old tuple alone requires > 1 MiB for this many windows.
+        # Leave generous room for the small counter and interpreter overhead.
+        if tracemalloc.is_tracing():
+            self.skipTest("requires isolated allocation tracing")
+        tracemalloc.start()
+        try:
+            actual = summarize(tokens, 2)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(actual, {
+            "window_count": 199999,
+            "sum_distinct_forms": 399998,
+            "min_distinct_forms": 2,
+            "max_distinct_forms": 2,
+            "mean_distinct_forms": 2.0,
+            "status": "OBSERVED",
+        })
+        self.assertLess(peak, 512 * 1024)
+
     def test_order_and_normalization(self):
         report = build_report("А а А Б б Б", "а б А Б а б", 2)
         self.assertEqual(expected_distinct([3, 3], 2), 1.6)

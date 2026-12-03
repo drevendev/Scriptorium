@@ -346,3 +346,36 @@ retains only aggregate counts, and requires separate numerical review before
 any public projection. Overlapping windows are dependent descriptive
 observations, not confidence estimates, author attribution or FantLab UASZ.
 No new corpus admission or M2 progress is asserted.
+
+
+### Compare contiguous windows in your own texts (installed Reader)
+
+```bash
+scriptorium lexical-windows left.txt right.txt
+scriptorium lexical-windows left.txt right.txt --window-size 1000 --format json --output windows.json
+```
+
+This private command uses the same `scriptorium-contiguous-lexical-windows-v1`
+algorithm as the reviewed frozen-work comparison, without needing a checkout,
+network or dictionary. The default window is 1,000 word tokens; choose an
+integer from 1 to 100,000. Every complete step-one window contributes one
+distinct-form count. The report keeps only the count, sum, minimum, maximum
+and mean of these observations plus normalized source digests and profile
+identities; individual counts and words are not exported. The signed difference
+is right minus left in forms per window.
+
+If a text is shorter than the window, its status is `INSUFFICIENT_TOKENS` and
+its mean/minimum/maximum are missing, not zero; a comparison delta is missing
+if either mean is absent. For example, with a window of two, the synthetic
+sequences `A A A B B B` and `A B A B A B` have means 1.2 and 2.0 respectively.
+Order matters, unlike uniform token-position sampling. Overlapping windows
+are dependent; these are not confidence intervals, author identification,
+or FantLab dictionary-filtered UASZ. Short inputs are explicitly marked
+as below the 300,000-character corpus floor. Even longer private inputs
+remain unverified for admission and publication.
+
+Both inputs must be local UTF-8 regular files (no symlinks), within the existing
+32 MiB per-input analysis limit. The optional output path is create-only;
+otherwise the report goes to standard output. JSON and Markdown include
+aggregates and normalized hashes, not manuscript prose. No rights or edition
+metadata is authenticated by this command.

@@ -1,0 +1,64 @@
+{
+  "schema_version": "scriptorium-bely-tolstoy-windows-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "per_window_data_included": false,
+  "provenance": {
+    "source_pr": 706,
+    "source_commit": "cf57cc8f4b6b4174d95a013aec18b96ee95d0497",
+    "reviewed_merge_commit": "4fca88dd0b677725573e9e730c04cad3c9a48853",
+    "ci_run_id": 47100731676,
+    "ci_artifact_id": 15716160082,
+    "ci_zip_sha256": "51c7198e304d7869ef3d28346f27043df2f55cd903fde8d85d4f8889f22219d4",
+    "ci_json_sha256": "1bb50cb5cd74f2e5e145913af7258d1b3c258fc3d697754f28e7cb45439dbd63"
+  },
+  "methodology": {
+    "profile": "scriptorium-contiguous-lexical-windows-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "window_word_tokens": 1000,
+    "window_step_tokens": 1,
+    "policy": "complete contiguous windows only; all normalized surface forms; overlapping windows are dependent descriptive observations"
+  },
+  "works": [
+    {
+      "id": "bely-silver-dove",
+      "title": "Серебряный голубь",
+      "edition_id": "bely-silver-dove-1990-oldid-5588003",
+      "revision_id": 5588003,
+      "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "characters_including_spaces": 563125,
+      "word_tokens": 88236,
+      "distinct_forms": 22707,
+      "raw_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "window_count": 87237,
+      "sum_distinct_forms": 51674019,
+      "min_distinct_forms": 403,
+      "max_distinct_forms": 700,
+      "mean_distinct_forms": 592.340624,
+      "expected_distinct_forms": 675.736306
+    },
+    {
+      "id": "tolstoy-hyperboloid-garin",
+      "title": "Гиперболоид инженера Гарина",
+      "edition_id": "tolstoy-hyperboloid-azlib-oldid-5014458",
+      "revision_id": 5014458,
+      "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "characters_including_spaces": 499066,
+      "word_tokens": 71921,
+      "distinct_forms": 20858,
+      "raw_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "window_count": 70922,
+      "sum_distinct_forms": 47156771,
+      "min_distinct_forms": 591,
+      "max_distinct_forms": 761,
+      "mean_distinct_forms": 664.910338,
+      "expected_distinct_forms": 721.964011
+    }
+  ]
+}

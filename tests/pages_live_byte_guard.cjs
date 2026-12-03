@@ -20,6 +20,7 @@ const PUBLISHED = Object.freeze([
   "assets/grin-lexical-diagnostic.json",
   "assets/grin-richness-diagnostic.json",
   "assets/bely-tolstoy-richness-diagnostic.json",
+  "assets/bely-tolstoy-windows-diagnostic.json",
   "assets/bely-tolstoy-lexical-diagnostic.json",
   "assets/grin-lexical-diagnostic.csv",
   "assets/lexical-pairs.csv",

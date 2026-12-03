@@ -110,6 +110,40 @@ class CrossAuthorPairTests(unittest.TestCase):
             self.assertEqual(exc.exception.code, 2)
             build.assert_not_called()
 
+    def test_contiguous_windows_preserve_baseline_and_bind_witnesses(self):
+        left = "берёза " * 1001
+        right = "луч снег " * 501
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b, include_richness=True)
+        enriched = target._assemble(left, right, a, b, include_richness=True,
+                                    include_windows=True)
+        sidecar = enriched.pop("contiguous_lexical_windows")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.WINDOWS_SCHEMA)
+        self.assertFalse(sidecar["per_window_data_included"])
+        self.assertFalse(sidecar["per_form_data_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        for side, pinned in (("left", a), ("right", b)):
+            self.assertEqual(sidecar["source_evidence"][side]["raw_sha256"], pinned["raw_sha256"])
+        report = sidecar["lexical_windows"]
+        self.assertEqual(report["left"]["summary"]["window_count"], 2)
+        self.assertEqual(report["right"]["summary"]["window_count"], 3)
+        self.assertEqual(report["right_minus_left_mean_forms"], 1)
+        for word in ("берёза", "снег", "луч"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+        with patch.object(target, "build_windows", return_value={
+                **report, "left": {**report["left"], "word_tokens": 999}}):
+            with self.assertRaisesRegex(ValueError, "windows witness differs"):
+                target._assemble(left, right, a, b, include_windows=True)
+
+    def test_windows_output_alias_refused(self):
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit):
+                target.main(["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                             "--garin-body", "b.json", "--output", "same.json",
+                             "--windows-output", "./same.json"])
+            build.assert_not_called()
+
     def test_body_drift_and_identical_text(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.left, self.right + "!", self.a, self.b)

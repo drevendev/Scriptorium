@@ -39,6 +39,47 @@ class GrinLexicalPairTests(unittest.TestCase):
         self.assertEqual(result["source_evidence"]["left"]["normalized_sha256"],
                          self.a["normalized_sha256"])
 
+    def test_richness_is_opt_in_and_preserves_original_report(self):
+        road = "кот " * 120
+        waves = "ветер " * 60 + "ёж " * 60
+        a, b = identity(road), identity(waves)
+        baseline = target._assemble(road, waves, a, b)
+        enriched = target._assemble(road, waves, a, b, include_richness=True)
+        sidecar = enriched.pop("equal_token_richness")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.RICHNESS_SCHEMA)
+        self.assertFalse(sidecar["source_text_included"])
+        self.assertFalse(sidecar["per_form_data_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        self.assertEqual(sidecar["public_reader_release"], "REQUIRES_SEPARATE_REVIEW")
+        self.assertEqual(sidecar["source_evidence"]["left"]["edition_id"], target.ROAD_EDITION)
+        self.assertEqual(sidecar["source_evidence"]["right"]["raw_sha256"], b["raw_sha256"])
+        report = sidecar["lexical_richness"]
+        self.assertFalse(report["public_release_ready"])
+        self.assertEqual(report["corpus_admission"], "NOT_VERIFIED")
+        self.assertEqual(report["rows"][0]["left_expected_distinct_forms"], 1)
+        self.assertEqual(report["rows"][0]["right_expected_distinct_forms"], 2)
+        self.assertEqual(report["rows"][0]["right_minus_left_expected_forms"], 1)
+        self.assertIsNone(report["rows"][1]["right_minus_left_expected_forms"])
+        for word in ("кот", "ветер", "ёж"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+
+    def test_richness_rejects_witness_or_profile_drift(self):
+        real = target.build_richness(self.road, self.waves)
+        for side, field, value in (("left", "word_tokens", 999),
+                                   ("right", "distinct_forms", 999),
+                                   ("right", "normalized_sha256", "0" * 64)):
+            altered = {**real, side: {**real[side], field: value}}
+            with patch.object(target, "build_richness", return_value=altered):
+                with self.assertRaisesRegex(ValueError, "witness differs"):
+                    target._assemble(self.road, self.waves, self.a, self.b,
+                                     include_richness=True)
+        with patch.object(target, "build_richness",
+                          return_value={**real, "vocabulary_profile": "wrong"}):
+            with self.assertRaisesRegex(ValueError, "profile differs"):
+                target._assemble(self.road, self.waves, self.a, self.b,
+                                 include_richness=True)
+
     def test_modified_body_or_claimed_digest_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.road + "!", self.waves, self.a, self.b)

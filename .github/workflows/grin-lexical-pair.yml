@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/grin-lexical-pair.yml'
       - 'scriptorium/grin_lexical_pair.py'
+      - 'scriptorium/lexical_richness.py'
+      - 'tests/test_lexical_richness.py'
       - 'scriptorium/lexical_contrast.py'
       - 'scriptorium/lexical_contrast_csv.py'
       - 'scriptorium/lexical_contrast_html.py'
@@ -34,7 +36,7 @@ jobs:
           python-version: '3.13'
       - name: Run source-free lexical tests
         run: |
-          python -m unittest tests.test_grin_lexical_pair -v
+          python -m unittest tests.test_grin_lexical_pair tests.test_lexical_richness -v
           python -m unittest discover -s tests -p 'test_lexical_contrast*.py' -v
       - name: Replay exact frozen texts transiently
         run: |
@@ -44,7 +46,8 @@ jobs:
             --waves-source corpus/candidates/source-edition-traces/grin-running-on-waves-ru.source-revisions.json \
             --waves-body corpus/candidates/source-edition-traces/grin-running-on-waves-ru.literary-body.json \
             --output /tmp/grin-two-work-lexical.json \
-            --html-output /tmp/grin-two-work-lexical.html
+            --html-output /tmp/grin-two-work-lexical.html \
+            --richness-output /tmp/grin-two-work-richness.json
       - name: Check source-free identities and limitations
         run: |
           python - <<'PY'
@@ -66,7 +69,35 @@ jobs:
           assert report['status'] == 'COMPARABLE'
           assert report['aggregate'] is not None
           assert Path('/tmp/grin-two-work-lexical.html').read_text(encoding='utf-8') == render_lexical_contrast(report, 'html')
-          print('FROZEN_GRIN_LEXICAL_SOURCE_FREE=PASS; M2=0')
+          assert 'equal_token_richness' not in data
+          sidecar = json.loads(Path('/tmp/grin-two-work-richness.json').read_text(encoding='utf-8'))
+          assert sidecar['schema_version'] == 'scriptorium-grin-frozen-lexical-richness-v1'
+          assert sidecar['source_text_included'] is False
+          assert sidecar['per_form_data_included'] is False
+          assert sidecar['m2_parity_admissible'] is False
+          assert sidecar['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          richness = sidecar['lexical_richness']
+          assert richness['profile'] == 'scriptorium-lexical-rarefaction-v1'
+          assert richness['corpus_admission'] == 'NOT_VERIFIED'
+          assert richness['public_release_ready'] is False
+          assert richness['left']['word_tokens'] == 65072
+          assert richness['right']['word_tokens'] == 55778
+          assert richness['left']['distinct_forms'] == 16944
+          assert richness['right']['distinct_forms'] == 14406
+          assert [r['sample_word_tokens'] for r in richness['rows']] == [100, 1000, 10000]
+          for side in ('left', 'right'):
+              assert richness[side]['normalized_sha256'] == data['source_evidence'][side]['normalized_sha256']
+              assert richness[side]['meets_300000_character_floor'] is True
+              values = [r[side + '_expected_distinct_forms'] for r in richness['rows']]
+              assert values == sorted(values)
+          for row in richness['rows']:
+              assert row['status'] == 'COMPARABLE'
+              left = row['left_expected_distinct_forms']
+              right = row['right_expected_distinct_forms']
+              assert 1 <= left <= row['sample_word_tokens']
+              assert 1 <= right <= row['sample_word_tokens']
+              assert row['right_minus_left_expected_forms'] == round(right - left, 6)
+          print('FROZEN_GRIN_LEXICAL_AND_RICHNESS_SOURCE_FREE=PASS; M2=0')
           PY
       - name: Upload derived JSON and HTML only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -75,5 +106,6 @@ jobs:
           path: |
             /tmp/grin-two-work-lexical.json
             /tmp/grin-two-work-lexical.html
+            /tmp/grin-two-work-richness.json
           if-no-files-found: error
           retention-days: 7

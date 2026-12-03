@@ -296,3 +296,18 @@ whole-input digests, profile IDs and aggregate expectations; no frequency
 spectrum, individual forms, paths or word hashes. Output is create-only,
 local and not publication-ready. The 300000-character floor and all rights,
 corpus, attribution and FantLab gates remain unchanged.
+
+### Frozen Grin equal-token diagnostic replay
+
+The existing read-only Grin lexical workflow also accepts an optional
+`--richness-output` path on `python -m scriptorium.grin_lexical_pair`.
+It computes the equal-token report from the same transient, verified Road to
+Nowhere and Running on Waves bodies, after the unchanged source/rights gates.
+The original lexical contrast JSON and HTML are unaffected; the distinct JSON
+sidecar binds edition IDs, raw and normalized hashes, profiles and counts.
+CI checks the previously reviewed 65,072 / 55,778 word tokens and 16,944 /
+14,406 distinct forms, and verifies all three default sample rows.
+No source words, per-form hashes or frequency spectra are retained. The
+sidecar is an extension diagnostic requiring separate review; it does not
+establish author identity, corpus admission, a translator effect or FantLab
+parity, and is not published to Pages automatically.

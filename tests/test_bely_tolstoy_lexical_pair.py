@@ -46,6 +46,70 @@ class CrossAuthorPairTests(unittest.TestCase):
         for word in ("берёза", "снег", "луч"):
             self.assertNotIn(word, json.dumps(result, ensure_ascii=False))
 
+    def test_richness_is_opt_in_and_preserves_original_report(self):
+        left = "берёза " * 120
+        right = "луч " * 60 + "снег " * 60
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b)
+        enriched = target._assemble(left, right, a, b, include_richness=True)
+        sidecar = enriched.pop("equal_token_richness")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.RICHNESS_SCHEMA)
+        self.assertFalse(sidecar["source_text_included"])
+        self.assertFalse(sidecar["per_form_data_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        self.assertEqual(sidecar["public_reader_release"], "REQUIRES_SEPARATE_REVIEW")
+        for side, revision, edition, pinned in (
+            ("left", 5588003, target.LEFT_EDITION, a),
+            ("right", 5014458, target.RIGHT_EDITION, b),
+        ):
+            evidence = sidecar["source_evidence"][side]
+            self.assertEqual(evidence["revision_id"], revision)
+            self.assertEqual(evidence["edition_id"], edition)
+            self.assertEqual(evidence["raw_sha256"], pinned["raw_sha256"])
+            self.assertEqual(evidence["normalized_sha256"], pinned["normalized_sha256"])
+        report = sidecar["lexical_richness"]
+        self.assertFalse(report["public_release_ready"])
+        self.assertEqual(report["corpus_admission"], "NOT_VERIFIED")
+        self.assertEqual(report["rows"][0]["left_expected_distinct_forms"], 1)
+        self.assertEqual(report["rows"][0]["right_expected_distinct_forms"], 2)
+        self.assertEqual(report["rows"][0]["right_minus_left_expected_forms"], 1)
+        self.assertEqual(report["rows"][1]["status"], "INSUFFICIENT_TOKENS")
+        self.assertIsNone(report["rows"][1]["right_minus_left_expected_forms"])
+        for word in ("берёза", "снег", "луч"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+
+    def test_richness_rejects_witness_or_profile_drift(self):
+        real = target.build_richness(self.left, self.right)
+        for side, field, value in (
+            ("left", "word_tokens", 999),
+            ("right", "distinct_forms", 999),
+            ("right", "normalized_sha256", "0" * 64),
+            ("left", "characters_including_spaces", 999),
+            ("right", "meets_300000_character_floor", True),
+        ):
+            altered = {**real, side: {**real[side], field: value}}
+            with self.subTest(side=side, field=field), \
+                    patch.object(target, "build_richness", return_value=altered):
+                with self.assertRaisesRegex(ValueError, "witness differs"):
+                    target._assemble(self.left, self.right, self.a, self.b,
+                                     include_richness=True)
+        for field in ("normalization_profile", "vocabulary_profile"):
+            with patch.object(target, "build_richness",
+                              return_value={**real, field: "wrong"}):
+                with self.assertRaisesRegex(ValueError, "profile differs"):
+                    target._assemble(self.left, self.right, self.a, self.b,
+                                     include_richness=True)
+
+    def test_cli_rejects_aliased_outputs_before_replay(self):
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit) as exc:
+                target.main(["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                             "--garin-body", "b.json", "--output", "same.json",
+                             "--richness-output", "./same.json"])
+            self.assertEqual(exc.exception.code, 2)
+            build.assert_not_called()
+
     def test_body_drift_and_identical_text(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.left, self.right + "!", self.a, self.b)

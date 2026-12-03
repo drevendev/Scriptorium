@@ -6,6 +6,10 @@ on:
       - '.github/workflows/grin-lexical-pair.yml'
       - 'scriptorium/grin_lexical_pair.py'
       - 'scriptorium/lexical_richness.py'
+      - 'scriptorium/lexical_windows.py'
+      - 'tests/test_lexical_windows.py'
+      - 'scriptorium/text.py'
+      - 'scriptorium/vocabulary.py'
       - 'tests/test_lexical_richness.py'
       - 'scriptorium/lexical_contrast.py'
       - 'scriptorium/lexical_contrast_csv.py'
@@ -36,7 +40,7 @@ jobs:
           python-version: '3.13'
       - name: Run source-free lexical tests
         run: |
-          python -m unittest tests.test_grin_lexical_pair tests.test_lexical_richness -v
+          python -m unittest tests.test_grin_lexical_pair tests.test_lexical_richness tests.test_lexical_windows -v
           python -m unittest discover -s tests -p 'test_lexical_contrast*.py' -v
       - name: Replay exact frozen texts transiently
         run: |
@@ -47,7 +51,8 @@ jobs:
             --waves-body corpus/candidates/source-edition-traces/grin-running-on-waves-ru.literary-body.json \
             --output /tmp/grin-two-work-lexical.json \
             --html-output /tmp/grin-two-work-lexical.html \
-            --richness-output /tmp/grin-two-work-richness.json
+            --richness-output /tmp/grin-two-work-richness.json \
+            --windows-output /tmp/grin-two-work-windows.json
       - name: Check source-free identities and limitations
         run: |
           python - <<'PY'
@@ -97,7 +102,46 @@ jobs:
               assert 1 <= left <= row['sample_word_tokens']
               assert 1 <= right <= row['sample_word_tokens']
               assert row['right_minus_left_expected_forms'] == round(right - left, 6)
-          print('FROZEN_GRIN_LEXICAL_AND_RICHNESS_SOURCE_FREE=PASS; M2=0')
+          assert 'contiguous_lexical_windows' not in data
+          receipt = json.loads(Path('/tmp/grin-two-work-windows.json').read_text(encoding='utf-8'))
+          assert receipt['schema_version'] == 'scriptorium-grin-frozen-lexical-windows-v1'
+          assert receipt['status'] == data['status']
+          for flag in ('source_text_included', 'per_form_data_included', 'per_window_data_included', 'm2_parity_admissible'):
+              assert receipt[flag] is False
+          assert receipt['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert receipt['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          assert receipt['source_evidence'] == sidecar['source_evidence']
+          windows = receipt['lexical_windows']
+          assert windows['profile'] == 'scriptorium-contiguous-lexical-windows-v1'
+          assert windows['compatibility_status'] == 'extension'
+          assert windows['window_word_tokens'] == 1000 and windows['window_step_tokens'] == 1
+          assert windows['dictionary_dependency'] is None
+          assert windows['corpus_admission'] == 'NOT_VERIFIED'
+          assert windows['public_release_ready'] is False
+          for side, edition, tokens, types, digest in (
+              ('left', 'grin-road-nowhere-azlib-oldid-5585836', 65072, 16944,
+               'e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee'),
+              ('right', 'grin-running-waves-detlit-1965-revision-composite', 55778, 14406,
+               '41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc'),
+          ):
+              evidence = receipt['source_evidence'][side]
+              assert evidence['edition_id'] == edition
+              assert evidence['raw_sha256'] == evidence['normalized_sha256'] == digest
+              assert windows[side]['word_tokens'] == report[side]['word_tokens'] == tokens
+              assert windows[side]['distinct_forms'] == report[side]['distinct_forms'] == types
+              for field in ('normalized_sha256', 'characters_including_spaces', 'meets_300000_character_floor'):
+                  assert windows[side][field] == report[side][field]
+              for profile in ('normalization_profile', 'vocabulary_profile'):
+                  assert windows[profile] == report[side][profile]
+              s = windows[side]['summary']
+              assert s['status'] == 'OBSERVED'
+              assert s['window_count'] == tokens - 999
+              assert type(s['sum_distinct_forms']) is int
+              assert 1 <= s['min_distinct_forms'] <= s['mean_distinct_forms'] <= s['max_distinct_forms'] <= 1000
+              assert s['mean_distinct_forms'] == round(s['sum_distinct_forms'] / s['window_count'], 6)
+          assert windows['right_minus_left_mean_forms'] == round(
+              windows['right']['summary']['mean_distinct_forms'] - windows['left']['summary']['mean_distinct_forms'], 6)
+          print('FROZEN_GRIN_LEXICAL_AND_RICHNESS_SOURCE_FREE=PASS; CONTIGUOUS_WINDOWS=PASS; M2=0')
           PY
       - name: Upload derived JSON and HTML only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -107,5 +151,6 @@ jobs:
             /tmp/grin-two-work-lexical.json
             /tmp/grin-two-work-lexical.html
             /tmp/grin-two-work-richness.json
+            /tmp/grin-two-work-windows.json
           if-no-files-found: error
           retention-days: 7

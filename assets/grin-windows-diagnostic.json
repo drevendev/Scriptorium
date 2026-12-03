@@ -1,0 +1,62 @@
+{
+  "schema_version": "scriptorium-grin-windows-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "per_window_data_included": false,
+  "provenance": {
+    "source_pr": 708,
+    "source_commit": "f5e0f9bf9944f901a621cd3257d7a7a5682f5503",
+    "reviewed_merge_commit": "5762dcf0939b9e4d1d9c4c1b08a71006f3e2f0b9",
+    "ci_run_id": 47156392751,
+    "ci_artifact_id": 15751872267,
+    "ci_zip_sha256": "04b40b1316dd3a109c4c069cc70645e7e68a19090792407920a518bc30b71a95",
+    "ci_json_sha256": "99a5e852ea1ab7adafa105fb1e5e00b4d27add343651ab68443bf26c5d5d9fe8"
+  },
+  "methodology": {
+    "profile": "scriptorium-contiguous-lexical-windows-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "window_word_tokens": 1000,
+    "window_step_tokens": 1,
+    "policy": "complete contiguous windows only; all normalized surface forms; overlapping windows are dependent descriptive observations"
+  },
+  "works": [
+    {
+      "id": "grin-road-nowhere",
+      "title": "Дорога в никуда",
+      "edition_id": "grin-road-nowhere-azlib-oldid-5585836",
+      "normalized_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee",
+      "characters_including_spaces": 442656,
+      "word_tokens": 65072,
+      "distinct_forms": 16944,
+      "raw_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee",
+      "window_count": 64073,
+      "sum_distinct_forms": 40751316,
+      "min_distinct_forms": 557,
+      "max_distinct_forms": 715,
+      "mean_distinct_forms": 636.013859,
+      "expected_distinct_forms": 682.233039
+    },
+    {
+      "id": "grin-running-waves",
+      "title": "Бегущая по волнам",
+      "edition_id": "grin-running-waves-detlit-1965-revision-composite",
+      "normalized_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc",
+      "characters_including_spaces": 363819,
+      "word_tokens": 55778,
+      "distinct_forms": 14406,
+      "raw_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc",
+      "window_count": 54779,
+      "sum_distinct_forms": 33869889,
+      "min_distinct_forms": 509,
+      "max_distinct_forms": 722,
+      "mean_distinct_forms": 618.300608,
+      "expected_distinct_forms": 650.436412
+    }
+  ]
+}

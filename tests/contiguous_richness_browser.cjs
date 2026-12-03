@@ -2,12 +2,14 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 async function inspectContiguous(page,origin,root){
-  const relative="assets/bely-tolstoy-windows-diagnostic.json", bytes=fs.readFileSync(path.join(root,relative));
+  const section=page.locator("#contiguous-richness");
+  assert.equal(await section.locator("figure").count(),4);
+  for(const relative of ["assets/grin-windows-diagnostic.json","assets/bely-tolstoy-windows-diagnostic.json"]){
+  const bytes=fs.readFileSync(path.join(root,relative));
   const response=await page.request.get(origin+"/"+relative);
   assert.equal(response.status(),200);
   assert.deepEqual(await response.body(),bytes);
-  const d=JSON.parse(bytes), section=page.locator("#contiguous-richness");
-  assert.equal(await section.locator("figure").count(),2);
+  const d=JSON.parse(bytes);
   for(const w of d.works){
     const fig=section.locator('[data-window-work="'+w.id+'"]');
     for(const field of ["expected_distinct_forms","mean_distinct_forms","min_distinct_forms","max_distinct_forms","window_count"]){
@@ -28,6 +30,7 @@ async function inspectContiguous(page,origin,root){
   assert.deepEqual(fs.readFileSync(await download.path()),bytes);
   assert.equal(await download.failure(),null);
   assert.equal(page.url(),url);
-  assert.equal(await section.locator("figure").count(),2);
+  assert.equal(await section.locator("figure").count(),4);
+  }
 }
 module.exports={inspectContiguous};

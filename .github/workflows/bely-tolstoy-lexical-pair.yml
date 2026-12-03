@@ -7,6 +7,8 @@ on:
       - 'scriptorium/bely_tolstoy_lexical_pair.py'
       - 'scriptorium/lexical_contrast*.py'
       - 'scriptorium/lexical_richness.py'
+      - 'scriptorium/lexical_windows.py'
+      - 'tests/test_lexical_windows.py'
       - 'tests/test_lexical_richness.py'
       - 'scriptorium/silver_dove*.py'
       - 'scriptorium/hyperboloid*.py'
@@ -35,7 +37,7 @@ jobs:
           python-version: '3.13'
       - name: Test lexical pair and common replay
         run: |
-          python -m unittest tests.test_bely_tolstoy_lexical_pair tests.test_lexical_richness -v
+          python -m unittest tests.test_bely_tolstoy_lexical_pair tests.test_lexical_richness tests.test_lexical_windows -v
           python -m unittest discover -s tests -p 'test_lexical_contrast*.py' -v
       - name: Replay the two exact sources transiently
         run: |
@@ -45,7 +47,8 @@ jobs:
             --garin-body corpus/candidates/source-edition-traces/tolstoy-hyperboloid-garin-wikisource-ru.body.json \
             --output /tmp/bely-tolstoy-lexical.json \
             --html-output /tmp/bely-tolstoy-lexical.html \
-            --richness-output /tmp/bely-tolstoy-richness.json
+            --richness-output /tmp/bely-tolstoy-richness.json \
+            --windows-output /tmp/bely-tolstoy-windows.json
       - name: Verify source-free report and scientific limits
         run: |
           python - <<'PY'
@@ -114,7 +117,34 @@ jobs:
               assert row['status'] == 'COMPARABLE'
               assert row['right_minus_left_expected_forms'] == round(
                   row['right_expected_distinct_forms'] - row['left_expected_distinct_forms'], 6)
-          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; M2=0')
+          assert 'contiguous_lexical_windows' not in data
+          window_receipt = json.loads(Path('/tmp/bely-tolstoy-windows.json').read_text(encoding='utf-8'))
+          assert window_receipt['schema_version'] == 'scriptorium-bely-tolstoy-frozen-lexical-windows-v1'
+          for flag in ('source_text_included', 'per_form_data_included', 'per_window_data_included', 'm2_parity_admissible'):
+              assert window_receipt[flag] is False
+          assert window_receipt['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert window_receipt['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          assert window_receipt['source_evidence'] == sidecar['source_evidence']
+          windows = window_receipt['lexical_windows']
+          assert windows['profile'] == 'scriptorium-contiguous-lexical-windows-v1'
+          assert windows['compatibility_status'] == 'extension'
+          assert windows['window_word_tokens'] == 1000 and windows['window_step_tokens'] == 1
+          assert windows['dictionary_dependency'] is None
+          assert windows['corpus_admission'] == 'NOT_VERIFIED'
+          assert windows['public_release_ready'] is False
+          for side in ('left', 'right'):
+              for field in ('normalized_sha256', 'characters_including_spaces', 'word_tokens', 'distinct_forms', 'meets_300000_character_floor'):
+                  assert windows[side][field] == report[side][field]
+              for profile in ('normalization_profile', 'vocabulary_profile'):
+                  assert windows[profile] == report[side][profile]
+              s = windows[side]['summary']
+              assert s['status'] == 'OBSERVED'
+              assert s['window_count'] == report[side]['word_tokens'] - 999
+              assert 1 <= s['min_distinct_forms'] <= s['mean_distinct_forms'] <= s['max_distinct_forms'] <= 1000
+              assert s['mean_distinct_forms'] == round(s['sum_distinct_forms'] / s['window_count'], 6)
+          assert windows['right_minus_left_mean_forms'] == round(
+              windows['right']['summary']['mean_distinct_forms'] - windows['left']['summary']['mean_distinct_forms'], 6)
+          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; M2=0')
           PY
       - name: Upload derived report only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -124,5 +154,6 @@ jobs:
             /tmp/bely-tolstoy-lexical.json
             /tmp/bely-tolstoy-lexical.html
             /tmp/bely-tolstoy-richness.json
+            /tmp/bely-tolstoy-windows.json
           if-no-files-found: error
           retention-days: 7

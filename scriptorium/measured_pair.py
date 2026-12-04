@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal, localcontext
+from decimal import Decimal, ROUND_CEILING, localcontext
+from html import escape
 from hashlib import sha1
 from importlib.resources import files
 import json
@@ -136,12 +137,167 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+
+# Fixed metric choices; charts are descriptive and share a zero-based scale
+# within each pair. The exact table is the authoritative value representation.
+CHART_FIELDS = (
+    "fantlab.general.mean_word_length_chars",
+    "fantlab.general.mean_sentence_length_chars",
+    "fantlab.dialogue.share_percent",
+)
+CHART_UNITS = {
+    "characters/word": "симв./слово",
+    "characters/sentence": "симв./предл.",
+    "percent": "%",
+}
+
+
+def render_html(report: dict) -> str:
+    """Standalone HTML from the same validated report as JSON and Markdown."""
+    def e(value):
+        return escape(str(value), quote=True)
+
+    def shown(row, side):
+        value = row[side + "_value"]
+        return value if value is not None else row[side + "_status"]
+
+    def delta_text(row):
+        value = row["delta_right_minus_left"]
+        if value is None:
+            return "—"
+        return ("+" if Decimal(value) > 0 else "") + value + " (" + row["delta_unit"] + ")"
+
+    parts = ['''<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Scriptorium · Сравнение изданий</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f2e9;color:#262b2c;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:72rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.2}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.4em 0}
+h2{margin-top:2rem} h3{margin:.2em 0 .8em}
+.eyebrow{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.note{border-left:4px solid #95662d;padding:.5rem 1rem;background:#fffaf0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
+article{background:#fff;border:1px solid #d5cec2;border-radius:.5rem;padding:1rem;min-width:0}
+.measure{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+meter{width:100%;height:1.1rem;accent-color:#2b625b}
+.delta{font-size:.9rem;color:#3f4b4b}
+.scroll{overflow-x:auto;border:1px solid #d5cec2;border-radius:.4rem;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:44rem;font-variant-numeric:tabular-nums}
+caption{text-align:left;padding:.8rem;font-weight:bold}
+th,td{text-align:right;padding:.65rem;border-bottom:1px solid #e0dbd3}
+th:first-child{text-align:left} thead{background:#e8e4da} tbody th{font-weight:500}
+td.missing{font-size:.8rem;color:#555}
+a{color:#145c67;overflow-wrap:anywhere} code{overflow-wrap:anywhere;word-break:break-word}
+:focus-visible{outline:3px solid #145c67;outline-offset:3px}
+@media print{body{background:white}main{max-width:none;padding:0}.scroll{overflow:visible}
+table{min-width:0;font-size:9pt} th,td{padding:3pt;overflow-wrap:anywhere}
+article,tr{break-inside:avoid}.cards{display:block}article{margin:.5rem 0}}
+td,th{overflow-wrap:anywhere;vertical-align:top}
+.measure label,.measure strong{overflow-wrap:anywhere;min-width:0}
+small{display:block;color:#465251}
+@media print{table{table-layout:fixed}thead{display:table-header-group}}
+</style></head><body><main>
+<p class="eyebrow">Scriptorium · Измеренные произведения</p>
+<h1>Сравнение двух изданий</h1>
+<div class="note"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
+<p>Сохранённые описательные измерения, не новый анализ книг. Различия изданий,
+переводов и содержания не позволяют судить об авторстве, качестве или эффекте переводчика.</p></div>
+<h2>Выбранные издания</h2><div class="cards">''']
+    for side, label in (("left", "Левое"), ("right", "Правое")):
+        b = report[side]
+        translator = b["translator"]
+        name = "Оригинал" if translator is None else "Перевод: " + translator["name"]
+        parts.append(f'<article><small>{label}</small><h3>{e(b["display_title"])}</h3>'
+                     f'<p>{e(b["display_author"])} · {e(name)}</p></article>')
+    parts.append('''</div><h2>Три показателя стиля</h2>
+<p>Обе книги на общей шкале от нуля: 0–100% для доли диалогов,
+для длин — округлённый вверх максимум этой пары (не предел метрики).
+Шкалы длин могут отличаться между парами. Это не рейтинг.</p>
+<div class="cards">''')
+    rows = {r["id"]: r for r in report["rows"]}
+    for index, field in enumerate(CHART_FIELDS):
+        row = rows[field]
+        unit = CHART_UNITS[row["unit"]]
+        values = [Decimal(row[s + "_value"]) for s in ("left", "right")
+                  if row[s + "_value"] is not None]
+        maximum = Decimal(100) if row["unit"] == "percent" else max(
+            [Decimal(1)] + [v.to_integral_value(rounding=ROUND_CEILING) for v in values])
+        if any(v < 0 or v > maximum for v in values):
+            raise ValueError("chart observation outside scale")
+        upper = format(maximum, "f")
+        parts.append(f'<article><h3>{e(row["label"])}</h3><small>Шкала: 0–{upper} {e(unit)}</small>')
+        for side, label in (("left", "Левое"), ("right", "Правое")):
+            ident = f"meter-{index}-{side}"
+            value = row[side + "_value"]
+            if value is None:
+                parts.append(f'<p>{label}: {e(shown(row, side))}</p>')
+                continue
+            book = report[side]
+            translator = book["translator"]
+            edition_label = ("оригинал" if translator is None else "перевод: " + translator["name"])
+            caption = f'{label}: {book["display_title"]} ({edition_label})'
+            accessible_name = f'{row["label"]} — {caption}'
+            parts.append(f'<div class="measure"><label for="{ident}">{e(caption)}</label>'
+                         f'<strong>{e(value)} {e(unit)}</strong></div>'
+                         f'<meter id="{ident}" data-field="{e(field)}" data-side="{side}" '
+                         f'aria-label="{e(accessible_name)}" aria-valuetext="{e(value)} {e(unit)}" '
+                         f'min="0" max="{upper}" value="{e(value)}">{e(value)} {e(unit)}</meter>')
+        parts.append(f'<p class="delta">Правое − левое: {e(delta_text(row))}</p></article>')
+    parts.append('''</div><h2 id="exact-title">Все измерения</h2>
+<p id="scroll-note">На узком экране таблицу можно прокручивать горизонтально.
+ABSENT — нет записи; NOT_RUN — не выполнено; UNAVAILABLE — недоступно.
+Ни одно из них не является нулём. Разности долей — в процентных пунктах;
+абсолютные количества показаны без разности.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="exact-title" aria-describedby="scroll-note">
+<table><caption>29 зарегистрированных показателей, точные десятичные значения</caption>
+<thead><tr><th scope="col">Показатель</th><th scope="col">Единица</th>
+<th scope="col">Левое</th><th scope="col">Правое</th>
+<th scope="col">Разность</th></tr></thead><tbody>''')
+    for row in report["rows"]:
+        field = e(row["id"])
+        parts.append(f'<tr data-field="{field}"><th scope="row">{e(row["label"])}'
+                     f'<small>{e(row["compatibility_status"])} · {e(row["definition_evidence"])}</small></th>'
+                     f'<td>{e(row["unit"])}</td>')
+        for side in ("left", "right"):
+            status = row[side + "_status"]
+            value = shown(row, side)
+            cls = ' class="missing"' if status != "MEASURED" else ""
+            parts.append(f'<td{cls} data-side="{side}" data-status="{e(status)}" '
+                         f'data-exact="{e(value)}">{e(value)}</td>')
+        value = row["delta_right_minus_left"]
+        exact = "—" if value is None else value
+        parts.append(f'<td data-side="delta" data-exact="{e(exact)}">{e(delta_text(row))}</td></tr>')
+    parts.append('''</tbody></table></div>
+<h2>Происхождение данных</h2><div class="cards">''')
+    for side, label in (("left", "Левое"), ("right", "Правое")):
+        b = report[side]
+        parts.append(f'<article><h3>{label}: {e(b["display_title"])}</h3>'
+                     f'<p>Издание: <code>{e(b["edition_id"])}</code><br>'
+                     f'Язык оригинала: {e(b["original_language"])}; измеренный: {e(b["language"])}<br>'
+                     f'SHA-256: <code>{e(b["source_sha256"])}</code><br>'
+                     f'Git blob SHA-1: <code>{e(b["blob_sha1"])}</code></p>'
+                     f'<p><a href="{e(b["evidence_url"])}">Источник измерений</a></p></article>')
+    parts.append(f'</div><p>Снимок: <code>{e(report["snapshot_git_blob_sha1"])}</code> · '
+                 f'Контракт: <code>{e(report["metric_contract_id"])}</code>.</p>')
+    parts.append('<p>Версии: ' + "; ".join(f'{e(k)}: <code>{e(v)}</code>'
+                 for k, v in report["profiles"].items()) + '.</p>')
+    parts.append('<p>Только агрегаты; исходный текст не включён. '
+                 'Inferred — предположительная реализация; extension — расширение Scriptorium.</p>'
+                 '</main></body></html>')
+    return "\n".join(parts) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Compare two installed measured Russian editions offline.")
     parser.add_argument("left", nargs="?")
     parser.add_argument("right", nargs="?")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
-    parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    parser.add_argument("--format", choices=("markdown", "json", "html"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -149,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.list:
             if args.left is not None or args.right is not None:
                 parser.error("--list cannot be combined with edition keys")
+            if args.format == "html":
+                parser.error("--list supports markdown or json")
             catalog = [_identity(b) for b in _books(raw).values()]
             rendered = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
                         if args.format == "json" else
@@ -157,7 +315,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             report = build_comparison(raw, args.left, args.right)
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                        if args.format == "json" else render_markdown(report))
+                        if args.format == "json" else
+                        render_html(report) if args.format == "html" else render_markdown(report))
         if args.output is None:
             print(rendered, end="")
         else:

@@ -230,6 +230,9 @@ jobs:
       - name: Exercise standalone lexical pair HTML in real Chromium
         run: node tests/lexical_pairs_html_browser.cjs
 
+      - name: Exercise standalone measured pair HTML in real Chromium
+        run: node tests/measured_pair_html_browser.cjs
+
       - name: Archive actual Chromium screenshots and print PDF
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

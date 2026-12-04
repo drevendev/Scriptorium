@@ -26,10 +26,10 @@ class LexicalWindowTests(unittest.TestCase):
         def observations():
             yield from (3, 2, 2, 3)
 
-        with patch("scriptorium.lexical_windows._iter_rolling_unique_dictionary_counts",
+        with patch("scriptorium.lexical_windows._iter_rolling_unique_counts",
                    return_value=observations()) as stream:
             actual = summarize(("a", "b", "c", "c", "a", "b"), 3)
-        stream.assert_called_once_with(("a", "b", "c", "c", "a", "b"), 3, {"a", "b", "c"})
+        stream.assert_called_once_with(("a", "b", "c", "c", "a", "b"), 3)
         self.assertEqual(actual, {
             "window_count": 4,
             "sum_distinct_forms": 10,
@@ -63,6 +63,42 @@ class LexicalWindowTests(unittest.TestCase):
             "status": "OBSERVED",
         })
         self.assertLess(peak, 512 * 1024)
+
+    def test_distinct_work_does_not_materialize_whole_vocabulary_for_windows(self):
+        import tracemalloc
+
+        # Allocate the distinct input before tracing; a whole-work set alone
+        # would exceed 4 MiB, even though each window contains only two forms.
+        tokens = tuple(map(str, range(100000)))
+        if tracemalloc.is_tracing():
+            self.skipTest("requires isolated allocation tracing")
+        tracemalloc.start()
+        try:
+            actual = summarize(tokens, 2)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(actual, {
+            "window_count": 99999,
+            "sum_distinct_forms": 199998,
+            "min_distinct_forms": 2,
+            "max_distinct_forms": 2,
+            "mean_distinct_forms": 2.0,
+            "status": "OBSERVED",
+        })
+        self.assertLess(peak, 512 * 1024)
+
+    def test_unfiltered_mode_is_not_an_empty_or_missing_dictionary(self):
+        from scriptorium.vocabulary import rolling_unique_dictionary_counts, mean_unique_dictionary_words
+
+        tokens = ("a", "b", "a", "c")
+        self.assertEqual(summarize(tokens, 2)["sum_distinct_forms"], 6)
+        self.assertEqual(rolling_unique_dictionary_counts(tokens, 2, {"a"}), (1, 1, 1))
+        self.assertEqual(rolling_unique_dictionary_counts(tokens, 2, set()), (0, 0, 0))
+        self.assertEqual(mean_unique_dictionary_words(tokens, 2, set()), 0.0)
+        for function in (rolling_unique_dictionary_counts, mean_unique_dictionary_words):
+            with self.assertRaises(TypeError):
+                function(tokens, 2, None)
 
     def test_order_and_normalization(self):
         report = build_report("А а А Б б Б", "а б А Б а б", 2)

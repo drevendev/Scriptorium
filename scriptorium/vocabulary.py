@@ -107,14 +107,21 @@ def _iter_rolling_unique_counts(
         yield unique_dictionary
 
 
+def _validate_dictionary_window(window_size: int, dictionary_lexemes: frozenset[str] | set[str]) -> None:
+    """Reject invalid dependencies and sizes even when no complete window exists."""
+    if not isinstance(dictionary_lexemes, (set, frozenset)):
+        raise TypeError("dictionary_lexemes must be an explicit set")
+    if type(window_size) is not int or window_size <= 0:
+        raise ValueError("window_size must be a positive integer")
+
+
 def _iter_rolling_unique_dictionary_counts(
     lexemes: Sequence[str],
     window_size: int,
     dictionary_lexemes: frozenset[str] | set[str],
 ) -> Iterator[int]:
     """Yield dictionary-filtered counts without treating a missing dictionary as all forms."""
-    if dictionary_lexemes is None:
-        raise TypeError("dictionary_lexemes must be an explicit set")
+    _validate_dictionary_window(window_size, dictionary_lexemes)
     yield from _iter_rolling_unique_counts(
         lexemes, window_size, dictionary_lexemes=dictionary_lexemes
     )
@@ -143,8 +150,7 @@ def mean_unique_dictionary_words(
     Sum integer counts before one final division, preserving the v1 scalar
     and floating-point result while using bounded counter space.
     """
-    if window_size <= 0:
-        raise ValueError("window_size must be positive")
+    _validate_dictionary_window(window_size, dictionary_lexemes)
     window_count = len(lexemes) - window_size + 1
     if window_count <= 0:
         return None

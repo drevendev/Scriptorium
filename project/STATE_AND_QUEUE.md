@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 660
+STATE_REVISION: 661
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-04
-LAST_RESULT: #718 merged at 91e5fcd4; exact hosted job 145248307362 and downloaded archive 15869667787 verified 24 numeric / 29 fields, 23 signed diagnostic deltas. Retain the exact source-free receipt and link a separate Reader report; no catalogue admission.
+LAST_COMMITTED_RUN_AT: 2026-12-05
+LAST_RESULT: #719 merged at 348ae8c0; exact post-merge Reader and Pages workflows 47422796052 / 47422796086 succeeded. Fix dictionary-window API preconditions without changing valid measurements.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-KLIM-SAMGIN-READER-001
-ISSUE: follow-on to merged #127 / closed #109
+UNIT_ID: SCRIP-VOCABULARY-WINDOW-PRECONDITIONS
+ISSUE: focused correctness rationale in PR
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-samgin-diagnostic-reader
-BASE: 91e5fcd4125352379513df358f4b78fe11384372
+BRANCH: fix-dictionary-window-preconditions
+BASE: 348ae8c0d1d46a813b3d1a0bd6c3503e299f4232
 
-ACCEPTANCE: exact reviewed #718 JSON bytes, 29 static rows, three unit-labelled charts, native download, root navigation, desktop/mobile browser checks, and later exact live readback. Separate diagnostic page; no catalogue admission, M2 or historical renderer equivalence.
+ACCEPTANCE: both dictionary-window helpers refuse absent/non-set dictionaries and non-positive/non-integer sizes regardless of input length. Empty explicit sets preserve zero versus no complete window. Valid inputs retain identical v1 measurements. Exact source blob verified; isolated pretokenized oracle passed 88 negative and 56,864 valid assertions; full Reader CI and later review required.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Klim Samgin diagnostic Reader | Linked separate report and exact JSON; 29 rows; desktop/mobile download and live readback | #718 merged and receipt verified; later PR acceptance |
+| P1 | Dictionary-window precondition fix | Consistent invalid-input refusal; unchanged valid v1 measurements and frozen artifacts | Later exact-head Reader CI and acceptance |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

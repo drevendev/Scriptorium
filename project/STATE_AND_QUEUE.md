@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 656
+STATE_REVISION: 657
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-04
-LAST_RESULT: #713 merged at 698c06af; public three-rhythm overview accepted. Exact master Reader/Pages push runs 47301473070/47301473127 succeeded (branch-root publication probe step succeeded; deployment job skipped). Complete exact pair table is the next Reader slice.
+LAST_RESULT: #714 merged at a62c7ed6; exact master Pages job 144997586776 reported LIVE_VERIFIED on 23 public routes with desktop/mobile/keyboard/print; Reader push 47320245051 succeeded. Full exact pair downloads are the next Reader slice.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PAIR-COMPLETE-001
-ISSUE: follow-on to merged #698/#713
+UNIT_ID: SCRIP-READER-PAIR-DOWNLOAD-001
+ISSUE: follow-on to merged #714, refs #283
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-reader-pair-complete
-BASE: 698c06afa9c03479a3b91b9ee36b81e2f5b3570f
+BRANCH: scrip-reader-complete-pair-download
+BASE: a62c7ed69727a7dcb1f8eaa87043690e368a70f3
 
-ACCEPTANCE: optional full 29-field exact-decimal table for any measured pair, explicit absent/not-run/unavailable, signed normalized/mean deltas only, compatible installed definitions, shared-only filter and preserved legacy nine-field table/exports and no-script fallback. All 110 ordered pairs and real browser desktop/mobile. No source prose, new measurements or parity.
+ACCEPTANCE: separate versioned JSON/CSV downloads of all 29 fields for any compatible measured pair; exact decimal strings, explicit absence, edition/profiles/evidence, normalized deltas only. Shared-only filter never truncates downloads. Legacy exports and no-script fallback unchanged. All 110 ordered pairs and actual desktop/mobile downloads. No source prose, new measurements or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Public complete measured-pair table | Reuse installed 29-field contract, exact decimal strings, missing statuses and no raw count deltas; preserve existing nine-field export contract | Separate bounded delivery after overview |
+| P1 | Public complete measured-pair downloads | Exact JSON/CSV, all definitions even with filter, real native downloads, legacy exports unchanged | #714 merged and LIVE_VERIFIED |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |
@@ -35,3 +35,4 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 ## Retained scientific and operational boundaries
 
 M0 closed; M1 open; M2 0/5; M3/M4/M5 open. Eleven measured editions; two research leads. Four accepted full-work native N diagnostics do not establish FantLab parity. The fourth pinned native run was independently reviewed on merged PR #617; site/Pages release of #618 independently LIVE_VERIFIED. Two frozen Grin source witnesses provide a lexical diagnostic extension, not a validated author voice. Public projections contain numerical aggregates and verifiable provenance, not source prose, rare word forms or user manuscripts. Corpus/admission/parity needs >=300,000 characters INCLUDING spaces, legally established use, exact editions and FantLab analyzer-input match. Translations remain distinct. AOT/pylem==0.0.18 noun/cardinal N collision unresolved. UNKNOWN is not zero; NOT_RUN is not PASS. Trusov EOF #436 and branch controls #265 remain scoped. Hourly task lifecycle unchanged.
+

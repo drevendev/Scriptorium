@@ -242,8 +242,29 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.match(await fullPair.locator("tbody").innerText(),/NOT_RUN/);
   assert.equal(await fullPair.locator('[data-complete-metric="fantlab.general.characters"] td').nth(2).innerText(),"—");
   assert.equal(await fullPair.locator("tbody th a").count(),29);
-  await fullPair.locator("summary").click();
+  // Full downloads must retain every definition even when the visible table is filtered.
   await page.locator("#pair-only-shared").check();
+  for(const format of ["json","csv"]) {
+    const pending=page.waitForEvent("download");
+    await fullPair.locator("#complete-pair-"+format).click();
+    const downloaded=await pending;
+    assert.equal(downloaded.suggestedFilename(),"scriptorium-complete-pair-anna-beketova."+format);
+    const content=fs.readFileSync(await downloaded.path(),"utf8");
+    if(format==="json") {
+      const report=JSON.parse(content);
+      assert.equal(report.schema,"scriptorium-ru-complete-pair-v1");
+      assert.equal(report.metrics.length,29);
+      assert.equal(report.selection_scope,"all_definitions");
+      assert.equal(report.metrics.find(m=>m.id==="fantlab.general.mean_word_length_chars").left_actual,"4.9825511029930425");
+      assert.ok(report.metrics.some(m=>m.right_status==="ABSENT"&&m.right_actual===null));
+      assert.equal(report.metrics.find(m=>m.id==="fantlab.general.characters").delta_right_minus_left,null);
+    } else {
+      assert.equal(content.trimEnd().split("\r\n").length,30);
+      assert.ok(content.includes("4.9825511029930425"));
+      assert.ok(content.includes('"ABSENT"'));
+    }
+  }
+  await fullPair.locator("summary").click();
   assert.equal(await page.locator("#pair-rows tr").count(), 7);
   assert.equal(await fullPair.locator("tbody tr").count(),10);
   // The actual public reader shows all three rhythm metrics without switching.
@@ -1013,3 +1034,4 @@ async function main() {
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
+

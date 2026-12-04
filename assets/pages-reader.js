@@ -1702,8 +1702,77 @@
         delta:l.value!==null&&r.value!==null&&deltaUnit?completeDelta(l.value,r.value):null};
     });
   }
+  // Separate exact-format exports: the legacy nine-field contracts stay unchanged.
+  function buildCompletePairExport(snapshot,a,b) {
+    const profiles=["metrics","normalization","dialogue","vocabulary","punctuation"];
+    if (!a||!b||a.key===b.key||a.text_status!=="measured"||b.text_status!=="measured"||
+        !snapshot?.has(a.key)||!snapshot.has(b.key)||
+        !profiles.every(p=>typeof a.profiles?.[p]==="string"&&a.profiles[p]===b.profiles?.[p]))
+      return null;
+    const identity=book=>({
+      key:book.key,candidate_id:book.candidate_id,title:book.display_title,
+      author:book.display_author,analysis_language:book.language,
+      original_language:book.original_language,translator:book.translator||null,
+      edition_id:book.edition_id,source_sha256:book.source_sha256,
+      evidence_blob_sha1:book.blob_sha1,evidence_url:book.evidence_url
+    });
+    return {
+      schema:"scriptorium-ru-complete-pair-v1",scientific_claim:"DIAGNOSTIC_ONLY",
+      fantlab_input_identity:"UNKNOWN",m2_source_matched:0,text_included:false,
+      comparison_direction:"right_minus_left",selection_scope:"all_definitions",
+      numeric_encoding:"exact_decimal_string",
+      measurement_profiles:Object.fromEntries(profiles.map(p=>[p,a.profiles[p]])),
+      left:identity(a),right:identity(b),
+      metrics:completePairRows(snapshot,a.key,b.key).map(m=>({
+        id:m.id,label:m.label,unit:m.unit,
+        kind:m.id==="scriptorium.general.sentences"?"extension":"inferred",
+        left_status:m.left.status,left_actual:m.left.value,
+        right_status:m.right.status,right_actual:m.right.value,
+        delta_unit:m.deltaUnit?(m.unit==="percent"?"percentage_points":m.unit):null,
+        delta_right_minus_left:m.delta
+      }))
+    };
+  }
+  function serializeCompletePairCsv(report) {
+    const identityFields=["key","candidate_id","title","author","analysis_language",
+      "original_language","translator_id","translator_name","edition_id",
+      "source_sha256","evidence_blob_sha1","evidence_url"];
+    const identity=book=>identityFields.map(k=>k==="translator_id"?book.translator?.id:
+      k==="translator_name"?book.translator?.name:book[k]);
+    const metadata=["schema","scientific_claim","fantlab_input_identity","m2_source_matched",
+      "text_included","comparison_direction","selection_scope","numeric_encoding","measurement_profiles"];
+    const header=[...metadata,...["left","right"].flatMap(side=>identityFields.map(k=>side+"_"+k)),
+      "metric_id","label","unit","kind","left_status","right_status","delta_unit",
+      "left_actual","right_actual","delta_right_minus_left"];
+    const prefix=metadata.map(k=>k==="measurement_profiles"?JSON.stringify(report[k]):report[k])
+      .concat(identity(report.left),identity(report.right));
+    const lines=report.metrics.map(m=>prefix.concat(m.id,m.label,m.unit,m.kind,m.left_status,
+      m.right_status,m.delta_unit).map(csvText).concat(
+        [m.left_actual,m.right_actual,m.delta_right_minus_left].map(value=>{
+          if(value===null)return "";
+          if(typeof value!=="string"||! /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
+            throw Error("Некорректное точное число CSV");
+          return value;
+        })).join(","));
+    return "\uFEFF"+[header.join(","),...lines].join("\r\n")+"\r\n";
+  }
+  function downloadCompletePair(format) {
+    const report=buildCompletePairExport(completeSnapshot,getBook(leftSelect.value),getBook(rightSelect.value));
+    if(!report)return;
+    const csv=format==="csv";
+    const payload=csv?serializeCompletePairCsv(report):JSON.stringify(report,null,2)+"\n";
+    const blob=new Blob([payload],{type:csv?"text/csv;charset=utf-8":"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="scriptorium-complete-pair-"+report.left.key+"-"+report.right.key+"."+format;
+    document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
   function renderCompletePair(a,b) {
     const details=el("complete-pair"),body=el("complete-pair-rows");
+    for(const id of ["complete-pair-json","complete-pair-csv"]) el(id).disabled=!a||!b;
     if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
     const rows=completePairRows(completeSnapshot,a.key,b.key);
     const shared=rows.filter(m=>m.left.value!==null&&m.right.value!==null).length;
@@ -2252,6 +2321,8 @@
       pairExportButton.addEventListener("click",exportPair);
       pairCsvButton.addEventListener("click",exportPairCsv);
       pairMarkdownButton.addEventListener("click",exportPairMarkdown);
+      el("complete-pair-json").addEventListener("click",()=>downloadCompletePair("json"));
+      el("complete-pair-csv").addEventListener("click",()=>downloadCompletePair("csv"));
        libraryCsvButton.addEventListener("click",exportLibraryCsv);
       catalogCsvButton.addEventListener("click",exportCatalogCsv);
       leftSelect.addEventListener("change",()=>selectPair(leftSelect.value,rightSelect.value,true));
@@ -2281,3 +2352,4 @@
   retryDataButton.addEventListener("click", initialize);
   initialize();
 })();
+

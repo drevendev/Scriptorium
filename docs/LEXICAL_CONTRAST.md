@@ -251,3 +251,131 @@ with instructions and SHA-256 digests. A fresh wheel install and real CLI replay
 in a separate network namespace must succeed, including byte-exact CSV and
 modified-receipt refusal, before retaining the seven-day Actions artifact.
 No external package-registry release or new reuse license is implied.
+
+
+## Equal-token lexical richness (separate private extension)
+
+Raw distinct-form totals generally increase with text length. To compare the
+expected number of observed surface forms at the same token count, use the
+installed module:
+
+```console
+python -m scriptorium.lexical_richness left.txt right.txt
+python -m scriptorium.lexical_richness left.txt right.txt --sample-size 500 --sample-size 5000 --format json --output richness.json
+```
+
+Profile: `scriptorium-lexical-rarefaction-v1`, separate from the existing
+lexical-contrast report and FantLab metrics. Default sample sizes are 100,
+1000 and 10000 word tokens; specify up to ten distinct positive integers
+through 100000. Each side is sampled conceptually from its own empirical
+token positions uniformly without replacement. For N tokens and a form
+occurring f times, its probability of appearing in a sample of m positions
+is 1 - C(N-f,m)/C(N,m), with the absence term zero when N-f < m.
+Summing those probabilities gives the expected distinct surface forms.
+See the hypergeometric expectation in [Estimating total species richness:
+Fitting rarefaction by asymptotic approximation](https://doi.org/10.1002/ecs2.4363),
+equation 1; this adaptation treats token positions as observations and word
+forms as categories. The implementation groups equal frequencies and uses a
+stable logarithmic product rather than factorials or random sampling.
+Results and signed right-minus-left differences are rounded to six decimal
+places; the difference is computed from the displayed per-side values.
+
+For example, four occurrences of one form always yield one distinct form
+in a two-token sample; four different forms yield two. A side with fewer
+than m tokens has a null/NOT_RUN value; no delta is computed unless both
+sides have sufficient tokens. No extrapolation or automatic substitution of
+a shorter sample. This is not a contiguous-window diversity measure and
+ignores token order. It controls sample size, not topic, edition, language,
+orthography, coverage or author differences. Compare compatible language and
+edition scopes; the command does not authenticate these. No confidence
+intervals or author/quality scores.
+
+The existing NFC/casefold surface-form identity is reused (no dictionary,
+lemmatization or ё/е folding). The JSON contains only counts, normalized
+whole-input digests, profile IDs and aggregate expectations; no frequency
+spectrum, individual forms, paths or word hashes. Output is create-only,
+local and not publication-ready. The 300000-character floor and all rights,
+corpus, attribution and FantLab gates remain unchanged.
+
+### Frozen Grin equal-token diagnostic replay
+
+The existing read-only Grin lexical workflow also accepts an optional
+`--richness-output` path on `python -m scriptorium.grin_lexical_pair`.
+It computes the equal-token report from the same transient, verified Road to
+Nowhere and Running on Waves bodies, after the unchanged source/rights gates.
+The original lexical contrast JSON and HTML are unaffected; the distinct JSON
+sidecar binds edition IDs, raw and normalized hashes, profiles and counts.
+CI checks the previously reviewed 65,072 / 55,778 word tokens and 16,944 /
+14,406 distinct forms, and verifies all three default sample rows.
+No source words, per-form hashes or frequency spectra are retained. The
+sidecar is an extension diagnostic requiring separate review; it does not
+establish author identity, corpus admission, a translator effect or FantLab
+parity, and is not published to Pages automatically.
+
+### Frozen Bely/Tolstoy equal-token diagnostic replay
+
+The existing read-only cross-author workflow accepts the optional
+`--richness-output` path on `python -m scriptorium.bely_tolstoy_lexical_pair`.
+It reuses the already pinned Silver Dove (revision 5588003) and Hyperboloid
+of Engineer Garin (revision 5014458) original Russian bodies, with unchanged
+source replay, legal and size checks. The original contrast JSON and HTML
+remain unchanged. The separate JSON sidecar binds both edition IDs, raw and
+normalized body hashes, profiles and token/type counts. CI checks the previously
+reviewed 88,236 / 71,921 word tokens and 22,707 / 20,858 distinct forms, and
+the default 100 / 1000 / 10000 token rows. These totals alone cannot determine
+the expectations; the calculation requires the transient exact form counts.
+
+This is a descriptive comparison of two specific editions, not a measure of
+author identity, quality, genre effects or FantLab parity. Neither a source
+prose excerpt nor individual forms, per-form hashes or frequency spectra
+are retained. The sidecar requires separate numerical review before any
+public Reader projection; existing public reports are not modified.
+
+
+### Frozen Grin contiguous-window diagnostic replay
+
+Add `--windows-output grin-windows.json` to the existing pinned Grin replay
+command. It independently uses the same `scriptorium-contiguous-lexical-windows-v1`
+profile as the Bely/Tolstoy pair: all complete 1,000-token windows with step one,
+all normalized surface forms, no dictionary dependency. Expected window counts
+from the already verified token totals are 64,073 and 54,779; the distinct-form
+sums, minima, maxima and means must be measured from the exact transient texts.
+The original contrast and optional equal-token richness outputs are unchanged.
+The sidecar binds the same edition IDs, raw/normalized hashes and profiles,
+retains only aggregate counts, and requires separate numerical review before
+any public projection. Overlapping windows are dependent descriptive
+observations, not confidence estimates, author attribution or FantLab UASZ.
+No new corpus admission or M2 progress is asserted.
+
+
+### Compare contiguous windows in your own texts (installed Reader)
+
+```bash
+scriptorium lexical-windows left.txt right.txt
+scriptorium lexical-windows left.txt right.txt --window-size 1000 --format json --output windows.json
+```
+
+This private command uses the same `scriptorium-contiguous-lexical-windows-v1`
+algorithm as the reviewed frozen-work comparison, without needing a checkout,
+network or dictionary. The default window is 1,000 word tokens; choose an
+integer from 1 to 100,000. Every complete step-one window contributes one
+distinct-form count. The report keeps only the count, sum, minimum, maximum
+and mean of these observations plus normalized source digests and profile
+identities; individual counts and words are not exported. The signed difference
+is right minus left in forms per window.
+
+If a text is shorter than the window, its status is `INSUFFICIENT_TOKENS` and
+its mean/minimum/maximum are missing, not zero; a comparison delta is missing
+if either mean is absent. For example, with a window of two, the synthetic
+sequences `A A A B B B` and `A B A B A B` have means 1.2 and 2.0 respectively.
+Order matters, unlike uniform token-position sampling. Overlapping windows
+are dependent; these are not confidence intervals, author identification,
+or FantLab dictionary-filtered UASZ. Short inputs are explicitly marked
+as below the 300,000-character corpus floor. Even longer private inputs
+remain unverified for admission and publication.
+
+Both inputs must be local UTF-8 regular files (no symlinks), within the existing
+32 MiB per-input analysis limit. The optional output path is create-only;
+otherwise the report goes to standard output. JSON and Markdown include
+aggregates and normalized hashes, not manuscript prose. No rights or edition
+metadata is authenticated by this command.

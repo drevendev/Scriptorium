@@ -8,7 +8,7 @@ from __future__ import annotations
 import csv
 import re
 from io import StringIO
-from math import isfinite
+from math import isfinite, log
 
 from .csv_safety import safe_csv_text
 
@@ -100,6 +100,37 @@ def _validate_witness(witness: dict[str, object]) -> None:
     if (witness["source_text_embedded"] is not False or
             witness["metadata_verified"] is not False):
         raise ValueError("invalid lexical source-free witness flags")
+
+
+def _validate_joint_distribution(overlap: float, divergence: float) -> None:
+    """Check necessary bounds, allowing both independently rounded fields."""
+    # For equal-weight empirical distributions, TV = 1 - overlap/100.
+    # Pinsker applied to each distribution versus the midpoint gives
+    # TV**2/(2*ln(2)) <= JSD(bits); concavity of binary entropy gives JSD <= TV.
+    # The builder rounds each field to six places in its own unit.
+    half_unit = 0.5e-6
+    tv_min = max(0.0, 1 - (overlap + half_unit) / 100)
+    tv_max = min(1.0, 1 - (overlap - half_unit) / 100)
+    js_min = max(0.0, divergence - half_unit)
+    js_max = min(1.0, divergence + half_unit)
+    if js_min > tv_max + 1e-12 or js_max + 1e-12 < tv_min**2 / (2 * log(2)):
+        raise ValueError("inconsistent lexical divergence and token overlap")
+
+
+def _validate_overlap_support(overlap: float, left_tokens: int, right_tokens: int,
+                              left_forms: int, right_forms: int, shared: int) -> None:
+    """Bound empirical shared mass using only declared support and token counts."""
+    # Each shared type has at least one token on each side. Exclusive types
+    # consume at least one token each and cannot contribute any shared mass.
+    lower = 100 * (shared / max(left_tokens, right_tokens))
+    upper = 100 * min(
+        (left_tokens - (left_forms - shared)) / left_tokens,
+        (right_tokens - (right_forms - shared)) / right_tokens,
+    ) if shared else 0.0
+    # The percentage is rounded independently to six decimals.
+    tolerance = 0.5e-6 + 1e-12
+    if overlap + tolerance < lower or overlap - tolerance > upper:
+        raise ValueError("inconsistent lexical token overlap and support counts")
 
 
 def render_lexical_contrast_csv(report: dict[str, object]) -> str:
@@ -323,6 +354,16 @@ def render_lexical_contrast_csv(report: dict[str, object]) -> str:
             (with_token_overlap and aggregate["token_distribution_overlap_percent"] != 0)
         ):
             raise ValueError("inconsistent disjoint lexical distributions")
+        if with_token_overlap:
+            _validate_joint_distribution(
+                aggregate["token_distribution_overlap_percent"],
+                aggregate["jensen_shannon_divergence_bits"],
+            )
+            _validate_overlap_support(
+                aggregate["token_distribution_overlap_percent"],
+                left["word_tokens"], right["word_tokens"],
+                left_forms, right_forms, shared,
+            )
 
         # Every eligible pooled form has exactly one dominance classification.
         # Check the invariant even for historical v1 reports without overlap.

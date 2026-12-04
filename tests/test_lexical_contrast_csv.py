@@ -634,6 +634,87 @@ class LexicalContrastCsvTests(unittest.TestCase):
                 ):
                     render_lexical_contrast(forged, kind)
 
+    def test_joint_distribution_bounds_and_independent_rounding(self):
+        from scriptorium.lexical_contrast_html import render_lexical_contrast_html
+
+        report = sample("кот " * 8 + "пёс " * 2, "кот " + "пёс " * 9)
+        # Exclusive mass plus identical shared mass attains the upper bound.
+        # Rounding bits and percent independently crosses the exact bound.
+        upper = sample("кот пёс пёс", "кот мышь мышь")
+        self.assertEqual(upper["aggregate"]["token_distribution_overlap_percent"],
+                         33.333333)
+        self.assertEqual(upper["aggregate"]["jensen_shannon_divergence_bits"],
+                         0.666667)
+        valid = (report, upper, sample("кот", "пёс"),
+                 sample("кот пёс", "КОТ ПЁС"),
+                 sample("кот пёс", "пёс кот"), sample("", "кот"))
+        for candidate in valid:
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(valid=candidate["status"], kind=kind):
+                    self.assertTrue(render_lexical_contrast(candidate, kind))
+            self.assertTrue(render_lexical_contrast_html(candidate))
+
+        for changes in (
+            {"token_distribution_overlap_percent": 100},
+            {"jensen_shannon_divergence_bits": 0},
+            {"token_distribution_overlap_percent": 90,
+             "jensen_shannon_divergence_bits": 0.2},
+        ):
+            forged = {**report, "aggregate": {**report["aggregate"], **changes}}
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(changes=changes, kind=kind), self.assertRaisesRegex(
+                    ValueError, "divergence and token overlap"
+                ):
+                    render_lexical_contrast(forged, kind)
+            with self.assertRaisesRegex(ValueError, "divergence and token overlap"):
+                render_lexical_contrast_html(forged)
+
+    def test_token_overlap_support_bounds_on_replay(self):
+        from scriptorium.lexical_contrast_html import render_lexical_contrast_html
+
+        lower = sample("кот пёс пёс", "кот мышь мышь")
+        upper = sample("кот кот пёс", "кот кот мышь")
+        unequal = sample("кот пёс", "кот кот кот мышь")
+        self.assertEqual(lower["aggregate"]["token_distribution_overlap_percent"],
+                         33.333333)
+        self.assertEqual(upper["aggregate"]["token_distribution_overlap_percent"],
+                         66.666667)
+        self.assertEqual(unequal["aggregate"]["token_distribution_overlap_percent"], 50)
+        # With one shared and one exclusive form per side, the declared
+        # three-token totals require overlap between 1/3 and 2/3.
+        # Both forged pairs satisfy the separate TV/JSD necessary bounds.
+        for candidate in (lower, upper, unequal, sample("кот", "пёс"),
+                          sample("кот", "КОТ"), sample("", "кот")):
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(valid=candidate["status"], kind=kind):
+                    self.assertTrue(render_lexical_contrast(candidate, kind))
+            self.assertTrue(render_lexical_contrast_html(candidate))
+
+        # Type-overlap fields are optional; the shared support is also
+        # determined by the pooled eligibility partition and witness counts.
+        partial = {**lower, "method": {
+            k: v for k, v in lower["method"].items()
+            if k not in ("type_overlap_profile", "type_overlap")
+        }, "aggregate": {
+            k: v for k, v in lower["aggregate"].items()
+            if k not in ("shared_form_count", "left_only_form_count",
+                         "right_only_form_count", "type_jaccard_percent")
+        }}
+        for candidate in (lower, partial):
+            for kind in ("json", "csv", "html", "markdown"):
+                self.assertTrue(render_lexical_contrast(candidate, kind))
+            for overlap, divergence in ((10, 0.8), (70, 0.2)):
+                forged = {**candidate, "aggregate": {**candidate["aggregate"],
+                    "token_distribution_overlap_percent": overlap,
+                    "jensen_shannon_divergence_bits": divergence}}
+                for kind in ("json", "csv", "html", "markdown"):
+                    with self.subTest(overlap=overlap, kind=kind), self.assertRaisesRegex(
+                        ValueError, "token overlap and support counts"
+                    ):
+                        render_lexical_contrast(forged, kind)
+                with self.assertRaisesRegex(ValueError, "token overlap and support counts"):
+                    render_lexical_contrast_html(forged)
+
     def test_cli_offline_csv_and_create_only_destination(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

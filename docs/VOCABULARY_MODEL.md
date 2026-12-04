@@ -101,6 +101,22 @@ published. These choices remain `inferred` until source-matched benchmark pressu
 discriminate them. The methodology's UASZ-3000 dynamics graph is also a separate public
 series and is not implemented by this scalar unit.
 
+## Contiguous surface-form extension
+
+The separate `scriptorium-contiguous-lexical-windows-v1` profile (CLI:
+`scriptorium lexical-windows LEFT RIGHT --window-size 1000`) counts all
+normalized surface forms, without dictionary filtering. Its count, integer sum,
+minimum and maximum are accumulated in one pass over the existing rolling
+iterator; the mean retains the same final division and six-decimal rounding.
+No per-window series or whole-work membership set is retained by the
+window summary. Its shared rolling counter uses window-bounded space in
+unfiltered mode, without changing the explicit dictionary requirement of
+the inferred UASZ path (an empty dictionary still counts zero). The report
+still materializes normalized tokens and a separate set to count distinct
+forms across the entire input; this is not a streaming file reader or an
+end-to-end constant-memory guarantee. Missing complete windows still produce null extrema
+and mean, with zero count and sum. No metric/profile or receipt schema changes.
+
 ## Benchmark boundary
 
 The benchmark harness exposes all six vocabulary fields when the captured reference has

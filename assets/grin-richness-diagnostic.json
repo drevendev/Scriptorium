@@ -1,0 +1,70 @@
+{
+  "schema_version": "scriptorium-grin-richness-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "provenance": {
+    "source_pr": 702,
+    "source_commit": "25d10867b4ebaa5db44afc821e39120e1651c20d",
+    "reviewed_merge_commit": "a0f78a824e927632ccd06a205c73ef5c81f437ae",
+    "ci_run_id": 47006606590,
+    "ci_artifact_id": 15671567395,
+    "ci_zip_sha256": "1cd8435efc72b358054f252d8b425f20cd43bb1baf24e71fe1fabf787ac8e490",
+    "ci_json_sha256": "bd3325a91fa5a4d64c5e5919c14051e17585934218532a45a7d62c00c39d4a42"
+  },
+  "methodology": {
+    "profile": "scriptorium-lexical-rarefaction-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "sampling": "uniform token positions without replacement; no order model"
+  },
+  "works": [
+    {
+      "id": "grin-road-nowhere",
+      "title": "Дорога в никуда",
+      "edition_id": "grin-road-nowhere-azlib-oldid-5585836",
+      "normalized_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee",
+      "characters_including_spaces": 442656,
+      "word_tokens": 65072,
+      "distinct_forms": 16944,
+      "raw_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee"
+    },
+    {
+      "id": "grin-running-waves",
+      "title": "Бегущая по волнам",
+      "edition_id": "grin-running-waves-detlit-1965-revision-composite",
+      "normalized_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc",
+      "characters_including_spaces": 363819,
+      "word_tokens": 55778,
+      "distinct_forms": 14406,
+      "raw_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc"
+    }
+  ],
+  "rows": [
+    {
+      "left_expected_distinct_forms": 88.915546,
+      "right_expected_distinct_forms": 86.499864,
+      "right_minus_left_expected_forms": -2.415682,
+      "sample_word_tokens": 100,
+      "status": "COMPARABLE"
+    },
+    {
+      "left_expected_distinct_forms": 682.233039,
+      "right_expected_distinct_forms": 650.436412,
+      "right_minus_left_expected_forms": -31.796627,
+      "sample_word_tokens": 1000,
+      "status": "COMPARABLE"
+    },
+    {
+      "left_expected_distinct_forms": 4453.74113,
+      "right_expected_distinct_forms": 4186.178518,
+      "right_minus_left_expected_forms": -267.562612,
+      "sample_word_tokens": 10000,
+      "status": "COMPARABLE"
+    }
+  ]
+}

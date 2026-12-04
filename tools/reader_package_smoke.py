@@ -36,6 +36,19 @@ def main():
         assert len(data["metrics"]) == 29
         assert data["source"]["raw_sha256"] == hashlib.sha256(raw).hexdigest()
         assert len(list(csv.DictReader(io.StringIO((root / "report.csv").read_text(encoding="utf-8"))))) == 29
+
+        assert "lexical-windows" in run("--help").stdout
+        left, right = root / "window-left.txt", root / "window-right.txt"
+        left.write_text("А А А Б Б Б", encoding="utf-8")
+        right.write_text("А Б А Б А Б", encoding="utf-8")
+        window_args = ("lexical-windows", left, right, "--window-size", "2")
+        windows = json.loads(run(*window_args, "--format", "json").stdout)
+        assert windows["left"]["summary"]["mean_distinct_forms"] == 1.2
+        assert windows["right"]["summary"]["mean_distinct_forms"] == 2.0
+        assert windows["right_minus_left_mean_forms"] == 0.8
+        assert not windows["public_release_ready"]
+        run(*window_args, "--output", root / "windows.md")
+        assert "| Mean forms per window | 1.2 | 2.0 |" in (root / "windows.md").read_text(encoding="utf-8")
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

@@ -10,9 +10,13 @@ from . import silver_dove_diagnostic as dove
 from . import hyperboloid_diagnostic as garin
 from .analyze import _write_new
 from .lexical_contrast import build_lexical_contrast, render_lexical_contrast
+from .lexical_richness import build_report as build_richness
+from .lexical_windows import build_report as build_windows
 from .wikisource_replay import fetch_pinned_chapter_revisions
 
 SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-pair-v1"
+RICHNESS_SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-richness-v1"
+WINDOWS_SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-windows-v1"
 LEFT_EDITION = "bely-silver-dove-1990-oldid-5588003"
 RIGHT_EDITION = "tolstoy-hyperboloid-azlib-oldid-5014458"
 
@@ -25,7 +29,7 @@ def _check_body(text, identity):
         raise ValueError("frozen lexical body identity drift")
 
 
-def _assemble(left, right, left_identity, right_identity):
+def _assemble(left, right, left_identity, right_identity, *, include_richness=False, include_windows=False):
     _check_body(left, left_identity)
     _check_body(right, right_identity)
     report = build_lexical_contrast(
@@ -39,7 +43,7 @@ def _assemble(left, right, left_identity, right_identity):
             or report["right"]["normalized_sha256"] != right_identity["normalized_sha256"]):
         raise ValueError("frozen cross-author lexical pair not comparable")
     render_lexical_contrast(report, "json")
-    return {
+    artifact = {
         "schema_version": SCHEMA,
         "status": "FROZEN_PUBLIC_DOMAIN_PAIR_DIAGNOSTIC",
         "source_text_included": False,
@@ -58,9 +62,66 @@ def _assemble(left, right, left_identity, right_identity):
         },
         "lexical_contrast": report,
     }
+    if include_richness:
+        richness = build_richness(left, right)
+        fields = ("normalized_sha256", "characters_including_spaces",
+                  "word_tokens", "distinct_forms", "meets_300000_character_floor")
+        for side in ("left", "right"):
+            if any(richness[side][field] != report[side][field] for field in fields):
+                raise ValueError("cross-author richness witness differs from lexical contrast")
+            for profile in ("normalization_profile", "vocabulary_profile"):
+                if richness[profile] != report[side][profile]:
+                    raise ValueError("cross-author richness profile differs from lexical contrast")
+        artifact["equal_token_richness"] = {
+            "schema_version": RICHNESS_SCHEMA,
+            "status": artifact["status"],
+            "source_text_included": False,
+            "per_form_data_included": False,
+            "fantlab_analyzer_input_match": "UNKNOWN",
+            "m2_parity_admissible": False,
+            "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+            "source_evidence": {
+                **artifact["source_evidence"],
+                "left": {**artifact["source_evidence"]["left"],
+                         "raw_sha256": left_identity["raw_sha256"]},
+                "right": {**artifact["source_evidence"]["right"],
+                          "raw_sha256": right_identity["raw_sha256"]},
+            },
+            "lexical_richness": richness,
+        }
+    if include_windows:
+        windows = build_windows(left, right)
+        fields = ("normalized_sha256", "characters_including_spaces", "word_tokens",
+                  "distinct_forms", "meets_300000_character_floor")
+        for side in ("left", "right"):
+            if any(windows[side][field] != report[side][field] for field in fields):
+                raise ValueError("cross-author windows witness differs from lexical contrast")
+            for profile in ("normalization_profile", "vocabulary_profile"):
+                if windows[profile] != report[side][profile]:
+                    raise ValueError("cross-author windows profile differs from lexical contrast")
+        artifact["contiguous_lexical_windows"] = {
+            "schema_version": WINDOWS_SCHEMA,
+            "status": artifact["status"],
+            "source_text_included": False,
+            "per_form_data_included": False,
+            "per_window_data_included": False,
+            "fantlab_analyzer_input_match": "UNKNOWN",
+            "m2_parity_admissible": False,
+            "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+            "source_evidence": {
+                **artifact["source_evidence"],
+                "left": {**artifact["source_evidence"]["left"],
+                         "raw_sha256": left_identity["raw_sha256"]},
+                "right": {**artifact["source_evidence"]["right"],
+                          "raw_sha256": right_identity["raw_sha256"]},
+            },
+            "lexical_windows": windows,
+        }
+    return artifact
 
 
 def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
+                      include_richness=False, include_windows=False,
                       dove_fetcher=fetch_pinned_chapter_revisions,
                       garin_fetcher=garin.freeze.fetch_pinned_wikitext):
     # Validate both independent canonical pins and rights before either fetch.
@@ -107,7 +168,8 @@ def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
             or not captured_right):
         raise ValueError("Hyperboloid replay evidence drift")
     right = garin.freeze.extract_literary_body(captured_right["wikitext"])
-    return _assemble(left, right, left_identity, right_identity)
+    return _assemble(left, right, left_identity, right_identity,
+                     include_richness=include_richness, include_windows=include_windows)
 
 
 def _load(path):
@@ -124,15 +186,33 @@ def main(argv=None):
     parser.add_argument("--garin-body", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--html-output", type=Path)
+    parser.add_argument("--richness-output", type=Path,
+                        help="Separate source-free equal-token diagnostic JSON")
+    parser.add_argument("--windows-output", type=Path,
+                        help="Separate source-free contiguous-window diagnostic JSON")
     args = parser.parse_args(argv)
+    destinations = [path.resolve() for path in (args.output, args.html_output,
+                     args.richness_output, args.windows_output) if path is not None]
+    if len(set(destinations)) != len(destinations):
+        parser.error("output destinations must be distinct")
     artifact = build_pinned_pair(_load(args.dove_manifest),
-                                 _load(args.garin_revision), _load(args.garin_body))
+                                 _load(args.garin_revision), _load(args.garin_body),
+                                 include_richness=args.richness_output is not None,
+                                 include_windows=args.windows_output is not None)
+    richness = artifact.pop("equal_token_richness", None)
+    windows = artifact.pop("contiguous_lexical_windows", None)
     serialized = json.dumps(artifact, ensure_ascii=False, sort_keys=True,
                             indent=2, allow_nan=False) + "\n"
     html = render_lexical_contrast(artifact["lexical_contrast"], "html")
     _write_new(args.output, serialized)
     if args.html_output:
         _write_new(args.html_output, html)
+    if args.richness_output is not None:
+        _write_new(args.richness_output, json.dumps(richness, ensure_ascii=False,
+                   sort_keys=True, indent=2, allow_nan=False) + "\n")
+    if args.windows_output is not None:
+        _write_new(args.windows_output, json.dumps(windows, ensure_ascii=False,
+                   sort_keys=True, indent=2, allow_nan=False) + "\n")
     print("BELY_TOLSTOY_LEXICAL_SOURCE_FREE=PASS; M2=0")
     return 0
 

@@ -6,6 +6,9 @@ on:
       - ".github/workflows/klim-samgin-literary-body.yml"
       - "scriptorium/klim_samgin_literary_body.py"
       - "scriptorium/klim_samgin_literary_body_impl.py"
+      - "scriptorium/klim_samgin_diagnostic.py"
+      - "scriptorium/metrics.py"
+      - "tests/test_klim_samgin_diagnostic.py"
       - "scriptorium/klim_samgin_body_surface.py"
       - "scriptorium/klim_samgin_direct_poemx1_surface.py"
       - "scriptorium/klim_samgin_freeze.py"
@@ -93,7 +96,8 @@ jobs:
             python -m scriptorium.klim_samgin_literary_body replay \
               "${common_args[@]}" \
               --manifest "$expected" \
-              --receipt "$receipt"
+              --receipt "$receipt" \
+              --diagnostic-output build/repro/gorky-klim-samgin-ru.literary-body.diagnostic.json
           else
             echo "Initial authoring pass: source-free literary-body evidence generated for independent review/capture."
           fi

@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 658
+STATE_REVISION: 659
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-04
-LAST_RESULT: #715 merged at f90c9dfc; exact master Pages job 145057065331 reported LIVE_VERIFIED on 23 public routes with desktop/mobile/keyboard/print; Reader push 47337661560 succeeded. Action-first comparison layout is the next Reader slice.
+LAST_RESULT: #716 merged at c20bdfaf; #717 intake remains held on source retrieval/editorial attribution. Reuse the already frozen Klim Samgin four-part reconstruction for independent source-unmatched numerical diagnostics.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PAIR-ACTION-FIRST-001
-ISSUE: follow-on to merged #715, refs #283
+UNIT_ID: SCRIP-KLIM-SAMGIN-DIAGNOSTIC-001
+ISSUE: follow-on to merged #127 / closed #109
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-reader-pair-action-first
-BASE: f90c9dfcc9231d8569e9ea0503af36d39c0855ff
+BRANCH: scrip-klim-samgin-diagnostic
+BASE: c20bdfaf06c04cdfced59da4ff43ef774643694b
 
-ACCEPTANCE: shorter comparison introduction with visible diagnostic caveat, primary selectors before sharing/presets, full 29-field downloads before long table, explicit short/full export scope. Preserve all IDs, routes, data, chart/table values and no-script fallback. Actual desktop/mobile browser flow and screenshots of controls/opened downloads; later acceptance required.
+ACCEPTANCE: same four-parent and dependency replay, exact frozen body identity, 29 aggregate metric rows and 28 public reference fields with decimal diagnostic deltas; dictionary-unbound rows stay null. Hosted real-source replay and independent receipt review before any Reader projection. No M2, new corpus admission or historical renderer equivalence.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,8 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Action-first comparison layout | Short introduction, selection before secondary actions, full downloads before long table, real desktop/mobile flow | #715 merged and LIVE_VERIFIED |
+| P1 | Klim Samgin frozen-body diagnostic | 29 aggregate fields from exact retained inferred reconstruction; independent receipt review, then separate Reader projection | #109/#127 closed; exact replay required |
+| P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |

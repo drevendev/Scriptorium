@@ -139,6 +139,17 @@ class MeasuredPairTests(unittest.TestCase):
                                 self.assertEqual(m["value"], row[side + "_value"])
                                 self.assertEqual(m["min"], "0")
                                 self.assertEqual(Decimal(m["max"]), upper)
+                                book = report[side]
+                                side_name = "Левое" if side == "left" else "Правое"
+                                translator = book["translator"]
+                                edition = ("оригинал" if translator is None else
+                                           "перевод: " + translator["name"])
+                                caption = f'{side_name}: {book["display_title"]} ({edition})'
+                                self.assertEqual(m["aria-label"], f'{row["label"]} — {caption}')
+                                unit = {"characters/word": "симв./слово",
+                                        "characters/sentence": "симв./предл.",
+                                        "percent": "%"}[row["unit"]]
+                                self.assertEqual(m["aria-valuetext"], f'{row[side + "_value"]} {unit}')
 
     def test_html_cli_and_list_refusal(self):
         with tempfile.TemporaryDirectory() as directory:

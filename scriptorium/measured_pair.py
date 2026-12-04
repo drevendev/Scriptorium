@@ -198,7 +198,7 @@ a{color:#145c67;overflow-wrap:anywhere} code{overflow-wrap:anywhere;word-break:b
 table{min-width:0;font-size:9pt} th,td{padding:3pt;overflow-wrap:anywhere}
 article,tr{break-inside:avoid}.cards{display:block}article{margin:.5rem 0}}
 td,th{overflow-wrap:anywhere;vertical-align:top}
-.measure strong{overflow-wrap:anywhere;min-width:0}
+.measure label,.measure strong{overflow-wrap:anywhere;min-width:0}
 small{display:block;color:#465251}
 @media print{table{table-layout:fixed}thead{display:table-header-group}}
 </style></head><body><main>
@@ -237,9 +237,15 @@ small{display:block;color:#465251}
             if value is None:
                 parts.append(f'<p>{label}: {e(shown(row, side))}</p>')
                 continue
-            parts.append(f'<div class="measure"><label for="{ident}">{label}</label>'
+            book = report[side]
+            translator = book["translator"]
+            edition_label = ("оригинал" if translator is None else "перевод: " + translator["name"])
+            caption = f'{label}: {book["display_title"]} ({edition_label})'
+            accessible_name = f'{row["label"]} — {caption}'
+            parts.append(f'<div class="measure"><label for="{ident}">{e(caption)}</label>'
                          f'<strong>{e(value)} {e(unit)}</strong></div>'
                          f'<meter id="{ident}" data-field="{e(field)}" data-side="{side}" '
+                         f'aria-label="{e(accessible_name)}" aria-valuetext="{e(value)} {e(unit)}" '
                          f'min="0" max="{upper}" value="{e(value)}">{e(value)} {e(unit)}</meter>')
         parts.append(f'<p class="delta">Правое − левое: {e(delta_text(row))}</p></article>')
     parts.append('''</div><h2 id="exact-title">Все измерения</h2>

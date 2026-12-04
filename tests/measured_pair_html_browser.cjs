@@ -57,7 +57,15 @@ async function inspect(page, url, label, expected) {
       assert.equal(await meter.getAttribute("value"), row[side+"_value"]);
       assert.equal(await meter.getAttribute("min"), "0");
       assert.equal(await meter.getAttribute("max"), String(max));
-      assert.equal(await page.locator('label[for="'+id+'"]').count(), 1);
+      const book = expected[side];
+      const sideName = side === "left" ? "Левое" : "Правое";
+      const edition = book.translator === null ? "оригинал" : "перевод: " + book.translator.name;
+      const caption = sideName + ": " + book.display_title + " (" + edition + ")";
+      const name = row.label + " — " + caption;
+      const unit = {"characters/word":"симв./слово","characters/sentence":"симв./предл.","percent":"%"}[row.unit];
+      assert.equal(await page.locator('label[for="'+id+'"]').innerText(), caption);
+      assert.equal(await page.getByRole("meter", {name, exact:true}).count(), 1);
+      assert.equal(await meter.getAttribute("aria-valuetext"), row[side+"_value"] + " " + unit);
     }
   }
   assert.equal(await page.locator("script,link,img,iframe,object,embed,form").count(), 0);

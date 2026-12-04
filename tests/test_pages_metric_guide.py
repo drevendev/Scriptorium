@@ -137,7 +137,11 @@ class PublishedMetricGuideTests(unittest.TestCase):
         self.assertIn('link.textContent=shown;', source)
         self.assertIn('link.setAttribute("aria-label","Методика показателя: "+label(id));', source)
         self.assertIn('appendMetricDefinition(th,m.id);', source)
-        self.assertIn('appendMetricDefinition(metricTitle,curr.id,"Как считается ↗");', source)
+        # The shared chart renderer uses the requested metric ID even for missing overview data.
+        self.assertIn('function renderChart(target,metricId,headingTag="h3")', source)
+        self.assertIn('appendMetricDefinition(metricTitle,metricId,"Как считается ↗");', source)
+        self.assertIn('renderChart(graph,id);', source)
+        self.assertIn('renderChart(card,metricId,"h4");', source)
         self.assertEqual(source.count('appendMetricDefinition(th,m.id);'), 2)
         self.assertEqual(reader.count('href="./metrics.html">Откройте определения всех 29 показателей'), 2)
         self.assertIn("node tests/pages_metric_deep_link_smoke.cjs", workflow)

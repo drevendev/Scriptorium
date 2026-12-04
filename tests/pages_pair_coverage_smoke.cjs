@@ -208,7 +208,16 @@ const overviewIds=[
   "fantlab.dialogue.share_percent"
 ];
 const books=data.books.filter(b=>b.text_status==="measured");
-let overviewChecks=0, orderedFlows=0;
+function assertChartDefinition(parent,headingTag,metricId) {
+  const heading=parent.children.find(n=>n.tag===headingTag);
+  assert.ok(heading,"Chart heading must exist for "+metricId);
+  const links=heading.children.filter(n=>n.tag==="a");
+  assert.equal(links.length,1,"Exactly one methodology link per chart");
+  assert.equal(links[0].href,"./metrics.html#metric-"+encodeURIComponent(metricId));
+  assert.equal(links[0].textContent,"Как считается ↗");
+  assert.equal(links[0]["aria-label"],"Методика показателя: "+label(metricId));
+}
+let overviewChecks=0, orderedFlows=0, definitionChecks=0;
 for (const left of books) for (const right of books) {
   if (left.key===right.key) continue;
   leftSelect.value=left.key;rightSelect.value=right.key;
@@ -216,12 +225,19 @@ for (const left of books) for (const right of books) {
     pairMetric.value=selected;
     updatePair();
     orderedFlows++;
-    const overview=slots["paired-graphic"].children[0].children.find(n=>n.className==="pair-overview");
+    const graph=slots["paired-graphic"].children[0];
+    if ([lookup(left,selected)?.actual,lookup(right,selected)?.actual].every(isNumeric)) {
+      assertChartDefinition(graph,"h3",selected);
+      definitionChecks++;
+    }
+    const overview=graph.children.find(n=>n.className==="pair-overview");
     assert.ok(overview,"Overview rendered for a valid pair");
     const cards=overview.children.filter(n=>n.className==="pair-overview-metric");
     assert.deepEqual(cards.map(n=>n["data-pair-overview-metric"]),overviewIds.filter(id=>id!==selected));
     for (const card of cards) {
       const id=card["data-pair-overview-metric"];
+      assertChartDefinition(card,"h4",id);
+      definitionChecks++;
       const values=[lookup(left,id)?.actual,lookup(right,id)?.actual];
       const bars=card.children.filter(n=>n.className==="pair-row");
       if (!values.every(isNumeric)) {
@@ -255,10 +271,12 @@ try {
     .children.find(n=>n["data-pair-overview-metric"]===overviewMetric);
   assert.deepEqual(card().children.filter(n=>n.className==="pair-row").map(n=>n.children[1].children[0].style.width),["0.00%","0.00%"]);
   oa.actual=null;updatePair();
+  assertChartDefinition(card(),"h4",overviewMetric);
+  definitionChecks++;
   assert.equal(card().children.filter(n=>n.className==="pair-row").length,0);
   assert.equal(card().children.some(n=>n.className==="pair-delta"),false);
 } finally {oa.actual=originalA;ob.actual=originalB;}
 rightSelect.value=leftSelect.value;updatePair();
 assert.equal(slots["paired-graphic"].children.length,0,"Same-edition rejection clears overview");
-console.log("Reader pair overview: "+orderedFlows+" ordered flows; "+overviewChecks+" chart rows; zero/missing/same-edition PASS");
+console.log("Reader pair overview: "+orderedFlows+" ordered flows; "+overviewChecks+" chart rows; "+definitionChecks+" exact chart definition links; zero/missing/same-edition PASS");
 console.log("Reader pair coverage: complete/partial, per-side missingness, zero, DOM and chart PASS");

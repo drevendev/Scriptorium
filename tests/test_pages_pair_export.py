@@ -38,6 +38,22 @@ class PairExportTests(unittest.TestCase):
         self.assertIn("JSON/CSV — только совместные измерения", html)
         self.assertIn('class="evidence-actions"', html)
 
+    def test_pair_actions_precede_secondary_content(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        pair = html.split('<section id="pairs"', 1)[1].split('<section id="measurements"', 1)[0]
+        ids = ("pairs-title", "pair-left", "pair-right", "paired-graphic", "share-pair",
+               "pair-rows", "complete-pair", "complete-pair-json", "complete-pair-csv",
+               "complete-pair-rows")
+        positions = [pair.index(f'id="{key}"') for key in ids]
+        self.assertEqual(positions, sorted(positions))
+        for key in ids:
+            self.assertEqual(pair.count(f'id="{key}"'), 1)
+        self.assertLess(pair.index('id="paired-graphic"'), pair.index('class="pair-starters"'))
+        self.assertIn("Сопоставление описательное", pair.split('id="pair-left"', 1)[0])
+        self.assertIn("JSON/CSV содержат только измерения обеих книг из 9 полей", pair)
+        self.assertIn("Полные загрузки ниже включают все 29", pair)
+        self.assertIn("Без JavaScript остаются девять точных строк", pair)
+
     def test_export_is_source_free_scientifically_labeled_and_allowlisted(self):
         js = (ROOT / "assets/pages-reader.js").read_text(encoding="utf-8")
         for claim in (

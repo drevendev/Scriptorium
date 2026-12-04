@@ -546,3 +546,18 @@ footer a { color:#ffdaa3; }
     Keep the pinned coverage/evidence table in A4 output with JavaScript disabled. */
  .trusov-coverage::details-content { content-visibility:visible !important; }
  .trusov-coverage > :not(summary) { display:block !important; } .trusov-coverage table { min-width:0; } .trusov-coverage tr { break-inside:avoid; } }
+
+/* Exact full-pair disclosure is progressive enhancement; the nine-field fallback stays intact. */
+.complete-pair { margin:1.2rem 0; border-top:1px solid var(--line); padding-top:.35rem; min-width:0; }
+.complete-pair[hidden] { display:none !important; }
+.complete-pair summary { cursor:pointer; padding:.75rem 0; min-height:44px; font-weight:700; color:var(--green); }
+.complete-pair summary:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.complete-pair table { min-width:760px; font-variant-numeric:tabular-nums; }
+.complete-pair td { overflow-wrap:anywhere; }
+.complete-pair th small { display:block; font-size:.75rem; }
+@media print {
+ .complete-pair table { min-width:0; width:100%; table-layout:fixed; font-size:9pt; }
+ .complete-pair .table-region { overflow:visible; }
+ .complete-pair th,.complete-pair td { overflow-wrap:anywhere; }
+ .complete-pair tr { break-inside:avoid; }
+}

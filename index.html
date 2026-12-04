@@ -294,7 +294,7 @@
 <p class="permalink-help">Непонятно, что именно измерено? <a href="./metrics.html">Откройте определения всех 29 показателей ↗</a>. В интерактивных таблицах названия метрик ведут к соответствующему определению; без JavaScript доступен полный справочник.</p>
 <div class="pair-view-controls" id="pair-view-controls" hidden>
 <label for="pair-only-shared"><input id="pair-only-shared" type="checkbox" disabled> Только показатели, измеренные в обеих книгах</label>
-<p>Переключатель скрывает неполные строки только в таблице; «нет данных» не означает ноль. Экспорт JSON/CSV/Markdown всегда содержит только совместно измеренные значения. Ссылка на пару не сохраняет этот переключатель.</p>
+<p>Переключатель скрывает неполные строки только в таблице; «нет данных» не означает ноль. JSON/CSV сохраняют совместные измерения из 9 полей, Markdown — все 9 полей; полная таблица из 29 полей находится ниже. Ссылка на пару не сохраняет этот переключатель.</p>
 </div>
 <p id="pair-scroll-help" class="table-scroll-help">Широкую таблицу можно прокручивать вбок: проведите пальцем либо перейдите в область таблицы клавишей Tab и используйте стрелки.</p>
 <div class="table-region" tabindex="0" role="region" aria-label="Таблица сравнения измерений" aria-describedby="pair-scroll-help">
@@ -312,6 +312,17 @@
 <tr data-static-metric="fantlab.punctuation.question.per_1000_words"><th scope="row">Вопросительные знаки</th><td>8.471996376569473</td><td>9.678358068436639</td><td>+1,206</td><td>на 1000 слов</td></tr>
 </tbody></table></div>
 <div class="evidence-actions"><button type="button" id="pair-export" disabled>Скачать сравнение (JSON)</button><button type="button" id="pair-export-csv" disabled>Скачать таблицу (CSV)</button><button type="button" id="pair-export-markdown" disabled>Скачать отчёт (Markdown)</button><span>JSON/CSV — только совместные измерения; Markdown — все 9 полей, включая пропуски · без текста произведений</span></div>
+<details id="complete-pair" class="complete-pair" hidden>
+<summary>Все 29 показателей · точная таблица</summary>
+<p>Те же сохранённые измерения, что в локальном Reader. ABSENT — записи нет; NOT_RUN — не вычислено; UNAVAILABLE — недоступно. Разность справа минус слева дана только для сопоставимых средних и нормированных частот; абсолютные количества и УАСЗ показаны без разности. Все поля — inferred, кроме явно отмеченного расширения Scriptorium. Не рейтинг и не FantLab parity.</p>
+<p id="complete-pair-status" role="status" aria-live="polite"></p>
+<p id="complete-pair-scroll" class="table-scroll-help">На узком экране прокручивайте таблицу вбок пальцем или стрелками после перехода клавишей Tab.</p>
+<div class="table-region" tabindex="0" role="region" aria-label="Полная таблица сравнения 29 метрик" aria-describedby="complete-pair-scroll">
+<table><caption id="complete-pair-caption">Все 29 определений</caption>
+<thead><tr><th scope="col">Метрика</th><th scope="col">Левая книга</th><th scope="col">Правая книга</th><th scope="col">Δ (правая − левая)</th><th scope="col">Единица</th></tr></thead>
+<tbody id="complete-pair-rows"></tbody></table></div>
+<p>Существующие загрузки JSON/CSV/Markdown выше сохраняют прежний девятиполевой формат. Полный автономный отчёт: <a href="https://github.com/drevendev/Scriptorium#readme">команда measured-pair</a>.</p>
+</details>
 <p class="evidence-warning">Сравнение оригинала и перевода станет доступным, когда обе конкретные редакции будут независимо измерены в собственных языковых профилях. Совпадение названия или автора не означает совпадения текста.</p>
 </section>
 <section id="measurements" tabindex="-1" class="workbench" aria-labelledby="measurements-title">

@@ -94,10 +94,10 @@ const updatePair=new Function(
   "getBook","updatePairEditionContext","sharedPairRows","pairCoverageRows",
   "document","el","insertText","unit","label","pretty","exact","pairedIds",
   "pairMetric","pairOnlyShared","pairExportButton","pairCsvButton","pairMarkdownButton","leftSelect","rightSelect",
-  "pairDeltaDescription","pairTableDeltaText","appendMetricDefinition",
+  "pairDeltaDescription","pairTableDeltaText","appendMetricDefinition","renderCompletePair",
   source.slice(viewStart,viewEnd)+"\nreturn updatePair;"
 )(getBook,()=>{},sharedPairRows,pairCoverageRows,document,el,insertText,
-  unit,label,pretty,exact,pairedIds,pairMetric,slots["pair-only-shared"],pairExportButton,pairCsvButton,pairMarkdownButton,leftSelect,rightSelect,pairDeltaDescription,pairTableDeltaText,appendMetricDefinition);
+  unit,label,pretty,exact,pairedIds,pairMetric,slots["pair-only-shared"],pairExportButton,pairCsvButton,pairMarkdownButton,leftSelect,rightSelect,pairDeltaDescription,pairTableDeltaText,appendMetricDefinition,()=>{});
 updatePair();
 const rendered=slots["pair-rows"].children[0].children;
 assert.equal(rendered.length,9);
@@ -280,3 +280,55 @@ rightSelect.value=leftSelect.value;updatePair();
 assert.equal(slots["paired-graphic"].children.length,0,"Same-edition rejection clears overview");
 console.log("Reader pair overview: "+orderedFlows+" ordered flows; "+overviewChecks+" chart rows; "+definitionChecks+" exact chart definition links; zero/missing/same-edition PASS");
 console.log("Reader pair coverage: complete/partial, per-side missingness, zero, DOM and chart PASS");
+
+ // Complete table uses actual retained numeric lexemes and exact decimal subtraction.
+const fullStart=source.indexOf("  // Full-table contract"),fullEnd=source.indexOf("  // Rounded presentation",fullStart);
+assert.ok(fullStart>=0&&fullEnd>fullStart);
+const raw=fs.readFileSync(path.join(root,"assets/evidence-snapshot.json"),"utf8");
+const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair}=
+  new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data",
+    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair};"
+  )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data);
+const snapshot=parseCompleteSnapshot(raw,data);
+const declaredIds=new Set(books.flatMap(b=>b.metrics.map(m=>m.id)));
+let completeCount=0;
+for (const left of books) for (const right of books) {
+  if(left.key===right.key)continue;
+  const rows=completePairRows(snapshot,left.key,right.key);
+  assert.equal(rows.length,29);
+  assert.deepEqual(new Set(rows.map(m=>m.id)),declaredIds);
+  const reverse=completePairRows(snapshot,right.key,left.key);
+  rows.forEach((m,i)=>{
+    for (const [side,book] of [["left",left],["right",right]]) {
+      const row=lookup(book,m.id);
+      assert.equal(m[side].status,row?.status.toUpperCase()||"ABSENT");
+      assert.equal(m[side].value===null,row?.actual==null);
+      if(m[side].value!==null)assert.equal(Number(m[side].value),row.actual);
+    }
+    assert.equal(m.left.value,reverse[i].right.value);
+    if(m.delta!==null)assert.equal(Number(m.delta),-Number(reverse[i].delta)||0);
+    if(!m.deltaUnit||m.left.value===null||m.right.value===null)assert.equal(m.delta,null);
+    completeCount++;
+  });
+}
+assert.equal(completeCount,3190);
+assert.equal(completeDelta("1.000000000000000001","1.000000000000000002"),"0.000000000000000001");
+assert.equal(completeDelta("1e-3","0.0020"),"0.0010");
+assert.equal(completeDelta("0.00","0"),"0.00");
+assert.throws(()=>completeDelta("NaN","0"));
+assert.throws(()=>completeDelta("1e9999","0"));
+assert.throws(()=>completePairRows(snapshot,"anna","anna"));
+assert.throws(()=>completePairRows(snapshot,"anna","petersburg"));
+for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status"])slots[id]=new Node(id);
+slots["pair-only-shared"].checked=false;
+renderCompletePair(anna,beketova);
+assert.equal(slots["complete-pair-rows"].children[0].children.length,29);
+assert.ok(slots["complete-pair-rows"].children[0].children.some(row=>row.children[2].textContent==="ABSENT"));
+slots["pair-only-shared"].checked=true;
+renderCompletePair(anna,beketova);
+assert.equal(slots["complete-pair-rows"].children[0].children.length,
+  completePairRows(snapshot,"anna","beketova").filter(m=>m.left.value!==null&&m.right.value!==null).length);
+renderCompletePair(null,null);
+assert.equal(slots["complete-pair"].hidden,true);
+assert.equal(slots["complete-pair-rows"].children.length,0);
+console.log("Full exact comparison: 3190 rows, all ordered pairs, filter and missing states PASS");

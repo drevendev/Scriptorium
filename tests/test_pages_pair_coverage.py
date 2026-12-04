@@ -1,5 +1,7 @@
 """Reader paired comparison distinguishes missing values from true measurements."""
 from pathlib import Path
+import json
+from scriptorium.metric_catalog import build_catalog
 import shutil
 import subprocess
 import unittest
@@ -7,6 +9,12 @@ import unittest
 ROOT=Path(__file__).resolve().parents[1]
 
 class PairCoverageTests(unittest.TestCase):
+    def test_complete_table_matches_installed_contract(self):
+        js=(ROOT/"assets/pages-reader.js").read_text(encoding="utf-8")
+        definitions=json.loads(js.split("const completeMetricDefinitions = ",1)[1].split(";",1)[0])
+        expected=[{k: row[k] for k in ("id", "label", "unit")} for row in build_catalog(language="ru")["metrics"]]
+        self.assertEqual(definitions,expected)
+
     def test_dom_and_static_scientific_caveat(self):
         html=(ROOT/"index.html").read_text(encoding="utf-8")
         js=(ROOT/"assets/pages-reader.js").read_text(encoding="utf-8")

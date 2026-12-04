@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 655
+STATE_REVISION: 656
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-04
-LAST_RESULT: #698 merged at 4163495e; standalone 29-field measured-pair HTML accepted. Exact master Reader/Pages push runs 47276484440/47276484483 succeeded. Public rhythm overview is the next independent Reader slice.
+LAST_RESULT: #713 merged at 698c06af; public three-rhythm overview accepted. Exact master Reader/Pages push runs 47301473070/47301473127 succeeded (branch-root publication probe step succeeded; deployment job skipped). Complete exact pair table is the next Reader slice.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PAIR-OVERVIEW-001
-ISSUE: follow-on to #283/#277 and merged #698
+UNIT_ID: SCRIP-READER-PAIR-COMPLETE-001
+ISSUE: follow-on to merged #698/#713
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-reader-pair-overview
-BASE: 4163495e13e6a3e053fc173d87559177b353beee
+BRANCH: scrip-reader-pair-complete
+BASE: 698c06afa9c03479a3b91b9ee36b81e2f5b3570f
 
-ACCEPTANCE: public pair chooser displays three core rhythm charts without duplicating the selected metric, with per-metric zero-based scales, explicit translator labels, units and missingness. All 110 ordered pairs, real browser desktop/mobile and preserved nine-field table/exports and no-script fallback. No source prose, new measurements or parity.
+ACCEPTANCE: optional full 29-field exact-decimal table for any measured pair, explicit absent/not-run/unavailable, signed normalized/mean deltas only, compatible installed definitions, shared-only filter and preserved legacy nine-field table/exports and no-script fallback. All 110 ordered pairs and real browser desktop/mobile. No source prose, new measurements or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,6 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Public measured-edition rhythm overview (follow-on #698, #283/#277) | Three visible core measures for any pair; chart selection, exact table, exports and no-script fallback preserved | Later exact-head CI and visual acceptance |
 | P1 | Public complete measured-pair table | Reuse installed 29-field contract, exact decimal strings, missing statuses and no raw count deltas; preserve existing nine-field export contract | Separate bounded delivery after overview |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

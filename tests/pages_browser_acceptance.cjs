@@ -234,8 +234,19 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await page.locator("#pair-right").selectOption("beketova");
   assert.match(await page.locator("#pair-status").innerText(), /7 из 9/);
   assert.match(await page.locator("#pair-status").innerText(), /слева 0, справа 2/);
+  // Primary selection precedes secondary share/preset actions in DOM and keyboard order.
+  assert.equal(await page.locator("#pair-left").evaluate(node => {
+    const after = selector => Boolean(node.compareDocumentPosition(document.querySelector(selector))
+      & Node.DOCUMENT_POSITION_FOLLOWING);
+    return after("#paired-graphic") && after("#share-pair") && after(".pair-starters");
+  }), true, tag + ": action-first comparison");
+  await page.locator("#pairs .controls").screenshot({
+    path: path.join(evidenceDir, tag + "-pair-controls.png"), animations: "disabled" });
   const fullPair=page.locator("#complete-pair");
   await fullPair.locator("summary").click();
+  assert.equal(await fullPair.locator("#complete-pair-json").evaluate(node =>
+    Boolean(node.compareDocumentPosition(document.querySelector("#complete-pair-rows"))
+      & Node.DOCUMENT_POSITION_FOLLOWING)), true, tag + ": full downloads precede rows");
   assert.equal(await fullPair.locator("tbody tr").count(),29);
   assert.equal(await fullPair.locator('[data-complete-metric="fantlab.general.mean_word_length_chars"] td').first().innerText(),"4.9825511029930425");
   assert.match(await fullPair.locator("tbody").innerText(),/ABSENT/);
@@ -264,6 +275,8 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
       assert.ok(content.includes('"ABSENT"'));
     }
   }
+  await fullPair.locator(".evidence-actions").screenshot({
+    path: path.join(evidenceDir, tag + "-complete-pair-downloads.png"), animations: "disabled" });
   await fullPair.locator("summary").click();
   assert.equal(await page.locator("#pair-rows tr").count(), 7);
   assert.equal(await fullPair.locator("tbody tr").count(),10);

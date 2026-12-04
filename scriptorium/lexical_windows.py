@@ -4,7 +4,7 @@ from __future__ import annotations
 from hashlib import sha256
 
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, rolling_unique_dictionary_counts
+from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_unique_dictionary_counts
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
@@ -14,15 +14,24 @@ def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
     """Summarize every complete step-one window; never emit individual counts or forms."""
     if type(window_size) is not int or not 1 <= window_size <= 100000:
         raise ValueError("window size must be an integer from 1 to 100000")
-    counts = rolling_unique_dictionary_counts(lexemes, window_size, set(lexemes))
-    total = sum(counts)
+    count = total = 0
+    minimum = maximum = None
+    for distinct in _iter_rolling_unique_dictionary_counts(
+        lexemes, window_size, set(lexemes)
+    ):
+        count += 1
+        total += distinct
+        if minimum is None or distinct < minimum:
+            minimum = distinct
+        if maximum is None or distinct > maximum:
+            maximum = distinct
     return {
-        "window_count": len(counts),
+        "window_count": count,
         "sum_distinct_forms": total,
-        "min_distinct_forms": min(counts) if counts else None,
-        "max_distinct_forms": max(counts) if counts else None,
-        "mean_distinct_forms": round(total / len(counts), 6) if counts else None,
-        "status": "OBSERVED" if counts else "INSUFFICIENT_TOKENS",
+        "min_distinct_forms": minimum,
+        "max_distinct_forms": maximum,
+        "mean_distinct_forms": round(total / count, 6) if count else None,
+        "status": "OBSERVED" if count else "INSUFFICIENT_TOKENS",
     }
 
 

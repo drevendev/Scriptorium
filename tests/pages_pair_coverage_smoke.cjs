@@ -285,10 +285,12 @@ console.log("Reader pair coverage: complete/partial, per-side missingness, zero,
 const fullStart=source.indexOf("  // Full-table contract"),fullEnd=source.indexOf("  // Rounded presentation",fullStart);
 assert.ok(fullStart>=0&&fullEnd>fullStart);
 const raw=fs.readFileSync(path.join(root,"assets/evidence-snapshot.json"),"utf8");
-const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair}=
-  new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data",
-    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair};"
-  )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data);
+const csvStart=source.indexOf("  function csvText(value) {"),csvEnd=source.indexOf("  function serializePairCsv(report)",csvStart);
+const csvText=new Function(source.slice(csvStart,csvEnd)+"\nreturn csvText;")();
+const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv}=
+  new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data","csvText",
+    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv};"
+  )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data,csvText);
 const snapshot=parseCompleteSnapshot(raw,data);
 const declaredIds=new Set(books.flatMap(b=>b.metrics.map(m=>m.id)));
 let completeCount=0;
@@ -319,7 +321,7 @@ assert.throws(()=>completeDelta("NaN","0"));
 assert.throws(()=>completeDelta("1e9999","0"));
 assert.throws(()=>completePairRows(snapshot,"anna","anna"));
 assert.throws(()=>completePairRows(snapshot,"anna","petersburg"));
-for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status"])slots[id]=new Node(id);
+for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status","complete-pair-json","complete-pair-csv"])slots[id]=new Node(id);
 slots["pair-only-shared"].checked=false;
 renderCompletePair(anna,beketova);
 assert.equal(slots["complete-pair-rows"].children[0].children.length,29);
@@ -332,3 +334,47 @@ renderCompletePair(null,null);
 assert.equal(slots["complete-pair"].hidden,true);
 assert.equal(slots["complete-pair-rows"].children.length,0);
 console.log("Full exact comparison: 3190 rows, all ordered pairs, filter and missing states PASS");
+
+let exported=0;
+for(const a of books)for(const b of books){
+  if(a.key===b.key)continue;
+  const report=buildCompletePairExport(snapshot,a,b);
+  assert.equal(report.schema,"scriptorium-ru-complete-pair-v1");
+  assert.equal(report.selection_scope,"all_definitions");
+  assert.equal(report.text_included,false);
+  assert.equal(report.left.source_sha256,a.source_sha256);
+  assert.equal(report.right.evidence_blob_sha1,b.blob_sha1);
+  assert.deepEqual(report.right.translator,b.translator);
+  assert.equal(report.metrics.length,29);
+  const expected=completePairRows(snapshot,a.key,b.key);
+  report.metrics.forEach((m,i)=>{
+    const row=expected[i];
+    assert.deepEqual([m.id,m.left_status,m.left_actual,m.right_status,m.right_actual,m.delta_right_minus_left],
+      [row.id,row.left.status,row.left.value,row.right.status,row.right.value,row.delta]);
+    assert.equal(m.delta_unit,row.deltaUnit?(row.unit==="percent"?"percentage_points":row.unit):null);
+  });
+  const csv=serializeCompletePairCsv(report),lines=csv.trimEnd().split("\r\n");
+  assert.equal(lines.length,30);
+  assert.ok(lines[0].startsWith("\uFEFFschema,"));
+  report.metrics.forEach((m,i)=>assert.ok(lines[i+1].endsWith(","+
+    [m.left_actual,m.right_actual,m.delta_right_minus_left].map(v=>v??"").join(","))));
+  assert.equal(JSON.stringify(report),JSON.stringify(buildCompletePairExport(snapshot,a,b)));
+  exported++;
+}
+assert.equal(exported,110);
+assert.equal(buildCompletePairExport(snapshot,anna,anna),null);
+assert.equal(buildCompletePairExport(snapshot,anna,{...beketova,profiles:{...beketova.profiles,metrics:"wrong"}}),null);
+assert.equal(buildCompletePairExport(snapshot,anna,null),null);
+const fullReport=buildCompletePairExport(snapshot,anna,beketova);
+assert.ok(fullReport.metrics.some(m=>m.right_status==="ABSENT"&&m.right_actual===null));
+assert.ok(fullReport.metrics.some(m=>m.left_status==="NOT_RUN"&&m.left_actual===null));
+assert.ok(fullReport.metrics.some(m=>m.left_status==="UNAVAILABLE"&&m.left_actual===null));
+assert.ok(fullReport.metrics.some(m=>m.left_actual==="4.9825511029930425"));
+assert.throws(()=>serializeCompletePairCsv({...fullReport,metrics:[{...fullReport.metrics[0],left_actual:"=1+1"}]}));
+assert.equal(slots["complete-pair-json"].disabled,true);
+assert.equal(slots["complete-pair-csv"].disabled,true);
+renderCompletePair(anna,beketova);
+assert.equal(slots["complete-pair-json"].disabled,false);
+assert.equal(slots["complete-pair-csv"].disabled,false);
+console.log("Full exact JSON/CSV: 110 ordered pairs, 3190 rows, metadata, refusal and controls PASS");
+

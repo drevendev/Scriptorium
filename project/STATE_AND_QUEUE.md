@@ -1,28 +1,29 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 654
+STATE_REVISION: 655
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-02
-LAST_RESULT: #697 merged at 3c9219a2; arbitrary 29-field measured-edition CLI accepted. Master push Reader and Pages workflows succeeded. Next: standalone visual measured pair.
+LAST_COMMITTED_RUN_AT: 2026-12-04
+LAST_RESULT: #698 merged at 4163495e; standalone 29-field measured-pair HTML accepted. Exact master Reader/Pages push runs 47276484440/47276484483 succeeded. Public rhythm overview is the next independent Reader slice.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-MEASURED-PAIR-HTML-001
-ISSUE: follow-on to #283/#277
+UNIT_ID: SCRIP-READER-PAIR-OVERVIEW-001
+ISSUE: follow-on to #283/#277 and merged #698
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: scrip-measured-pair-html
-BASE: 3c9219a2066112d68205475826c70767663e8239
+BRANCH: scrip-reader-pair-overview
+BASE: 4163495e13e6a3e053fc173d87559177b353beee
 
-ACCEPTANCE: standalone measured-pair HTML uses the accepted report without recomputing metrics; 29 exact rows, six labelled meters, shared zero-based scales, provenance and explicit missingness. All 55 pairs and reversals, installed-wheel replay and offline Chromium desktop/mobile/320px/keyboard/A4 acceptance; inspect real screenshots later. No source prose, new measurements or parity.
+ACCEPTANCE: public pair chooser displays three core rhythm charts without duplicating the selected metric, with per-metric zero-based scales, explicit translator labels, units and missingness. All 110 ordered pairs, real browser desktop/mobile and preserved nine-field table/exports and no-script fallback. No source prose, new measurements or parity.
 
 ## Next user-visible milestone and compact queue
 
-Milestone: make reviewed measured-work comparisons useful from the installed Reader, then extend source-backed coverage with modernist fiction and nonfiction.
+Milestone: make reviewed measured-work comparisons useful in the browser as well as the installed Reader; then extend source-backed coverage with modernist fiction and nonfiction.
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Standalone visual measured-edition comparison (follow-on #697, #283/#277) | Exact 29 fields, 55 pairs, six shared-scale meters, source-free installed-wheel replay and browser/print acceptance | Later exact-head CI and visual acceptance |
+| P1 | Public measured-edition rhythm overview (follow-on #698, #283/#277) | Three visible core measures for any pair; chart selection, exact table, exports and no-script fallback preserved | Later exact-head CI and visual acceptance |
+| P1 | Public complete measured-pair table | Reuse installed 29-field contract, exact decimal strings, missing statuses and no raw count deltas; preserve existing nine-field export contract | Separate bounded delivery after overview |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |
 | P1 held | #641 separate 1922 Kropotkin intake | Exact carrier, title/imprint and physical body/index boundary; verify rights and count separately | Regional PDF 180860382 bytes exceeds web fetch cap; local DNS failed; RSL catalogue exposes an interactive viewer but no static scan link in the retrieved HTML; 322-page USFEU record not interchangeable |

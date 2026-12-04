@@ -13,6 +13,8 @@ const PUBLISHED = Object.freeze([
   "lexical-pairs.html",
   "robinson-pair.html",
   "assets/robinson-pair.json",
+  "klim-samgin.html",
+  "assets/klim-samgin-diagnostic.json",
   "n-uncertainty.html",
   "assets/pages-reader.css",
   "assets/pages-reader.js",

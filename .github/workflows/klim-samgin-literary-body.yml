@@ -8,6 +8,8 @@ on:
       - "scriptorium/klim_samgin_literary_body_impl.py"
       - "scriptorium/klim_samgin_diagnostic.py"
       - "scriptorium/metrics.py"
+      - "scriptorium/dialogue.py"
+      - "scriptorium/vocabulary.py"
       - "tests/test_klim_samgin_diagnostic.py"
       - "scriptorium/klim_samgin_body_surface.py"
       - "scriptorium/klim_samgin_direct_poemx1_surface.py"

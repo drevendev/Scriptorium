@@ -9,6 +9,7 @@ on:
       - "lexical-grin.html"
       - "lexical-pairs.html"
       - "robinson-pair.html"
+      - "klim-samgin.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -31,6 +32,7 @@ on:
       - "lexical-grin.html"
       - "lexical-pairs.html"
       - "robinson-pair.html"
+      - "klim-samgin.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -124,6 +126,8 @@ jobs:
           cp lexical-grin.html build/branch-root-preview/lexical-grin.html
           cp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cp robinson-pair.html build/branch-root-preview/robinson-pair.html
+          cp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json
           cp assets/robinson-pair.json build/branch-root-preview/assets/robinson-pair.json
           cp metrics.html build/branch-root-preview/metrics.html
           cp assets/pages-reader.css build/branch-root-preview/assets/pages-reader.css
@@ -177,6 +181,8 @@ jobs:
           cmp lexical-grin.html build/branch-root-preview/lexical-grin.html
           cmp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cmp robinson-pair.html build/branch-root-preview/robinson-pair.html
+          cmp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cmp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json
           cmp assets/robinson-pair.json build/branch-root-preview/assets/robinson-pair.json
           cmp assets/n-uncertainty-anna.json build/branch-root-preview/assets/n-uncertainty-anna.json
           cmp assets/n-uncertainty-resurrection-summary.json build/branch-root-preview/assets/n-uncertainty-resurrection-summary.json

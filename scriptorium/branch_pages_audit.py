@@ -21,6 +21,7 @@ PAGES = (
     "lexical-grin.html",
     "lexical-pairs.html",
     "robinson-pair.html",
+    "klim-samgin.html",
     "voice/index.html",
 )
 REQUIRED_ASSETS = (
@@ -42,6 +43,7 @@ REQUIRED_ASSETS = (
     "assets/grin-lexical-diagnostic.csv",
     "assets/lexical-pairs.csv",
     "assets/robinson-pair.json",
+    "assets/klim-samgin-diagnostic.json",
     "voice/holdout-three.csv",
 )
 

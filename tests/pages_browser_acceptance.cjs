@@ -661,6 +661,7 @@ async function inspectLiveLexical(browser, origin, evidenceDir) {
         fullPage: true, animations: "disabled",
       });
         await require("./pages_robinson_pair_check.cjs").inspectRobinson(page,origin,evidenceDir,name);
+        await require("./pages_klim_samgin_check.cjs").inspectSamgin(page,origin,evidenceDir,name);
     } finally { await page.close(); }
   }
 }

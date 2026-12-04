@@ -339,6 +339,20 @@ def build_manifest(
     lst_contract: Mapping[str, object], part2_resolution_manifest: Mapping[str, object], *,
     research_date: str, fetcher: Callable[..., dict[str, object]] = fetch_pinned_wikitext,
 ) -> dict[str, object]:
+    manifest, _ = _build_manifest_and_body(
+        revision_manifests, dependency_revision_manifest, body_surface_manifest,
+        direct_poemx1_manifest, lst_contract, part2_resolution_manifest,
+        research_date=research_date, fetcher=fetcher,
+    )
+    return manifest
+
+
+def _build_manifest_and_body(
+    revision_manifests: Sequence[Mapping[str, object]], dependency_revision_manifest: Mapping[str, object],
+    body_surface_manifest: Mapping[str, object], direct_poemx1_manifest: Mapping[str, object],
+    lst_contract: Mapping[str, object], part2_resolution_manifest: Mapping[str, object], *,
+    research_date: str, fetcher: Callable[..., dict[str, object]] = fetch_pinned_wikitext,
+) -> tuple[dict[str, object], str]:
     if len(revision_manifests) != 4:
         raise ValueError("exactly four Klim parent revision manifests are required")
     if not research_date:
@@ -449,7 +463,7 @@ def build_manifest(
         "m2_parity_admissible": False,
     }
     validate_manifest(manifest)
-    return manifest
+    return manifest, composite
 
 
 def validate_manifest(manifest: Mapping[str, object]) -> None:
@@ -516,8 +530,22 @@ def replay_manifest(
     lst_contract: Mapping[str, object], part2_resolution_manifest: Mapping[str, object],
     manifest: Mapping[str, object], *, fetcher: Callable[..., dict[str, object]] = fetch_pinned_wikitext,
 ) -> dict[str, object]:
+    receipt, _ = _replay_verified_body(
+        revision_manifests, dependency_revision_manifest, body_surface_manifest,
+        direct_poemx1_manifest, lst_contract, part2_resolution_manifest,
+        manifest, fetcher=fetcher,
+    )
+    return receipt
+
+
+def _replay_verified_body(
+    revision_manifests: Sequence[Mapping[str, object]], dependency_revision_manifest: Mapping[str, object],
+    body_surface_manifest: Mapping[str, object], direct_poemx1_manifest: Mapping[str, object],
+    lst_contract: Mapping[str, object], part2_resolution_manifest: Mapping[str, object],
+    manifest: Mapping[str, object], *, fetcher: Callable[..., dict[str, object]] = fetch_pinned_wikitext,
+) -> tuple[dict[str, object], str]:
     validate_manifest(manifest)
-    observed = build_manifest(
+    observed, body = _build_manifest_and_body(
         revision_manifests, dependency_revision_manifest, body_surface_manifest,
         direct_poemx1_manifest, lst_contract, part2_resolution_manifest,
         research_date=str(manifest["research_date"]), fetcher=fetcher,
@@ -536,7 +564,7 @@ def replay_manifest(
         "source_text_included": False,
         "fantlab_source_edition_match": "unknown",
         "m2_parity_admissible": False,
-    }
+    }, body
 
 
 def _revision_args(parser: argparse.ArgumentParser) -> None:
@@ -569,6 +597,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     _revision_args(replay)
     replay.add_argument("--manifest", type=Path, required=True)
     replay.add_argument("--receipt", type=Path, required=True)
+    replay.add_argument("--diagnostic-output", type=Path,
+                        help="Create a separate aggregate-only, source-unmatched metric report.")
     args = parser.parse_args(argv)
     revisions, dependency, body_surface, direct, lst, resolution = _inputs(args)
     if args.command == "capture":
@@ -579,6 +609,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_json(args.output, manifest)
         return 0
     manifest = _load_json(args.manifest)
-    receipt = replay_manifest(revisions, dependency, body_surface, direct, lst, resolution, manifest)
+    if args.diagnostic_output is None:
+        receipt = replay_manifest(revisions, dependency, body_surface, direct, lst, resolution, manifest)
+    else:
+        from .klim_samgin_diagnostic import build_diagnostic, write_new
+
+        if args.diagnostic_output.resolve() == args.receipt.resolve():
+            parser.error("diagnostic output and replay receipt must be distinct")
+        if args.diagnostic_output.exists():
+            parser.error("diagnostic output already exists")
+        receipt, diagnostic = build_diagnostic(
+            revisions, dependency, body_surface, direct, lst, resolution, manifest,
+        )
+        write_new(args.diagnostic_output, diagnostic)
     _write_json(args.receipt, receipt)
     return 0

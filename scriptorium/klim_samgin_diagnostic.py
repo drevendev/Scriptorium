@@ -1,0 +1,153 @@
+"""Measure the exact frozen Klim Samgin reconstruction without retaining prose."""
+from __future__ import annotations
+
+from decimal import Decimal
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import platform
+
+from . import klim_samgin_literary_body as freeze  # installs the public extraction stages
+from .klim_samgin_literary_body_impl import _replay_verified_body
+from .metrics import METRIC_CONTRACT_ID, METRIC_DEFINITIONS, SCHEMA_VERSION, analyze_deterministic_metrics
+from .single_page_body import fetch_pinned_wikitext
+
+BODY_SHA256 = "4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288"
+BODY_CHARACTERS = 3_810_618
+BODY_BYTES = 6_958_930
+REFERENCES = {
+    "fantlab.general.characters": "3789857",
+    "fantlab.general.words": "531192",
+    "fantlab.general.mean_word_length_chars": "5.35",
+    "fantlab.general.mean_sentence_length_chars": "72.22",
+    "fantlab.dialogue.mean_narration_sentence_length_chars": "100.85",
+    "fantlab.dialogue.mean_dialogue_sentence_length_chars": "51.61",
+    "fantlab.dialogue.share_percent": "41.69",
+    "fantlab.dialogue.author_text_inside_dialogue_percent": "13.14",
+    "fantlab.vocabulary.unique_words": "25241",
+    "fantlab.vocabulary.active_dictionary": "21135",
+    "fantlab.vocabulary.active_nondictionary": "4106",
+    "fantlab.vocabulary.uasz_3000": "1279.70",
+    "fantlab.vocabulary.uasz_10000": "2996.37",
+    "fantlab.vocabulary.uasz_100000": "11446.80",
+    **{f"fantlab.punctuation.{key}.per_1000_words": value for key, value in (
+        ("comma", "176.19"), ("period", "60.76"), ("dash", "39.96"),
+        ("exclamation", "8.93"), ("question", "11.89"), ("ellipsis", "8.04"),
+        ("exclamation_ellipsis", "0.09"), ("question_ellipsis", "0.07"),
+        ("triple_exclamation", "0.00"), ("question_exclamation", "0.00"),
+        ("quote", "14.83"), ("parentheses", "0.11"), ("colon", "15.73"),
+        ("semicolon", "4.03"),
+    )},
+}
+UNBOUND = frozenset({
+    "fantlab.vocabulary.active_dictionary", "fantlab.vocabulary.active_nondictionary",
+    "fantlab.vocabulary.uasz_3000", "fantlab.vocabulary.uasz_10000",
+    "fantlab.vocabulary.uasz_100000",
+})
+OPTIONAL = frozenset({
+    "fantlab.dialogue.mean_narration_sentence_length_chars",
+    "fantlab.dialogue.mean_dialogue_sentence_length_chars",
+    "fantlab.dialogue.author_text_inside_dialogue_percent",
+})
+
+
+def _rows(analysis):
+    metrics = analysis["metrics"]
+    if set(metrics) != set(METRIC_DEFINITIONS) or len(metrics) != 29:
+        raise ValueError("Klim metric inventory drift")
+    if set(REFERENCES) != set(metrics) - {"scriptorium.general.sentences"}:
+        raise ValueError("Klim reference inventory drift")
+    rows = []
+    for key in sorted(metrics):
+        record = metrics[key]
+        unit, _, compatibility = METRIC_DEFINITIONS[key]
+        if record["unit"] != unit or record["compatibility_status"] != compatibility:
+            raise ValueError("Klim metric definition drift")
+        value = record["value"]
+        reference = REFERENCES.get(key)
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+            raise ValueError("invalid numeric metric")
+        if key in UNBOUND:
+            if value is not None:
+                raise ValueError("dictionary-unbound metric must be null")
+            status = "NOT_RUN_DICTIONARY_UNBOUND"
+        elif value is None:
+            if key not in OPTIONAL:
+                raise ValueError("required metric missing")
+            status = "UNAVAILABLE_NO_OBSERVATIONS"
+        else:
+            status = "DIAGNOSTIC_SOURCE_UNMATCHED" if reference is not None else "MEASURED_REFERENCE_UNAVAILABLE"
+        delta = (str(Decimal(str(value)) - Decimal(reference))
+                 if value is not None and reference is not None else None)
+        rows.append({"metric_id": key, "actual": value, "unit": unit,
+                     "compatibility_status": compatibility, "fantlab_display": reference,
+                     "actual_minus_fantlab_display_decimal": delta, "result": status})
+    return rows
+
+
+def _check_pin(manifest):
+    freeze.validate_manifest(manifest)
+    identity = manifest["composite_identity"]
+    if (identity["raw_sha256"] != BODY_SHA256
+            or identity["normalized_sha256"] != BODY_SHA256
+            or identity["character_count_including_spaces"] != BODY_CHARACTERS
+            or identity["normalized_character_count_including_spaces"] != BODY_CHARACTERS
+            or identity["utf8_byte_count"] != BODY_BYTES):
+        raise ValueError("Klim composite differs from retained canonical pin")
+
+
+def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolution, manifest,
+                     *, fetcher=fetch_pinned_wikitext):
+    _check_pin(manifest)
+    if len(revisions) != 4 or any(
+        item.get("legal_basis") != "public_domain_original_russian_work"
+        for item in [*revisions, dependency]
+    ):
+        raise ValueError("Klim source rights basis not established")
+    receipt, body = _replay_verified_body(
+        revisions, dependency, body_surface, direct, lst, resolution, manifest, fetcher=fetcher,
+    )
+    if (len(body) != BODY_CHARACTERS or len(body.encode("utf-8")) != BODY_BYTES
+            or sha256(body.encode("utf-8")).hexdigest() != BODY_SHA256
+            or receipt.get("verified") is not True
+            or receipt.get("source_text_included") is not False):
+        raise ValueError("Klim verified body identity drift")
+    analysis = analyze_deterministic_metrics(body)
+    if (analysis["schema_version"] != SCHEMA_VERSION
+            or analysis["metric_contract_id"] != METRIC_CONTRACT_ID
+            or analysis["normalized_sha256"] != BODY_SHA256
+            or analysis["dependencies"]["vocabulary_dictionary"] is not None
+            or analysis["metrics"]["fantlab.general.characters"]["value"] != BODY_CHARACTERS):
+        raise ValueError("Klim analyzer identity drift")
+    return receipt, {
+        "diagnostic_version": "scriptorium-klim-samgin-field-diagnostic-v1",
+        "candidate_id": "gorky-klim-samgin-ru",
+        "source_text_included": False,
+        "source_text_committed": False,
+        "body_identity": {"raw_sha256": BODY_SHA256, "normalized_sha256": BODY_SHA256,
+                          "character_count_including_spaces": BODY_CHARACTERS,
+                          "utf8_byte_count": BODY_BYTES,
+                          "parent_revision_ids": [5733765, 5198033, 5138882, 5724453],
+                          "dependency_revision_id": 2366546,
+                          "evidence_class": "candidate_specific_inferred_reconstruction"},
+        "scriptorium": {"schema_version": SCHEMA_VERSION, "metric_contract_id": METRIC_CONTRACT_ID,
+                        "profiles": analysis["profiles"], "python_version": platform.python_version(),
+                        "vocabulary_dictionary_dependency": None},
+        "fantlab": {"analysis_url": "https://fantlab.ru/work427585/lp",
+                    "analysis_date": "2022-09-19", "reference_observed_date": "2026-12-04",
+                    "source_edition_disclosed": False, "source_bytes_disclosed": False},
+        "comparison_policy": {"class": "diagnostic_unmatched_source",
+                              "rounding_evidence": "UNKNOWN",
+                              "delta": "decimal difference between calculated and displayed values; not a parity test"},
+        "metric_rows": _rows(analysis),
+        "gates": {"calibration_size_met": True, "historical_render_equivalence_proven": False,
+                  "fantlab_source_edition_match": "unknown", "m2_parity_admissible": False,
+                  "m2_weight": 0, "public_reader_release": "REQUIRES_SEPARATE_REVIEW"},
+    }
+
+
+def write_new(path: Path, artifact):
+    data = json.dumps(artifact, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(data)

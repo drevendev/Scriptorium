@@ -79,6 +79,7 @@
   const pairMarkdownButton = el("pair-export-markdown");
   const libraryCsvButton = el("library-export-csv");
   let data;
+  let completeSnapshot;
   let currentBook = "anna";
   let currentChart = "fantlab.dialogue.share_percent";
   let sortChart = false;
@@ -1471,6 +1472,263 @@
       : "Сопоставляются две отдельные русскоязычные редакции. Разница не доказывает влияние автора или совпадение с входом FantLab.";
   }
 
+
+  // Full-table contract is cross-checked against the installed metric catalog.
+  // The legacy nine-field comparison/export schema is deliberately unchanged.
+  const completeMetricDefinitions = [
+    {
+      "id": "fantlab.dialogue.author_text_inside_dialogue_percent",
+      "label": "Авторские ремарки внутри диалогов",
+      "unit": "percent"
+    },
+    {
+      "id": "fantlab.dialogue.mean_dialogue_sentence_length_chars",
+      "label": "Длина реплики",
+      "unit": "characters/sentence"
+    },
+    {
+      "id": "fantlab.dialogue.mean_narration_sentence_length_chars",
+      "label": "Авторская фраза",
+      "unit": "characters/sentence"
+    },
+    {
+      "id": "fantlab.dialogue.share_percent",
+      "label": "Доля диалогов",
+      "unit": "percent"
+    },
+    {
+      "id": "fantlab.general.characters",
+      "label": "Символы с пробелами",
+      "unit": "characters"
+    },
+    {
+      "id": "fantlab.general.mean_sentence_length_chars",
+      "label": "Средняя длина предложения",
+      "unit": "characters/sentence"
+    },
+    {
+      "id": "fantlab.general.mean_word_length_chars",
+      "label": "Средняя длина слова",
+      "unit": "characters/word"
+    },
+    {
+      "id": "fantlab.general.words",
+      "label": "Слова",
+      "unit": "words"
+    },
+    {
+      "id": "fantlab.punctuation.colon.per_1000_words",
+      "label": "Двоеточия",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.comma.per_1000_words",
+      "label": "Запятые",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.dash.per_1000_words",
+      "label": "Тире и дефисы",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.ellipsis.per_1000_words",
+      "label": "Многоточия",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.exclamation.per_1000_words",
+      "label": "Восклицания",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.exclamation_ellipsis.per_1000_words",
+      "label": "Восклицание + многоточие",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.parentheses.per_1000_words",
+      "label": "Скобки",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.period.per_1000_words",
+      "label": "Точки",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.question.per_1000_words",
+      "label": "Вопросы",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.question_ellipsis.per_1000_words",
+      "label": "Вопрос + многоточие",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.question_exclamation.per_1000_words",
+      "label": "Вопрос + восклицание",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.quote.per_1000_words",
+      "label": "Кавычки",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.semicolon.per_1000_words",
+      "label": "Точки с запятой",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.punctuation.triple_exclamation.per_1000_words",
+      "label": "Тройное восклицание",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "id": "fantlab.vocabulary.active_dictionary",
+      "label": "Словарные формы",
+      "unit": "words"
+    },
+    {
+      "id": "fantlab.vocabulary.active_nondictionary",
+      "label": "Внесловарные формы",
+      "unit": "words"
+    },
+    {
+      "id": "fantlab.vocabulary.uasz_10000",
+      "label": "УАСЗ · окно 10 000",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "id": "fantlab.vocabulary.uasz_100000",
+      "label": "УАСЗ · окно 100 000",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "id": "fantlab.vocabulary.uasz_3000",
+      "label": "УАСЗ · окно 3 000",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "id": "fantlab.vocabulary.unique_words",
+      "label": "Уникальные словоформы",
+      "unit": "words"
+    },
+    {
+      "id": "scriptorium.general.sentences",
+      "label": "Предложения Scriptorium",
+      "unit": "sentences"
+    }
+  ];
+  const completeDeltaUnits = {
+    "percent":"п.п.", "characters/word":"симв./слово",
+    "characters/sentence":"симв./предл.", "occurrences/1000_words":"на 1000 слов"
+  };
+  const completeUnitLabels = {
+    "characters":"символы с пробелами","words":"слова","sentences":"предложения",
+    "characters/word":"симв./слово","characters/sentence":"симв./предл.",
+    "percent":"%","occurrences/1000_words":"на 1000 слов",
+    "unique_dictionary_words/window":"уникальные словарные формы / окно"
+  };
+  function completeDecimalParts(value) {
+    // Bounds exceed every retained observation; reject rather than round drift.
+    const match=typeof value==="string" && value.length<=80 &&
+      /^(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(value);
+    if (!match) throw Error("Некорректное точное измерение");
+    const exponent=Number(match[3]||0);
+    if (!Number.isSafeInteger(exponent)||Math.abs(exponent)>60)
+      throw Error("Недопустимый масштаб измерения");
+    const fraction=match[2]||"";
+    let coefficient=BigInt(match[1]+fraction),scale=fraction.length-exponent;
+    if (scale<0) { coefficient*=10n**BigInt(-scale);scale=0; }
+    if (scale>80 || coefficient.toString().length>80)
+      throw Error("Недопустимая точность измерения");
+    return {coefficient,scale};
+  }
+  function completeDecimalText(coefficient,scale) {
+    const sign=coefficient<0n?"-":"";
+    const digits=(coefficient<0n?-coefficient:coefficient).toString().padStart(scale+1,"0");
+    return sign+(scale?digits.slice(0,-scale)+"."+digits.slice(-scale):digits);
+  }
+  function completeDelta(left,right) {
+    const a=completeDecimalParts(left),b=completeDecimalParts(right);
+    const scale=Math.max(a.scale,b.scale);
+    const difference=b.coefficient*10n**BigInt(scale-b.scale)-
+      a.coefficient*10n**BigInt(scale-a.scale);
+    return completeDecimalText(difference,scale);
+  }
+  function parseCompleteSnapshot(raw,validated) {
+    // JSON was already parsed and verified. Preserve numeric lexemes from those
+    // same bytes, skipping escaped JSON strings rather than rounding via Number.
+    const literal=JSON.parse(raw.replace(/("(?:\\.|[^"\\])*")|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+      (token,stringToken)=>stringToken===undefined?JSON.stringify(token):token));
+    const definitions=new Set(completeMetricDefinitions.map(m=>m.id));
+    const result=new Map();
+    for (const book of validated.books.filter(b=>b.text_status==="measured")) {
+      const exact=literal.books.find(b=>b.key===book.key);
+      if (!exact || exact.metrics.length!==book.metrics.length)
+        throw Error("Несовместимый снимок точных измерений");
+      const observations=new Map();
+      for (const m of book.metrics) {
+        const original=exact.metrics.find(row=>row.id===m.id);
+        if (!definitions.has(m.id)||!original||original.status!==m.status)
+          throw Error("Неизвестный показатель точной таблицы");
+        if (m.actual===null) {
+          if (original.actual!==null||!["not_run","unavailable"].includes(m.status))
+            throw Error("Некорректный пропуск измерения");
+          observations.set(m.id,{status:m.status.toUpperCase(),value:null});
+        } else {
+          if (typeof m.actual!=="number"||!Number.isFinite(m.actual)||
+              m.actual<0||m.status!=="measured"||Number(original.actual)!==m.actual)
+            throw Error("Некорректное измерение");
+          const {coefficient,scale}=completeDecimalParts(original.actual);
+          observations.set(m.id,{status:"MEASURED",value:completeDecimalText(coefficient,scale)});
+        }
+      }
+      result.set(book.key,observations);
+    }
+    return result;
+  }
+  function completePairRows(snapshot,left,right) {
+    const a=snapshot.get(left),b=snapshot.get(right);
+    if (!a||!b||left===right) throw Error("Выберите две разные измеренные редакции");
+    const absent={status:"ABSENT",value:null};
+    return completeMetricDefinitions.map(definition=>{
+      const l=a.get(definition.id)||absent,r=b.get(definition.id)||absent;
+      const deltaUnit=completeDeltaUnits[definition.unit]||null;
+      return {...definition,left:l,right:r,deltaUnit,
+        delta:l.value!==null&&r.value!==null&&deltaUnit?completeDelta(l.value,r.value):null};
+    });
+  }
+  function renderCompletePair(a,b) {
+    const details=el("complete-pair"),body=el("complete-pair-rows");
+    if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
+    const rows=completePairRows(completeSnapshot,a.key,b.key);
+    const shared=rows.filter(m=>m.left.value!==null&&m.right.value!==null).length;
+    const fragment=document.createDocumentFragment();
+    for (const m of rows) {
+      if (pairOnlyShared.checked&&(m.left.value===null||m.right.value===null)) continue;
+      const tr=document.createElement("tr");
+      tr.setAttribute("data-complete-metric",m.id);
+      const th=insertText(tr,"th","");th.scope="row";
+      appendMetricDefinition(th,m.id,m.label);
+      if (m.id==="scriptorium.general.sentences") insertText(th,"small","Расширение Scriptorium");
+      for (const observation of [m.left,m.right])
+        insertText(tr,"td",observation.value===null?observation.status:observation.value);
+      insertText(tr,"td",m.delta===null?"—":(m.delta.startsWith("-")||/^0(?:\.0+)?$/.test(m.delta)?"":"+")+m.delta);
+      insertText(tr,"td",completeUnitLabels[m.unit]+(m.unit==="percent"?" · Δ в п.п.":""));
+      fragment.appendChild(tr);
+    }
+    body.replaceChildren(fragment);
+    el("complete-pair-caption").textContent=a.display_title+" → "+b.display_title+" · все 29 определений";
+    el("complete-pair-status").textContent=shared+" из 29 совместно измерены; пропуски: слева "+
+      rows.filter(m=>m.left.value===null).length+", справа "+rows.filter(m=>m.right.value===null).length+
+      (pairOnlyShared.checked?". Неполные строки скрыты.":". Все определения показаны.");
+    details.hidden=false;
+  }
+
   // Rounded presentation must never turn a real small pair difference into zero.
   // Exact source observations and unrounded machine-readable exports stay unchanged.
   function pairTableDeltaText(difference) {
@@ -1505,12 +1763,14 @@
     if (!matchingProfiles.every(profile=>
       typeof a.profiles?.[profile]==="string" &&
       a.profiles[profile]===b.profiles?.[profile])) {
+      renderCompletePair(null,null);
       el("pair-status").textContent="Профили алгоритмов несовместимы — сравнение отключено.";
       el("pair-rows").replaceChildren();
       el("paired-graphic").replaceChildren();
       return;
     }
     if (a.key===b.key) {
+      renderCompletePair(null,null);
       el("pair-status").textContent="Выберите две разные книги.";
       el("pair-rows").replaceChildren();
       el("paired-graphic").replaceChildren();
@@ -1518,6 +1778,7 @@
     }
     const rows=sharedPairRows(a,b);
     const coverage=pairCoverageRows(a,b);
+    renderCompletePair(a,b);
     // Missingness is counted independently for each edition; a true zero is measured.
     // Counts may overlap if the same field is unavailable on both sides.
     const missingLeft=coverage.filter(row=>row.left===null).length;
@@ -1909,8 +2170,10 @@
     try {
       const res=await fetch(file,{cache:"no-store",credentials:"omit"});
       if (!res.ok) throw Error("HTTP "+res.status);
-      incoming=await res.json();
+      const raw=await res.text();
+      incoming=JSON.parse(raw);
       verify(incoming);
+      completeSnapshot=parseCompleteSnapshot(raw,incoming);
     } catch (_) {
       readerDataStatus.dataset.state="unavailable";
       readerDataStatus.textContent="Интерактивные данные недоступны или не прошли проверку. Переключатели выключены; статический график и точная таблица ниже остаются доступны.";

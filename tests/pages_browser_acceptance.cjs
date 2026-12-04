@@ -234,8 +234,18 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await page.locator("#pair-right").selectOption("beketova");
   assert.match(await page.locator("#pair-status").innerText(), /7 из 9/);
   assert.match(await page.locator("#pair-status").innerText(), /слева 0, справа 2/);
+  const fullPair=page.locator("#complete-pair");
+  await fullPair.locator("summary").click();
+  assert.equal(await fullPair.locator("tbody tr").count(),29);
+  assert.equal(await fullPair.locator('[data-complete-metric="fantlab.general.mean_word_length_chars"] td').first().innerText(),"4.9825511029930425");
+  assert.match(await fullPair.locator("tbody").innerText(),/ABSENT/);
+  assert.match(await fullPair.locator("tbody").innerText(),/NOT_RUN/);
+  assert.equal(await fullPair.locator('[data-complete-metric="fantlab.general.characters"] td').nth(2).innerText(),"—");
+  assert.equal(await fullPair.locator("tbody th a").count(),29);
+  await fullPair.locator("summary").click();
   await page.locator("#pair-only-shared").check();
   assert.equal(await page.locator("#pair-rows tr").count(), 7);
+  assert.equal(await fullPair.locator("tbody tr").count(),10);
   // The actual public reader shows all three rhythm metrics without switching.
   const overview=page.locator("#paired-graphic .pair-overview");
   const pairMetricMenu=page.locator("#pair-metric");

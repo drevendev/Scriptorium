@@ -108,10 +108,13 @@ The separate `scriptorium-contiguous-lexical-windows-v1` profile (CLI:
 normalized surface forms, without dictionary filtering. Its count, integer sum,
 minimum and maximum are accumulated in one pass over the existing rolling
 iterator; the mean retains the same final division and six-decimal rounding.
-No per-window series is retained. The rolling counter uses window-bounded
-space, but the normalized token sequence and whole-input distinct-form set
-are still materialized; this is not a streaming file reader or an end-to-end
-constant-memory guarantee. Missing complete windows still produce null extrema
+No per-window series or whole-work membership set is retained by the
+window summary. Its shared rolling counter uses window-bounded space in
+unfiltered mode, without changing the explicit dictionary requirement of
+the inferred UASZ path (an empty dictionary still counts zero). The report
+still materializes normalized tokens and a separate set to count distinct
+forms across the entire input; this is not a streaming file reader or an
+end-to-end constant-memory guarantee. Missing complete windows still produce null extrema
 and mean, with zero count and sum. No metric/profile or receipt schema changes.
 
 ## Benchmark boundary

@@ -4,7 +4,7 @@ from __future__ import annotations
 from hashlib import sha256
 
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_unique_dictionary_counts
+from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_unique_counts
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
@@ -16,9 +16,7 @@ def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
         raise ValueError("window size must be an integer from 1 to 100000")
     count = total = 0
     minimum = maximum = None
-    for distinct in _iter_rolling_unique_dictionary_counts(
-        lexemes, window_size, set(lexemes)
-    ):
+    for distinct in _iter_rolling_unique_counts(lexemes, window_size):
         count += 1
         total += distinct
         if minimum is None or distinct < minimum:

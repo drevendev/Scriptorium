@@ -66,16 +66,13 @@ def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:
     return sha256(canonical).hexdigest()
 
 
-def _iter_rolling_unique_dictionary_counts(
+def _iter_rolling_unique_counts(
     lexemes: Sequence[str],
     window_size: int,
-    dictionary_lexemes: frozenset[str] | set[str],
+    *,
+    dictionary_lexemes: frozenset[str] | set[str] | None = None,
 ) -> Iterator[int]:
-    """Yield one distinct-dictionary count per complete step-1 window.
-
-    Keeping the counts lazy allows the scalar UASZ mean to use O(window_size)
-    counter space instead of storing O(number_of_windows) observations.
-    """
+    """Yield distinct counts for complete step-1 windows; None counts every form."""
     if window_size <= 0:
         raise ValueError("window_size must be positive")
     if len(lexemes) < window_size:
@@ -86,7 +83,7 @@ def _iter_rolling_unique_dictionary_counts(
     unique_dictionary = 0
 
     for lexeme in lexemes[:window_size]:
-        if lexeme not in dictionary:
+        if dictionary is not None and lexeme not in dictionary:
             continue
         if counts[lexeme] == 0:
             unique_dictionary += 1
@@ -95,19 +92,32 @@ def _iter_rolling_unique_dictionary_counts(
     yield unique_dictionary
     for start in range(1, len(lexemes) - window_size + 1):
         outgoing = lexemes[start - 1]
-        if outgoing in dictionary:
+        if dictionary is None or outgoing in dictionary:
             counts[outgoing] -= 1
             if counts[outgoing] == 0:
                 unique_dictionary -= 1
                 del counts[outgoing]
 
         incoming = lexemes[start + window_size - 1]
-        if incoming in dictionary:
+        if dictionary is None or incoming in dictionary:
             if counts[incoming] == 0:
                 unique_dictionary += 1
             counts[incoming] += 1
 
         yield unique_dictionary
+
+
+def _iter_rolling_unique_dictionary_counts(
+    lexemes: Sequence[str],
+    window_size: int,
+    dictionary_lexemes: frozenset[str] | set[str],
+) -> Iterator[int]:
+    """Yield dictionary-filtered counts without treating a missing dictionary as all forms."""
+    if dictionary_lexemes is None:
+        raise TypeError("dictionary_lexemes must be an explicit set")
+    yield from _iter_rolling_unique_counts(
+        lexemes, window_size, dictionary_lexemes=dictionary_lexemes
+    )
 
 
 def rolling_unique_dictionary_counts(

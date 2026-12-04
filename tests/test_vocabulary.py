@@ -167,6 +167,29 @@ class VocabularyTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "positive"):
                         function(("а",), window, {"а"})
 
+    def test_dictionary_window_preconditions_are_independent_of_coverage(self):
+        for function in (
+            rolling_unique_dictionary_counts, mean_unique_dictionary_words
+        ):
+            for tokens in ((), ("а",), ("а", "б"), ("а", "б", "а")):
+                for invalid in (None, "аб", ["а"], {"а": 1}, 42):
+                    with self.subTest(function=function.__name__, length=len(tokens),
+                                      dependency=type(invalid).__name__):
+                        with self.assertRaisesRegex(TypeError, "explicit set"):
+                            function(tokens, 2, invalid)
+                for size in (True, False, 0, -1, 1.5, "2"):
+                    with self.subTest(function=function.__name__, length=len(tokens),
+                                      size=size):
+                        with self.assertRaisesRegex(ValueError, "positive integer"):
+                            function(tokens, size, {"а"})
+
+    def test_explicit_empty_dictionary_preserves_missing_vs_zero(self):
+        for dictionary in (set(), frozenset()):
+            self.assertEqual(rolling_unique_dictionary_counts(("а",), 2, dictionary), ())
+            self.assertIsNone(mean_unique_dictionary_words(("а",), 2, dictionary))
+            self.assertEqual(rolling_unique_dictionary_counts(("а", "б"), 2, dictionary), (0,))
+            self.assertEqual(mean_unique_dictionary_words(("а", "б"), 2, dictionary), 0.0)
+
     def test_metric_artifact_records_dictionary_dependency_and_uasz_3000(self):
         text = " ".join(("а", "б") * 1500)
         artifact = analyze_deterministic_metrics(

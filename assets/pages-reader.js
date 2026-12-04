@@ -1551,22 +1551,30 @@
       (a.translator||b.translator?"Одна из версий — русский перевод. ":"")+
       "Описательная диагностика, не FantLab parity.";
     const id=pairMetric.value;
-    const curr=rows.find(m=>m.id===id);
     const graph=document.createDocumentFragment();
-    if (!curr) {
-      insertText(graph,"p","Эта метрика недоступна хотя бы для одного текста. Подмена нулём запрещена.");
-    } else {
-      const metricTitle=insertText(graph,"h3",label(curr.id)+" · "+unit(curr.id));
-      insertText(metricTitle,"span"," · ");
-      appendMetricDefinition(metricTitle,curr.id,"Как считается ↗");
-      insertText(graph,"p",pairDeltaDescription(curr),"pair-delta");
+    const editionLabel=book=>book.display_title+
+      (book.translator ? " · перевод: "+book.translator.name : "");
+    // One renderer for the chosen chart and the compact rhythm overview.
+    // Each metric has its own zero-based scale; the table keeps observations.
+    function renderChart(target,metricId,headingTag="h3") {
+      const curr=rows.find(m=>m.id===metricId);
+      if (curr || headingTag==="h4") {
+        const metricTitle=insertText(target,headingTag,label(metricId)+" · "+unit(metricId));
+        insertText(metricTitle,"span"," · ");
+        appendMetricDefinition(metricTitle,metricId,"Как считается ↗");
+      }
+      if (!curr) {
+        insertText(target,"p","Эта метрика недоступна хотя бы для одного текста. Подмена нулём запрещена.");
+        return;
+      }
+      insertText(target,"p",pairDeltaDescription(curr),"pair-delta");
       const max=Math.max(curr.left,curr.right);
       const items=[
-        {label:a.display_title,value:curr.left,tone:"a"},
-        {label:b.display_title,value:curr.right,tone:"b"}
+        {label:editionLabel(a),value:curr.left,tone:"a"},
+        {label:editionLabel(b),value:curr.right,tone:"b"}
       ];
       for (const item of items) {
-        const group=insertText(graph,"div","","pair-row");
+        const group=insertText(target,"div","","pair-row");
         insertText(group,"span",item.label);
         const track=insertText(group,"div","","pair-track");
         track.setAttribute("aria-hidden","true");
@@ -1574,7 +1582,23 @@
         fill.style.width=(max>0?100*item.value/max:0).toFixed(2)+"%";
         insertText(group,"strong",pretty(item.value,2)+(unit(curr.id)==="%"?"%":""));
       }
-      insertText(graph,"p","Точные значения и разницы доступны в таблице ниже.","graph-caption");
+      insertText(target,"p","Точные значения и разницы доступны в таблице ниже.","graph-caption");
+    }
+    renderChart(graph,id);
+    // Keep the selected chart first and do not duplicate it in the overview.
+    const overviewIds=[
+      "fantlab.general.mean_word_length_chars",
+      "fantlab.general.mean_sentence_length_chars",
+      "fantlab.dialogue.share_percent"
+    ].filter(metricId=>metricId!==id);
+    const overview=insertText(graph,"section","","pair-overview");
+    overview.setAttribute("aria-label","Базовые показатели выбранной пары");
+    insertText(overview,"h3","Ритм текста: другие базовые показатели");
+    insertText(overview,"p","У каждой диаграммы своя шкала от нуля. Сравнивайте полосы только внутри одного показателя; это не баллы и не рейтинг.","graph-caption");
+    for (const metricId of overviewIds) {
+      const card=insertText(overview,"section","","pair-overview-metric");
+      card.setAttribute("data-pair-overview-metric",metricId);
+      renderChart(card,metricId,"h4");
     }
     el("paired-graphic").replaceChildren(graph);
   }

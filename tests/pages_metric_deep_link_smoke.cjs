@@ -39,7 +39,9 @@ assert.ok(!suspicious.href.includes('"'));
 assert.ok(suspicious.href.startsWith("./metrics.html#metric-"));
 assert.equal((source.match(/appendMetricDefinition\(th,m\.id\);/g)||[]).length,2,
   "Both single-book and paired rows must expose links");
-assert.match(source,/appendMetricDefinition\(metricTitle,curr\.id,"Как считается ↗"\);/);
+assert.match(source,/appendMetricDefinition\(metricTitle,metricId,"Как считается ↗"\);/);
+assert.match(source,/renderChart\(graph,id\);/);
+assert.match(source,/renderChart\(card,metricId,"h4"\);/);
 assert.equal((html.match(/href="\.\/metrics\.html">Откройте определения всех 29 показателей/g)||[]).length,2,
   "Both no-script fallback tables need a plain guide entry point");
 console.log("Metric definitions: 29 canonical targets, interactive rows, safe encoded fragments and static fallback PASS");

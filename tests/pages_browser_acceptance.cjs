@@ -236,6 +236,21 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.match(await page.locator("#pair-status").innerText(), /слева 0, справа 2/);
   await page.locator("#pair-only-shared").check();
   assert.equal(await page.locator("#pair-rows tr").count(), 7);
+  // The actual public reader shows all three rhythm metrics without switching.
+  const overview=page.locator("#paired-graphic .pair-overview");
+  const pairMetricMenu=page.locator("#pair-metric");
+  const previousMetric=await pairMetricMenu.inputValue();
+  await pairMetricMenu.selectOption("fantlab.dialogue.share_percent");
+  assert.equal(await overview.locator("[data-pair-overview-metric]").count(),2);
+  assert.equal(await overview.locator(".pair-row").count(),4);
+  assert.match(await overview.innerText(),/Александра Андреевна Бекетова/);
+  assert.match(await overview.innerText(),/Длина слова/);
+  assert.match(await overview.innerText(),/Длина предложения/);
+  await pairMetricMenu.selectOption("fantlab.punctuation.comma.per_1000_words");
+  assert.equal(await overview.locator("[data-pair-overview-metric]").count(),3);
+  assert.equal(await overview.locator(".pair-row").count(),6);
+  assert.match(await overview.innerText(),/Доля диалогов/);
+  await pairMetricMenu.selectOption(previousMetric);
   await page.locator('[data-chart="fantlab.punctuation.question.per_1000_words"]').click();
   assert.equal(await page.locator('[data-chart="fantlab.punctuation.question.per_1000_words"]')
     .getAttribute("aria-pressed"), "true");

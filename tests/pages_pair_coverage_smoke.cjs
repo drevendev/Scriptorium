@@ -201,4 +201,82 @@ try {
   leftMissingRow.actual=oldLeft;
   rightMissingRow.actual=oldRight;
 }
+// Exercise the actual overview renderer with every ordered measured pair.
+const overviewIds=[
+  "fantlab.general.mean_word_length_chars",
+  "fantlab.general.mean_sentence_length_chars",
+  "fantlab.dialogue.share_percent"
+];
+const books=data.books.filter(b=>b.text_status==="measured");
+function assertChartDefinition(parent,headingTag,metricId) {
+  const heading=parent.children.find(n=>n.tag===headingTag);
+  assert.ok(heading,"Chart heading must exist for "+metricId);
+  const links=heading.children.filter(n=>n.tag==="a");
+  assert.equal(links.length,1,"Exactly one methodology link per chart");
+  assert.equal(links[0].href,"./metrics.html#metric-"+encodeURIComponent(metricId));
+  assert.equal(links[0].textContent,"Как считается ↗");
+  assert.equal(links[0]["aria-label"],"Методика показателя: "+label(metricId));
+}
+let overviewChecks=0, orderedFlows=0, definitionChecks=0;
+for (const left of books) for (const right of books) {
+  if (left.key===right.key) continue;
+  leftSelect.value=left.key;rightSelect.value=right.key;
+  for (const selected of [overviewIds[2],"fantlab.punctuation.comma.per_1000_words"]) {
+    pairMetric.value=selected;
+    updatePair();
+    orderedFlows++;
+    const graph=slots["paired-graphic"].children[0];
+    if ([lookup(left,selected)?.actual,lookup(right,selected)?.actual].every(isNumeric)) {
+      assertChartDefinition(graph,"h3",selected);
+      definitionChecks++;
+    }
+    const overview=graph.children.find(n=>n.className==="pair-overview");
+    assert.ok(overview,"Overview rendered for a valid pair");
+    const cards=overview.children.filter(n=>n.className==="pair-overview-metric");
+    assert.deepEqual(cards.map(n=>n["data-pair-overview-metric"]),overviewIds.filter(id=>id!==selected));
+    for (const card of cards) {
+      const id=card["data-pair-overview-metric"];
+      assertChartDefinition(card,"h4",id);
+      definitionChecks++;
+      const values=[lookup(left,id)?.actual,lookup(right,id)?.actual];
+      const bars=card.children.filter(n=>n.className==="pair-row");
+      if (!values.every(isNumeric)) {
+        assert.equal(bars.length,0);
+        assert.equal(card.children.some(n=>n.className==="pair-delta"),false);
+      } else {
+        assert.equal(bars.length,2);
+        const max=Math.max(...values);
+        bars.forEach((bar,i)=>{
+          const book=[left,right][i];
+          assert.equal(bar.children[0].textContent,book.display_title+
+            (book.translator?" · перевод: "+book.translator.name:""));
+          assert.equal(bar.children[1].children[0].style.width,
+            (max>0?100*values[i]/max:0).toFixed(2)+"%");
+          assert.equal(bar.children[2].textContent,pretty(values[i],2)+(unit(id)==="%"?"%":""));
+          overviewChecks++;
+        });
+      }
+    }
+  }
+}
+assert.equal(orderedFlows,220);
+// Missingness and zero are different, including when both are zero.
+leftSelect.value="anna";rightSelect.value="karamazov";
+pairMetric.value="fantlab.punctuation.comma.per_1000_words";
+const overviewMetric=overviewIds[0], oa=lookup(anna,overviewMetric), ob=lookup(karamazov,overviewMetric);
+const originalA=oa.actual,originalB=ob.actual;
+try {
+  oa.actual=0;ob.actual=0;updatePair();
+  const card=()=>slots["paired-graphic"].children[0].children.find(n=>n.className==="pair-overview")
+    .children.find(n=>n["data-pair-overview-metric"]===overviewMetric);
+  assert.deepEqual(card().children.filter(n=>n.className==="pair-row").map(n=>n.children[1].children[0].style.width),["0.00%","0.00%"]);
+  oa.actual=null;updatePair();
+  assertChartDefinition(card(),"h4",overviewMetric);
+  definitionChecks++;
+  assert.equal(card().children.filter(n=>n.className==="pair-row").length,0);
+  assert.equal(card().children.some(n=>n.className==="pair-delta"),false);
+} finally {oa.actual=originalA;ob.actual=originalB;}
+rightSelect.value=leftSelect.value;updatePair();
+assert.equal(slots["paired-graphic"].children.length,0,"Same-edition rejection clears overview");
+console.log("Reader pair overview: "+orderedFlows+" ordered flows; "+overviewChecks+" chart rows; "+definitionChecks+" exact chart definition links; zero/missing/same-edition PASS");
 console.log("Reader pair coverage: complete/partial, per-side missingness, zero, DOM and chart PASS");

@@ -367,7 +367,8 @@ assert.equal(buildCompletePairExport(snapshot,anna,{...beketova,profiles:{...bek
 assert.equal(buildCompletePairExport(snapshot,anna,null),null);
 const fullReport=buildCompletePairExport(snapshot,anna,beketova);
 assert.ok(fullReport.metrics.some(m=>m.right_status==="ABSENT"&&m.right_actual===null));
-assert.ok(fullReport.metrics.some(m=>m.right_status==="NOT_RUN"&&m.right_actual===null));
+assert.ok(fullReport.metrics.some(m=>m.left_status==="NOT_RUN"&&m.left_actual===null));
+assert.ok(fullReport.metrics.some(m=>m.left_status==="UNAVAILABLE"&&m.left_actual===null));
 assert.ok(fullReport.metrics.some(m=>m.left_actual==="4.9825511029930425"));
 assert.throws(()=>serializeCompletePairCsv({...fullReport,metrics:[{...fullReport.metrics[0],left_actual:"=1+1"}]}));
 assert.equal(slots["complete-pair-json"].disabled,true);

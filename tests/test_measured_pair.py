@@ -240,3 +240,18 @@ class MeasuredPairTests(unittest.TestCase):
             self.assertEqual(original, output.read_bytes())
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             cli.main(["measured-pair", "--list", "--format", "csv"])
+
+    def test_csv_stdout_preserves_utf8_and_crlf_under_text_translation(self):
+        expected = render_csv(build_comparison(
+            packaged_snapshot(), "anna", "beketova")).encode("utf-8")
+        args = ["measured-pair", "anna", "beketova", "--format", "csv"]
+        for encoding in ("utf-8", "cp1251"):
+            with self.subTest(encoding=encoding):
+                with io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline="\r\n") as stream:
+                    with contextlib.redirect_stdout(stream):
+                        self.assertEqual(cli.main(args), 0)
+                    stream.flush()
+                    self.assertEqual(stream.buffer.getvalue(), expected)
+        with contextlib.redirect_stdout(io.StringIO()) as capture:
+            self.assertEqual(cli.main(args), 0)
+        self.assertEqual(capture.getvalue().encode("utf-8"), expected)

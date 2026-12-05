@@ -36,3 +36,38 @@ class OpeningTest(unittest.TestCase):
     def test_invalid_utf8(self):
         with self.assertRaises(UnicodeError):
             inspect_page(b'\xff', 12)
+
+
+class ScanLocalizationTest(unittest.TestCase):
+    def test_literal_and_normalized_hits_are_separate(self):
+        from scriptorium.pallada_djvu_opening import inspect_window
+        literal = sha256('Котъ, спит'.encode()).hexdigest()
+        normalized = sha256('кот, спит'.encode()).hexdigest()
+        pages = {11: b'', 12: 'Котъ,\nспит'.encode(), 13: 'кот, спит кот, спит'.encode()}
+        rows = inspect_window(pages, 12, 0, 2, literal, normalized)['pages']
+        self.assertEqual([(len(r['literal_matches']), len(r['normalized_matches'])) for r in rows],
+                         [(0, 0), (1, 1), (0, 2)])
+        self.assertEqual(rows[1]['literal_matches'][0]['start_utf8_byte'], 0)
+
+    def test_partial_window_refuses_punctuation_drift(self):
+        from scriptorium.pallada_djvu_opening import inspect_window
+        literal = sha256('Котъ, спит'.encode()).hexdigest()
+        normalized = sha256('кот, спит'.encode()).hexdigest()
+        rows = inspect_window({12: 'Котъ спит'.encode()}, 12, 0, 2, literal, normalized)['pages']
+        self.assertEqual(rows[0]['literal_matches'], [])
+        self.assertEqual(rows[0]['normalized_matches'], [])
+
+    def test_scan_receipt_is_source_free_and_deterministic(self):
+        import json
+        from scriptorium.pallada_djvu_opening import diagnose_scan
+        pages = {11: b'', 12: b'SYNTHETIC_PRIVATE_SENTINEL', 13: b''}
+        result = diagnose_scan(pages)
+        self.assertEqual(result['baseline'], diagnose(pages))
+        self.assertEqual(result, diagnose_scan(pages))
+        self.assertEqual([(r['reference_physical_page'], r['reference_token_start'], r['width'])
+                          for r in result['windows']], [(12, i, 4) for i in range(5)] + [(13, 0, 5)])
+        self.assertNotIn('SYNTHETIC_PRIVATE_SENTINEL', json.dumps(result))
+        self.assertFalse(result['admitted_for_calibration'])
+        self.assertEqual(result['body_selection'], 'NOT_RUN')
+        with self.assertRaises(ValueError):
+            diagnose_scan({12: b''})

@@ -42,13 +42,21 @@ def vocabulary_lexemes(text: str) -> tuple[str, ...]:
     return tuple(normalize_lexeme(token.text) for token in word_tokens(normalized))
 
 
+def _iter_dictionary_words(words: Iterable[str]) -> Iterator[str]:
+    """Require a collection of lexemes, not a scalar text or binary buffer."""
+    if isinstance(words, (str, bytes, bytearray, memoryview)):
+        raise TypeError("dictionary must be an iterable of words, not scalar text or bytes")
+    for word in words:
+        if not isinstance(word, str):
+            raise TypeError("dictionary words must be str")
+        yield word
+
+
 def normalize_dictionary_lexemes(words: Iterable[str]) -> frozenset[str]:
     """Normalize an explicit external dictionary lexeme collection."""
 
     normalized: set[str] = set()
-    for word in words:
-        if not isinstance(word, str):
-            raise TypeError("dictionary words must be str")
+    for word in _iter_dictionary_words(words):
         candidate = word.strip()
         if candidate:
             normalized.add(normalize_lexeme(candidate))
@@ -59,7 +67,7 @@ def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:
     """Return a stable digest for a normalized dictionary lexeme set."""
 
     canonical = json.dumps(
-        sorted(set(dictionary_lexemes)),
+        sorted(set(_iter_dictionary_words(dictionary_lexemes))),
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")

@@ -253,8 +253,24 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.match(await fullPair.locator("tbody").innerText(),/NOT_RUN/);
   assert.equal(await fullPair.locator('[data-complete-metric="fantlab.general.characters"] td').nth(2).innerText(),"—");
   assert.equal(await fullPair.locator("tbody th a").count(),29);
-  // Full downloads must retain every definition even when the visible table is filtered.
+  // Search only the complete table; shared-only, charts, URL and full downloads remain independent.
+  const fullSearch=fullPair.locator("#complete-pair-search");
+  const beforeSearchUrl=page.url();
+  const beforeSearchChart=await page.locator("#paired-graphic").innerText();
+  await fullSearch.fill("1000 ЗАПЯТЫЕ");
+  assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
+  assert.equal(await fullPair.locator("[data-complete-metric]").getAttribute("data-complete-metric"),"fantlab.punctuation.comma.per_1000_words");
+  assert.match(await fullPair.locator("#complete-pair-status").innerText(),/Показано 1 из 29/);
+  assert.equal(await page.locator("#pair-rows tr").count(),9);
+  assert.equal(await page.locator("#paired-graphic").innerText(),beforeSearchChart);
+  assert.equal(page.url(),beforeSearchUrl);
+  await fullSearch.fill("fantlab.vocabulary.uasz_3000");
+  assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
   await page.locator("#pair-only-shared").check();
+  assert.equal(await fullPair.locator("[data-complete-metric]").count(),0);
+  assert.match(await fullPair.locator("tbody").innerText(),/Ничего не найдено/);
+  await fullSearch.fill("запятые 1000");
+  assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
   for(const format of ["json","csv"]) {
     const pending=page.waitForEvent("download");
     await fullPair.locator("#complete-pair-"+format).click();
@@ -275,6 +291,8 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
       assert.ok(content.includes('"ABSENT"'));
     }
   }
+  await fullPair.locator(".complete-pair-search").screenshot({path:path.join(evidenceDir,tag+"-complete-pair-search.png"),animations:"disabled"});
+  await fullSearch.fill("");
   await fullPair.locator(".evidence-actions").screenshot({
     path: path.join(evidenceDir, tag + "-complete-pair-downloads.png"), animations: "disabled" });
   await fullPair.locator("summary").click();

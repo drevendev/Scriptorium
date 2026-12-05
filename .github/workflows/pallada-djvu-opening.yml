@@ -6,6 +6,8 @@ on:
       - ".github/workflows/pallada-djvu-opening.yml"
       - "scriptorium/pallada_djvu_opening.py"
       - "tests/test_pallada_djvu_opening.py"
+      - "scriptorium/pallada_opening_divergence.py"
+      - "tests/test_pallada_opening_divergence.py"
       - "scriptorium/pallada_djvu_inventory.py"
       - "scriptorium/perelman_djvu_identity.py"
       - "tests/test_pallada_djvu_inventory.py"
@@ -32,7 +34,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run source-free regression tests
-        run: python -m unittest tests.test_pallada_djvu_opening -v
+        run: python -m unittest tests.test_pallada_djvu_opening tests.test_pallada_opening_divergence -v
       - name: Install exact DjVuLibre package
         run: |
           set -euo pipefail
@@ -43,18 +45,18 @@ jobs:
           test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
           command -v djvused
           command -v djvutxt
-      - name: Verify carrier and localize scan-observed windows on pages 11–13
+      - name: Verify carrier and classify bounded opening divergence on pages 11–13
         run: |
           set -euo pipefail
           mkdir -p build/repro
           python -m scriptorium.pallada_djvu_opening \
             --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
-            --scan-localization \
-            --output "build/repro/pallada-scan-localization.json"
+            --opening-divergence \
+            --output "build/repro/pallada-opening-divergence.json"
       - name: Upload source-free inventory only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pallada-1912-scan-localization
-          path: build/repro/pallada-scan-localization.json
+          name: pallada-1912-opening-divergence
+          path: build/repro/pallada-opening-divergence.json
           if-no-files-found: error
           retention-days: 7

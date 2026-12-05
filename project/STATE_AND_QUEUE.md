@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 668
+STATE_REVISION: 669
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #727 merged at 69a8d3de; native exact-head acceptance localized three overlapping windows on page 12 (684 codepoints, 1282 bytes); two later windows miss and the neighboring control matches. New bounded prefix probe distinguishes one punctuation/line-wrap explanation from unresolved divergence.
+LAST_RESULT: #728 merged at e0a02048; bounded opening transformations did not explain divergence; post-merge Reader and Pages workflows succeeded. Independent Reader slice: complete offline measured-pair CSV.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PALLADA-1912-OPENING-DIVERGENCE
-ISSUE: #723
-STATUS: PR_CANDIDATE; seven new local synthetic tests passed; pinned-carrier replay and later acceptance pending
-BRANCH: corpus-pallada-opening-divergence
-BASE: 69a8d3de38bcee743964083add4adfd7638795e9
+UNIT_ID: SCRIP-MEASURED-PAIR-OFFLINE-CSV
+ISSUE: #283 (follow-on; closed historical delivery)
+STATUS: PR_CANDIDATE; isolated serializer tested; complete integration and later acceptance pending
+BRANCH: scrip-measured-pair-offline-csv
+BASE: e0a020488107bdc1e7443fc6620588d4ca6bef35
 
-ACCEPTANCE: preserve #727 localization as a nested receipt; locate a unique six-token prefix on page 12, compare seven/eight-token prefixes using exact normalization or at most one explicitly reported edge punctuation, standalone punctuation or newline-wrap transformation. No prose, no automatic correction or body cut. Verify exact carrier and offsets; ambiguous or unmatched stays unresolved; OCR accuracy, rights, admission and M2 remain held.
+ACCEPTANCE: installed measured-pair --format csv emits all 29 exact decimal definitions with missing states, source/edition/translator identities, profiles and signed rate/mean deltas. Preserve existing formats and browser exports; create-only output; replay all 110 ordered pairs and installed wheel without source text.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #723 Pallada opening boundary and remaining print anchors | After divergence acceptance, interpret measured prefix matches or unresolved status; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
+| P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

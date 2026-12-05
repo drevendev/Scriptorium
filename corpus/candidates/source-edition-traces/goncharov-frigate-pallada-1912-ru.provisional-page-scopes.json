@@ -1,0 +1,128 @@
+{
+  "admitted_for_calibration": false,
+  "body_selection": "NOT_RUN",
+  "edition_rights_qualification": "NOT_RUN",
+  "fantlab_source_edition_match": "unknown",
+  "inventory_head": "298791adddf525f00f8012c89c1357b0708bf3ef",
+  "inventory_run_id": 47486013373,
+  "journey_candidate_raw_codepoints": 1578274,
+  "m2_parity_admissible": false,
+  "minimum_300k_from_body": "NOT_RUN",
+  "opening_visual_observations": [
+    {
+      "observed_sections": [
+        "chapter_heading",
+        "chapter_synopsis",
+        "separator",
+        "narrative",
+        "imprint_footer"
+      ],
+      "physical_page": 12,
+      "printed_page": 1,
+      "volume": 6,
+      "wikisource_page_oldid": 2314221
+    },
+    {
+      "observed_sections": [
+        "folio_header",
+        "narrative"
+      ],
+      "physical_page": 13,
+      "printed_page": 2,
+      "volume": 6,
+      "wikisource_page_oldid": 2314223
+    }
+  ],
+  "reference_accuracy": "NOT_RUN",
+  "remaining_print_boundaries": "NOT_VERIFIED",
+  "retrospective_candidate_raw_codepoints": 62162,
+  "schema": "scriptorium-pallada-1912-provisional-page-scopes-v1",
+  "scope_basis": "navigation ranges only; not verified literary cuts",
+  "source_text_included": false,
+  "visual_evidence": "public carrier thumbnails inspected; thumbnail bytes not bound to exact DjVu digest",
+  "volumes": [
+    {
+      "carrier_sha256": "f46af7efef0c8a92c804ef9de5585f03e112170ffc65cacea6efbf310e2b034f",
+      "inventory_artifact_id": 15918062713,
+      "inventory_json_sha256": "5e1c9dc076058a206ec6353ebb08c9004dccd73460c0ea366358646598b4f4c1",
+      "inventory_zip_sha256": "82e514d978f68c0b833e429a33f1357c3d7f2343c8a982b9fe67316e560bf350",
+      "scopes": [
+        {
+          "codepoints": 3368,
+          "first_physical_page": 1,
+          "last_physical_page": 11,
+          "nonwhitespace_codepoints": 2884,
+          "pages_with_nonwhitespace_output": 9,
+          "physical_pages": 11,
+          "scope": "leading"
+        },
+        {
+          "codepoints": 683717,
+          "first_physical_page": 12,
+          "last_physical_page": 403,
+          "nonwhitespace_codepoints": 583367,
+          "pages_with_nonwhitespace_output": 392,
+          "physical_pages": 392,
+          "scope": "journey_candidate"
+        },
+        {
+          "codepoints": 76,
+          "first_physical_page": 404,
+          "last_physical_page": 406,
+          "nonwhitespace_codepoints": 64,
+          "pages_with_nonwhitespace_output": 1,
+          "physical_pages": 3,
+          "scope": "trailing"
+        }
+      ],
+      "volume": 6,
+      "wikisource_index_oldid": 5571331
+    },
+    {
+      "carrier_sha256": "75b25fb74f3bdeddc35707d9eef97bd1e33b7a0b699d85b0f8581d16ef7bc4a2",
+      "inventory_artifact_id": 15917659741,
+      "inventory_json_sha256": "8dea2ab95b9b83e6a035a962edd699bf7a23793258316088e89cd62a1bb5c23f",
+      "inventory_zip_sha256": "3b437250ddcf74752b28be4dc85355b70f5d287d94e4176222489f78c426fa13",
+      "scopes": [
+        {
+          "codepoints": 5634,
+          "first_physical_page": 1,
+          "last_physical_page": 13,
+          "nonwhitespace_codepoints": 4734,
+          "pages_with_nonwhitespace_output": 11,
+          "physical_pages": 13,
+          "scope": "leading"
+        },
+        {
+          "codepoints": 894557,
+          "first_physical_page": 14,
+          "last_physical_page": 534,
+          "nonwhitespace_codepoints": 760831,
+          "pages_with_nonwhitespace_output": 521,
+          "physical_pages": 521,
+          "scope": "journey_candidate"
+        },
+        {
+          "codepoints": 62162,
+          "first_physical_page": 535,
+          "last_physical_page": 573,
+          "nonwhitespace_codepoints": 52851,
+          "pages_with_nonwhitespace_output": 39,
+          "physical_pages": 39,
+          "scope": "retrospective_candidate"
+        },
+        {
+          "codepoints": 74,
+          "first_physical_page": 574,
+          "last_physical_page": 576,
+          "nonwhitespace_codepoints": 61,
+          "pages_with_nonwhitespace_output": 1,
+          "physical_pages": 3,
+          "scope": "trailing"
+        }
+      ],
+      "volume": 7,
+      "wikisource_index_oldid": 5571332
+    }
+  ]
+}

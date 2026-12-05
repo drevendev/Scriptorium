@@ -18,7 +18,7 @@ from .analyze import (
     LOCAL_ANALYSIS_SCHEMA, MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS,
     LocalInputError, build_local_analysis, _markdown_text, _read_bounded_regular_file, _write_new,
 )
-from .csv_safety import safe_csv_text
+from .csv_safety import safe_csv_text, write_csv_stdout
 from .epub import EpubError, MAX_ARCHIVE_BYTES, extract_epub
 from .metric_labels import METRIC_LABELS
 from .metrics import analyze_deterministic_metrics
@@ -807,7 +807,10 @@ def main(argv: list[str] | None = None) -> int:
                     "csv": lambda: render_csv(comparison),
                     "markdown": lambda: render_markdown(comparison, title=args.title)}[args.format]()
         if args.output is None:
-            print(rendered, end="")
+            if args.format == "csv":
+                write_csv_stdout(rendered)
+            else:
+                print(rendered, end="")
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

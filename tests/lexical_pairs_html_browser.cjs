@@ -80,6 +80,90 @@ async function inspect(page, url, label) {
   assert.deepEqual(unexpected,[],label+": no external requests");
 }
 
+
+/* Exercise the new private contiguous-window report in the existing offline
+ * browser lane. Only synthetic inputs are used; never archive input files. */
+async function inspectPrivateWindows(browser, temp) {
+  const cases = [
+    {name:"observed", left:"А А А Б Б Б", right:"А Б А Б А Б",
+      expected:[["11","11"],["6","6"],["2","2"],["5","5"],["6","10"],
+        ["1","2"],["2","2"],["1.2","2.0"],["OBSERVED","OBSERVED"]],
+      meters:[["Left text","1.2"],["Right text","2.0"]],delta:"+0.8 forms per window"},
+    {name:"missing", left:"", right:"А Б",
+      expected:[["0","3"],["0","2"],["0","2"],["0","1"],["0","2"],
+        ["Not measured","2"],["Not measured","2"],["Not measured","2.0"],
+        ["INSUFFICIENT_TOKENS","OBSERVED"]],
+      meters:[["Right text","2.0"]],delta:"Not measured"},
+    {name:"both-missing", left:"", right:"",
+      expected:[["0","0"],["0","0"],["0","0"],["0","0"],["0","0"],
+        ["Not measured","Not measured"],["Not measured","Not measured"],
+        ["Not measured","Not measured"],["INSUFFICIENT_TOKENS","INSUFFICIENT_TOKENS"]],
+      meters:[],delta:"Not measured"}
+  ];
+  for (const fixture of cases) {
+    const left=path.join(temp,"synthetic-private-left.txt");
+    const right=path.join(temp,"synthetic-private-right.txt");
+    fs.writeFileSync(left,fixture.left,"utf8");
+    fs.writeFileSync(right,fixture.right,"utf8");
+    const report=path.join(temp,"windows-"+fixture.name+".html");
+    const args=["-m","scriptorium","lexical-windows",left,right,"--window-size","2"];
+    const json=JSON.parse(execFileSync("python",[...args,"--format","json"],
+      {cwd:root,encoding:"utf8"}));
+    execFileSync("python",[...args,"--format","html","--output",report],
+      {cwd:root,stdio:"inherit"});
+    const url=pathToFileURL(report).href;
+    for (const [label,width,height] of [["desktop",1280,900],["mobile",390,844],
+      ["narrow",320,700],["print",718,1047]]) {
+      const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,
+        javaScriptEnabled:false,offline:true});
+      const unexpected=[];
+      page.on("request",r=>{if(r.url()!==url)unexpected.push(r.url());});
+      try {
+        if(label==="print") await page.emulateMedia({media:"print"});
+        await page.goto(url,{waitUntil:"load"});
+        assert.match(await page.title(),/Contiguous lexical richness/);
+        assert.match(await page.locator(".note").innerText(),/Corpus admission NOT_VERIFIED/);
+        assert.equal(await page.locator('tbody th[scope="row"]').count(),9);
+        const rows=await page.locator("tbody tr").evaluateAll(ns=>ns.map(n=>
+          Array.from(n.querySelectorAll("td"),c=>c.textContent)));
+        assert.deepEqual(rows,fixture.expected,fixture.name+": exact visible cells");
+        assert.equal(await page.locator("meter").count(),fixture.meters.length);
+        for (const [side,value] of fixture.meters) {
+          const meter=page.getByRole("meter",{name:side+": mean distinct forms per window",exact:true});
+          assert.equal(await meter.count(),1);
+          assert.equal(await meter.getAttribute("value"),value);
+          assert.equal(await meter.getAttribute("min"),"0");
+          assert.equal(await meter.getAttribute("max"),"2");
+          assert.equal(await meter.getAttribute("aria-valuetext"),value+" of 2 forms");
+        }
+        const body=await page.locator("body").innerText();
+        assert.ok(body.includes("Right minus left: "+fixture.delta));
+        assert.ok(body.includes("Overlapping windows are dependent"));
+        assert.ok(body.includes("Below 300,000 characters"));
+        for(const side of ["left","right"])assert.ok(body.includes(json[side].normalized_sha256));
+        for(const key of ["profile","normalization_profile","vocabulary_profile"])assert.ok(body.includes(json[key]));
+        assert.equal(await page.locator("script,link,img,iframe,object,embed,form,a[href]").count(),0);
+        const html=fs.readFileSync(report,"utf8");
+        assert.ok(!html.includes("synthetic-private-left.txt")&&!html.includes("synthetic-private-right.txt"));
+        assert.ok(!html.includes("А А А Б Б Б")&&!html.includes("А Б А Б А Б"));
+        const dims=await page.locator("table").evaluate(n=>({
+          width:document.documentElement.scrollWidth, viewport:innerWidth,
+          scroll:n.scrollWidth, client:n.clientWidth,
+          clipped:Array.from(n.querySelectorAll("th,td")).some(c=>c.scrollWidth>c.clientWidth+2)
+        }));
+        assert.ok(dims.width<=dims.viewport+2&&dims.scroll<=dims.client+2&&!dims.clipped,
+          fixture.name+" "+label+": no clipping "+JSON.stringify(dims));
+        const stem=path.join(evidence,"private-windows-"+fixture.name+"-"+label);
+        if(label==="print") await page.pdf({path:stem+".pdf",format:"A4",printBackground:true,
+          margin:{top:"10mm",bottom:"10mm",left:"10mm",right:"10mm"}});
+        else await page.screenshot({path:stem+".png",fullPage:true});
+        assert.deepEqual(unexpected,[],fixture.name+" "+label+": no external requests");
+      } finally {await page.close();}
+    }
+  }
+  console.log("Private lexical-windows Chromium PASS: 3 synthetic states, 18 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
+}
+
 async function main() {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),"scriptorium-lexical-pairs-"));
   let browser;
@@ -99,6 +183,7 @@ async function main() {
         await inspect(page,url,label);
       } finally {await page.close();}
     }
+    await inspectPrivateWindows(browser,temp);
     console.log("Standalone lexical-pairs Chromium PASS: 29 exact cells, six meters, two missing values, desktop/mobile/320px/keyboard/A4, no external requests.");
   } finally {
     if(browser) await browser.close();

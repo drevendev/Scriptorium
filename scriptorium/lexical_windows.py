@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("right", type=Path)
     parser.add_argument("--window-size", type=int, default=DEFAULT_WINDOW,
                         help="word tokens per complete window (1–100000; default 1000)")
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
     args = parser.parse_args(argv)
     if not 1 <= args.window_size <= 100000:
@@ -127,8 +127,12 @@ def main(argv: list[str] | None = None) -> int:
         texts = [_read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
                  for path in (args.left, args.right)]
         report = build_report(*texts, window_size=args.window_size)
-        rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                    if args.format == "json" else render_markdown(report))
+        if args.format == "html":
+            from .lexical_windows_html import render_html
+            rendered = render_html(report)
+        else:
+            rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                        if args.format == "json" else render_markdown(report))
         if args.output is None:
             print(rendered, end="")
         else:

@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 670
+STATE_REVISION: 671
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #729 merged at 617db806; post-merge Reader and Pages workflows succeeded. Private CSV stdout transport candidate extends the accepted measured-pair byte-preserving path.
+LAST_RESULT: #730 merged at 0468a2f7; post-merge Reader and Pages build workflows succeeded (deploy skipped). New private contiguous-window HTML candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PRIVATE-CSV-STDOUT
-ISSUE: #283 (follow-on)
-STATUS: PR_CANDIDATE; isolated transport controls passed; full exact-head integration pending
-BRANCH: scrip-private-csv-stdout
-BASE: 617db80632b278ae38b48a187c7a0f6cd3a6f0ef
+UNIT_ID: SCRIP-PRIVATE-WINDOWS-HTML
+ISSUE: #562 (follow-on)
+STATUS: PR_CANDIDATE; isolated renderer structural checks passed; exact-head integration and visual acceptance pending
+BRANCH: scrip-private-windows-html
+BASE: 0468a2f70fde6aa0c167dab1c2194896859dd879
 
-ACCEPTANCE: analyze, compare and epub CSV stdout exactly matches create-only UTF-8 file output under UTF-8/CP1251 newline-translating streams; preserve measured-pair BOM/CRLF and text-only capture compatibility, all schemas, metrics and privacy. No native Windows claim without native evidence.
+ACCEPTANCE: installed lexical-windows --format html shows two means on the same zero-to-window-size scale, all nine aggregate observations, signed difference, explicit missing/short-input limits and profile/hash evidence. No prose, paths, scripts, external resources or change to JSON/Markdown, corpus or Pages. Create-only output and installed-wheel smoke; local file navigation blocked, visual acceptance NOT_VERIFIED.
 
 ## Next user-visible milestone and compact queue
 

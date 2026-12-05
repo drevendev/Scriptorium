@@ -47,6 +47,45 @@ class VocabularyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "require a non-empty"):
             analyze_vocabulary("Кот", dictionary_words=["кот"], dictionary_profile="  ")
 
+    def test_scalar_and_nonstring_dictionary_inputs_are_refused(self):
+        for invalid in (
+            "кот", "", b"cat", b"", bytearray(b"cat"), bytearray(),
+            memoryview(b"cat"), memoryview(b""), [42], ["кот", None],
+        ):
+            with self.subTest(kind=type(invalid).__name__):
+                with self.assertRaises(TypeError):
+                    normalize_dictionary_lexemes(invalid)
+                with self.assertRaises(TypeError):
+                    dictionary_lexemes_sha256(invalid)
+                for text in ("", "Кот к о т"):
+                    with self.assertRaises(TypeError):
+                        analyze_vocabulary(
+                            text, dictionary_words=invalid, dictionary_profile="test"
+                        )
+                    with self.assertRaises(TypeError):
+                        analyze_deterministic_metrics(
+                            text, dictionary_words=invalid, dictionary_profile="test"
+                        )
+
+    def test_explicit_collection_and_one_shot_iterable_keep_lexeme_identity(self):
+        for words in ([], ["кот"], ["КОТ", "кот", "е\u0308ж", "ёж", "  "]):
+            expected = analyze_vocabulary(
+                "Кот к о т Ёж", dictionary_words=words, dictionary_profile="test"
+            )
+            for factory in (list, tuple, set, frozenset, iter):
+                with self.subTest(words=words, factory=factory):
+                    self.assertEqual(normalize_dictionary_lexemes(factory(words)),
+                                     normalize_dictionary_lexemes(words))
+                    self.assertEqual(dictionary_lexemes_sha256(factory(words)),
+                                     dictionary_lexemes_sha256(words))
+                    self.assertEqual(analyze_vocabulary(
+                        "Кот к о т Ёж", dictionary_words=factory(words),
+                        dictionary_profile="test"
+                    ), expected)
+        self.assertEqual(analyze_vocabulary(
+            "Кот к о т", dictionary_words=["кот"], dictionary_profile="test"
+        )["active_dictionary"], 1)
+
     def test_dictionary_partition_and_digest_are_reproducible(self):
         dictionary = normalize_dictionary_lexemes(["ПЁС", "кот", "КОТ", "  "])
         result = analyze_vocabulary(

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .analyze import _write_new
 from .metric_catalog import build_catalog
+from .measured_pair_csv import render_csv
 
 SCHEMA = "scriptorium-measured-pair-v1"
 SNAPSHOT_BLOB = "a84986fd72ad616006b8ce179d1653e5ecf13729"
@@ -297,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("left", nargs="?")
     parser.add_argument("right", nargs="?")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
-    parser.add_argument("--format", choices=("markdown", "json", "html"), default="markdown")
+    parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -305,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.list:
             if args.left is not None or args.right is not None:
                 parser.error("--list cannot be combined with edition keys")
-            if args.format == "html":
+            if args.format not in ("markdown", "json"):
                 parser.error("--list supports markdown or json")
             catalog = [_identity(b) for b in _books(raw).values()]
             rendered = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
@@ -316,7 +317,8 @@ def main(argv: list[str] | None = None) -> int:
             report = build_comparison(raw, args.left, args.right)
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else
-                        render_html(report) if args.format == "html" else render_markdown(report))
+                        render_html(report) if args.format == "html" else
+                        render_csv(report) if args.format == "csv" else render_markdown(report))
         if args.output is None:
             print(rendered, end="")
         else:

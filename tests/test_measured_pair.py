@@ -2,6 +2,7 @@
 from decimal import Decimal, ROUND_CEILING
 from html.parser import HTMLParser
 import contextlib
+import csv
 import io
 import itertools
 import json
@@ -10,6 +11,7 @@ import tempfile
 import unittest
 
 from scriptorium import cli
+from scriptorium.measured_pair_csv import render_csv, SCHEMA as CSV_SCHEMA
 from scriptorium.measured_pair import build_comparison, packaged_snapshot, render_markdown, render_html, CHART_FIELDS
 
 
@@ -177,3 +179,64 @@ class MeasuredPairTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;not markup&lt;/script&gt;", html)
         self.assertNotIn('id="meter-0-left"', html)
         self.assertIn("Левое: NOT_RUN", html)
+
+    def test_csv_all_ordered_pairs_exact_values_and_provenance(self):
+        raw = packaged_snapshot()
+        keys = [b["key"] for b in json.loads(raw)["books"] if b["text_status"] == "measured"]
+        for left, right in itertools.permutations(keys, 2):
+            with self.subTest(left=left, right=right):
+                report = build_comparison(raw, left, right)
+                payload = render_csv(report)
+                self.assertTrue(payload.startswith("\ufeff"))
+                self.assertTrue(payload.endswith("\r\n"))
+                self.assertEqual(payload, render_csv(report))
+                rows = list(csv.DictReader(io.StringIO(payload[1:], newline="")))
+                self.assertEqual(len(rows), 29)
+                for observed, expected in zip(rows, report["rows"], strict=True):
+                    self.assertEqual(observed["schema"], CSV_SCHEMA)
+                    self.assertEqual(observed["report_schema"], report["schema"])
+                    for name in ("snapshot_git_blob_sha1", "metric_contract_id", "scientific_boundary"):
+                        self.assertEqual(observed[name], report[name])
+                    self.assertEqual(observed["source_text_included"], "false")
+                    self.assertEqual(json.loads(observed["profiles"]), report["profiles"])
+                    for side in ("left", "right"):
+                        book = report[side]
+                        for name in ("key", "edition_id", "source_sha256", "blob_sha1", "evidence_url",
+                                     "original_language", "language"):
+                            self.assertEqual(observed[side + "_" + name], book[name])
+                        self.assertEqual(json.loads(observed[side + "_translator_json"]), book["translator"])
+                        self.assertEqual(observed[side + "_translator_id"],
+                                         "" if book["translator"] is None else book["translator"]["id"])
+                    for name in ("id", "label", "unit", "definition_evidence", "compatibility_status",
+                                 "left_status", "right_status", "delta_unit",
+                                 "left_value", "right_value", "delta_right_minus_left"):
+                        self.assertEqual(observed[name], "" if expected[name] is None else expected[name])
+                    self.assertEqual(observed["dictionary_required"],
+                                     str(expected["dictionary_required"]).lower())
+
+    def test_csv_refusals_formula_text_and_cli(self):
+        report = build_comparison(packaged_snapshot(), "anna", "beketova")
+        report["left"]["display_title"] = "\ufeff=1+1"
+        report["right"]["translator"]["name"] = "@test"
+        first = list(csv.DictReader(io.StringIO(render_csv(report)[1:], newline="")))[0]
+        self.assertEqual(first["left_display_title"], "'\ufeff=1+1")
+        self.assertEqual(first["right_translator_name"], "'@test")
+        for value in ("=1+1", "+1", "1e2", "NaN", "-01", "1\n", 1, True):
+            report["rows"][0]["left_value"] = value
+            with self.assertRaises(ValueError):
+                render_csv(report)
+        report["source_text_included"] = True
+        with self.assertRaises(ValueError):
+            render_csv(report)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "comparison.csv"
+            args = ["measured-pair", "anna", "beketova", "--format", "csv", "--output", str(output)]
+            self.assertEqual(cli.main(args), 0)
+            original = output.read_bytes()
+            self.assertEqual(original, render_csv(build_comparison(
+                packaged_snapshot(), "anna", "beketova")).encode("utf-8"))
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args)
+            self.assertEqual(original, output.read_bytes())
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(["measured-pair", "--list", "--format", "csv"])

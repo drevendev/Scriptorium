@@ -79,6 +79,10 @@ jobs:
           test "$(grep -o '<meter ' measured-pair-installed.html | wc -l)" -eq 6
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format html > measured-pair-replay.html
           cmp measured-pair-installed.html measured-pair-replay.html
+          "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format csv --output measured-pair-installed.csv
+          "$RUNNER_TEMP/reader-venv/bin/scriptorium" measured-pair anna beketova --format csv > measured-pair-replay.csv
+          cmp measured-pair-installed.csv measured-pair-replay.csv
+          "$RUNNER_TEMP/reader-venv/bin/python" -c 'import csv,json; d=json.load(open("measured-pair-installed.json")); r=list(csv.DictReader(open("measured-pair-installed.csv",encoding="utf-8-sig",newline=""))); assert len(r)==29 and all(a["id"]==b["id"] and a["left_value"]==(b["left_value"] or "") and a["right_value"]==(b["right_value"] or "") and a["right_translator_id"]=="alexandra-a-beketova" for a,b in zip(r,d["rows"],strict=True))'
           grep -q "M2: 0/5; M3: открыт" voice-installed.md
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" voice --check "$GITHUB_WORKSPACE/assets/voice-preview.json"
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" voice --ablate --format markdown > voice-ablation.md

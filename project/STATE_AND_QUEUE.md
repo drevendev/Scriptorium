@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 662
+STATE_REVISION: 663
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #720 merged at 9ae75599; post-merge Reader/Pages workflows 47450454290 / 47450454319 succeeded. Fix scalar dictionary collection input at the public API boundary.
+LAST_RESULT: #721 merged at fb51ee84; post-merge Reader/Pages workflows 47463378655 / 47463378554 succeeded. Fix malformed POS candidate collections before conservative resolution and diagnostic accounting.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-VOCABULARY-COLLECTION-INPUT
+UNIT_ID: SCRIP-POS-CANDIDATE-COLLECTION-INPUT
 ISSUE: focused correctness rationale in PR
 STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: fix-dictionary-collection-input
-BASE: 9ae75599e67badd0cf15f16630618da4f14cd9fe
+BRANCH: fix-pos-candidate-input
+BASE: fb51ee8421052f573a6755c456e00cdace1096f8
 
-ACCEPTANCE: reject scalar text/binary containers and non-string members before dictionary normalization or hashing. Preserve explicit empty collections, one-shot iterators and all valid v1 measurements/digests. Local exact vocabulary/text blob execution: 40 negative and 38,875 valid-equivalence assertions passed; full Reader CI and later acceptance required.
+ACCEPTANCE: reject scalar text/binary at both POS collection levels and non-string members before unresolved-code short-circuiting. Preserve empty analyses, generators, valid v1 artifacts/digests and the pinned N ambiguity. Local exact morphology/text blob execution: 44 negative, 7,240 resolver and 585 full-artifact equivalence checks passed; diagnostic regression, full CI and later acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Dictionary collection input fix | Refuse scalar text/binary and non-string members; retain valid digest and measurements | Later exact-head Reader CI and acceptance |
+| P1 | POS candidate collection input fix | Reject malformed rows and matrices before false defined/no-analysis evidence; preserve valid output | Later exact-head Reader and morphology CI and acceptance |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

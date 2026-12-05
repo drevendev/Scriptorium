@@ -34,15 +34,22 @@ DIRECT_RUNTIME_TO_BUCKET: Final = {
 }
 
 
+def _require_runtime_collection(values: Iterable) -> Iterable:
+    """Reject scalar text/binary containers before iterating POS rows or codes."""
+    if isinstance(values, (str, bytes, bytearray, memoryview)):
+        raise TypeError("runtime POS candidates must be collections, not scalar text or bytes")
+    return values
+
+
 def resolve_runtime_pos(candidates: Iterable[str]) -> str | None:
     """Resolve a token only when every runtime analysis maps to one direct bucket."""
-    values = tuple(candidates)
+    values = tuple(_require_runtime_collection(candidates))
+    if any(not isinstance(value, str) for value in values):
+        raise TypeError("runtime POS candidates must be strings")
     if not values:
         return None
     mapped: list[str] = []
     for runtime_pos in values:
-        if not isinstance(runtime_pos, str):
-            raise TypeError("runtime POS candidates must be strings")
         bucket = DIRECT_RUNTIME_TO_BUCKET.get(runtime_pos)
         if bucket is None:
             return None
@@ -70,7 +77,10 @@ def analyze_pos_metrics(
     normalized = normalize_text(text)
     words = word_tokens(normalized)
     sentences = sentence_spans(normalized)
-    candidate_rows = tuple(tuple(row) for row in runtime_pos_candidates)
+    candidate_rows = tuple(
+        tuple(_require_runtime_collection(row))
+        for row in _require_runtime_collection(runtime_pos_candidates)
+    )
     if len(candidate_rows) != len(words):
         raise ValueError(
             "runtime_pos_candidates must contain exactly one row per Scriptorium word token"

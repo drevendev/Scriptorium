@@ -24,6 +24,31 @@ class MorphologyMetricTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             resolve_runtime_pos(["A", 3])
 
+    def test_scalar_candidate_containers_and_hidden_invalid_members_fail_closed(self):
+        for invalid in ("", "A", "ADV", b"", b"A", bytearray(), bytearray(b"A"),
+                        memoryview(b""), memoryview(b"A"), ("N", 3), (3, "N"),
+                        ("UNKNOWN", False), ("A", None)):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    resolve_runtime_pos(invalid)
+                with self.assertRaises(TypeError):
+                    analyze_pos_metrics("слово", [invalid], runtime_profile="fixture")
+        for invalid in ("", "A", b"", b"A", bytearray(), memoryview(b"")):
+            for text in ("", "слово"):
+                with self.subTest(invalid=invalid, text=text):
+                    with self.assertRaises(TypeError):
+                        analyze_pos_metrics(text, invalid, runtime_profile="fixture")
+
+    def test_candidate_generators_preserve_order_multiplicity_and_artifact(self):
+        rows = (("ADV",), ("N", "V"), ("A", "A"), ())
+        text = "один два три четыре."
+        expected = analyze_pos_metrics(text, rows, runtime_profile="fixture")
+        self.assertEqual(analyze_pos_metrics(text, (iter(row) for row in rows),
+                                             runtime_profile="fixture"), expected)
+        self.assertEqual(resolve_runtime_pos(iter(("ADV",))), "adverb")
+        self.assertIsNone(resolve_runtime_pos(iter(("N", "V"))))
+        self.assertIsNone(resolve_runtime_pos(iter(())))
+
     def test_empty_input_keeps_undefined_rates_null(self):
         artifact = analyze_pos_metrics("", [], runtime_profile="fixture")
         self.assertEqual(artifact["input"], {"word_count": 0, "sentence_count": 0})

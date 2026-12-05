@@ -77,6 +77,26 @@ class MorphologyDiagnosticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-empty strings"):
             classify_runtime_candidates(("",))
 
+    def test_scalar_candidate_containers_are_not_missing_or_defined_analyses(self):
+        for invalid in ("", "A", "ADV", b"", b"A", bytearray(), bytearray(b"A"),
+                        memoryview(b""), memoryview(b"A")):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    classify_runtime_candidates(invalid)
+                with self.assertRaises(TypeError):
+                    decompose_runtime_candidates([invalid])
+                with self.assertRaises(TypeError):
+                    decompose_runtime_candidates(invalid)
+        for invalid in (("N", 3), (3, "N"), ("A", None)):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    classify_runtime_candidates(invalid)
+                with self.assertRaises(ValueError):
+                    decompose_runtime_candidates([invalid])
+        rows = (("ADV",), (), ("N", "V"), ("A", "A"))
+        self.assertEqual(decompose_runtime_candidates(iter(map(iter, rows))),
+                         decompose_runtime_candidates(rows))
+
     def test_fantlab_accounting_records_only_integer_partition_deltas(self):
         expected = {
             "words": 100,

@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Final
 
-from .morphology import DIRECT_RUNTIME_TO_BUCKET, resolve_runtime_pos
+from .morphology import DIRECT_RUNTIME_TO_BUCKET, _require_runtime_collection, resolve_runtime_pos
 from .pylem_provider import KNOWN_RUNTIME_POS
 
 DIAGNOSTIC_SCHEMA: Final = "scriptorium-pos-undefined-diagnostic-v1"
@@ -31,7 +31,7 @@ UNDEFINED_REASONS: Final = (
 
 def classify_runtime_candidates(candidates: Iterable[str]) -> str:
     """Classify one validated runtime-candidate row without guessing a resolution."""
-    values = tuple(candidates)
+    values = tuple(_require_runtime_collection(candidates))
     for value in values:
         if not isinstance(value, str) or not value.strip():
             raise ValueError("runtime POS diagnostic values must be non-empty strings")
@@ -59,7 +59,10 @@ def decompose_runtime_candidates(
     candidate_rows: Iterable[Iterable[str]],
 ) -> dict[str, object]:
     """Return aggregate, source-free reasons for conservative undefined tokens."""
-    rows = tuple(tuple(row) for row in candidate_rows)
+    rows = tuple(
+        tuple(_require_runtime_collection(row))
+        for row in _require_runtime_collection(candidate_rows)
+    )
     reason_counts: Counter[str] = Counter()
     unresolved_presence: Counter[str] = Counter()
     undefined_direct_bucket_presence: Counter[str] = Counter()

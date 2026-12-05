@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 666
+STATE_REVISION: 667
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #725 merged at 5599dfb0; opening probe candidate compares the exact 1912 hidden layer to a separately identified 1952 reference anchor; no scan-bound cut yet.
+LAST_RESULT: #726 merged at 0aa50159; exact three-page replay found NO_MATCH. Visually read the 1912 printed folios 1 and 2; the first eight narrative tokens reproduce the 1952 anchor digest under the existing diagnostic normalization. New candidate localizes short literal and normalized windows without making a body cut.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PALLADA-1912-OPENING-PROBE
+UNIT_ID: SCRIP-PALLADA-1912-SCAN-ANCHOR-LOCALIZATION
 ISSUE: #723
-STATUS: PR_CANDIDATE; local synthetic checks passed, exact-carrier replay and later acceptance pending
-BRANCH: corpus-pallada-opening-probe
-BASE: 5599dfb0f9c3b9f28e7e5fd0649543daf34de4dc
+STATUS: PR_CANDIDATE; eight local tests passed; pinned-carrier localization and later acceptance pending
+BRANCH: corpus-pallada-scan-anchor-localization
+BASE: 0aa5015919ae63c14e480762beb835693ed72b73
 
-ACCEPTANCE: source-free three-page probe on the exact volume 6 carrier, compare a hashed eight-token opening from FEB 1952 (printed p. 11) using only case, whitespace and terminal hard-sign equivalence. Report all matches and raw offsets; no assumption of unique match or print identity. Preserve body/rights/admission/parity holds.
+ACCEPTANCE: retain #726 baseline; compare five overlapping four-token windows from physical page 12 and a five-token neighboring control from page 13, each in literal and prior normalized lanes across the same three exact hidden-layer pages. Record all offsets and no source prose. The provider thumbnails were visually inspected on 2026-12-05; their bytes are not independently pinned. No automatic body selection, OCR fidelity, rights, admission or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #723 Pallada opening boundary and remaining print anchors | After scope-receipt acceptance, bind first narrative start to exact hidden text by a narrow scan-derived anchor; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
+| P1 | #723 Pallada opening boundary and remaining print anchors | After localization acceptance, interpret actual literal/normalized hits or refusals; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

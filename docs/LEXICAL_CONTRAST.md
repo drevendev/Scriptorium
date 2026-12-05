@@ -353,6 +353,7 @@ No new corpus admission or M2 progress is asserted.
 ```bash
 scriptorium lexical-windows left.txt right.txt
 scriptorium lexical-windows left.txt right.txt --window-size 1000 --format json --output windows.json
+scriptorium lexical-windows left.txt right.txt --window-size 1000 --format html --output windows.html
 ```
 
 This private command uses the same `scriptorium-contiguous-lexical-windows-v1`
@@ -376,6 +377,9 @@ remain unverified for admission and publication.
 
 Both inputs must be local UTF-8 regular files (no symlinks), within the existing
 32 MiB per-input analysis limit. The optional output path is create-only;
-otherwise the report goes to standard output. JSON and Markdown include
-aggregates and normalized hashes, not manuscript prose. No rights or edition
+otherwise the report goes to standard output. JSON, Markdown and standalone HTML include
+aggregates and normalized hashes, not manuscript prose. Open the HTML locally
+in a browser: it shows both means on a shared zero-to-window-size scale, all
+nine observations, the signed difference and input/profile evidence. Missing
+means have no meter; no JavaScript or external resources are required. No rights or edition
 metadata is authenticated by this command.

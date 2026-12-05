@@ -286,6 +286,7 @@ def extract_epub(archive_bytes: bytes) -> tuple[bytes, dict[str, object]]:
 def main(argv: list[str] | None = None) -> int:
     from .analyze import (LocalInputError, _read_bounded_regular_file, _write_new,
                           build_local_analysis, render_csv, render_html, render_markdown)
+    from .csv_safety import write_csv_stdout
     parser = argparse.ArgumentParser(description="Analyze a local unencrypted XHTML EPUB; no uploads or DRM bypass.")
     parser.add_argument("epub", type=Path)
     parser.add_argument("--format", choices=("json", "html", "csv", "markdown"), default="json")
@@ -318,7 +319,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             rendered = render_csv(analysis)
         if args.output is None:
-            print(rendered, end="")
+            if args.format == "csv":
+                write_csv_stdout(rendered)
+            else:
+                print(rendered, end="")
         else:
             _write_new(args.output, rendered)
         if args.provenance_output is not None:

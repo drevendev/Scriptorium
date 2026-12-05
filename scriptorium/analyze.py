@@ -19,7 +19,7 @@ from typing import Final, Iterable
 
 from .metrics import METRIC_CONTRACT_ID, METRIC_DEFINITIONS, analyze_deterministic_metrics
 from .metric_labels import METRIC_LABELS, METRIC_LABELS_RU
-from .csv_safety import safe_csv_text
+from .csv_safety import safe_csv_text, write_csv_stdout
 
 
 LOCAL_ANALYSIS_SCHEMA: Final = "scriptorium-local-analysis-v1"
@@ -856,7 +856,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             rendered = render_csv(artifact)
         if args.output is None:
-            print(rendered, end="")
+            if args.format == "csv":
+                write_csv_stdout(rendered)
+            else:
+                print(rendered, end="")
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

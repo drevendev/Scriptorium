@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 669
+STATE_REVISION: 670
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #728 merged at e0a02048; bounded opening transformations did not explain divergence; post-merge Reader and Pages workflows succeeded. Independent Reader slice: complete offline measured-pair CSV.
+LAST_RESULT: #729 merged at 617db806; post-merge Reader and Pages workflows succeeded. Private CSV stdout transport candidate extends the accepted measured-pair byte-preserving path.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-MEASURED-PAIR-OFFLINE-CSV
-ISSUE: #283 (follow-on; closed historical delivery)
-STATUS: PR_CANDIDATE; isolated serializer tested; complete integration and later acceptance pending
-BRANCH: scrip-measured-pair-offline-csv
-BASE: e0a020488107bdc1e7443fc6620588d4ca6bef35
+UNIT_ID: SCRIP-PRIVATE-CSV-STDOUT
+ISSUE: #283 (follow-on)
+STATUS: PR_CANDIDATE; isolated transport controls passed; full exact-head integration pending
+BRANCH: scrip-private-csv-stdout
+BASE: 617db80632b278ae38b48a187c7a0f6cd3a6f0ef
 
-ACCEPTANCE: installed measured-pair --format csv emits all 29 exact decimal definitions with missing states, source/edition/translator identities, profiles and signed rate/mean deltas. Preserve existing formats and browser exports; create-only output; replay all 110 ordered pairs and installed wheel without source text.
+ACCEPTANCE: analyze, compare and epub CSV stdout exactly matches create-only UTF-8 file output under UTF-8/CP1251 newline-translating streams; preserve measured-pair BOM/CRLF and text-only capture compatibility, all schemas, metrics and privacy. No native Windows claim without native evidence.
 
 ## Next user-visible milestone and compact queue
 

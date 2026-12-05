@@ -7,12 +7,12 @@ from html import escape
 from hashlib import sha1
 from importlib.resources import files
 import json
-import sys
 from pathlib import Path
 
 from .analyze import _write_new
 from .metric_catalog import build_catalog
 from .measured_pair_csv import render_csv
+from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
 SNAPSHOT_BLOB = "a84986fd72ad616006b8ce179d1653e5ecf13729"
@@ -321,11 +321,8 @@ def main(argv: list[str] | None = None) -> int:
                         render_html(report) if args.format == "html" else
                         render_csv(report) if args.format == "csv" else render_markdown(report))
         if args.output is None:
-            # CSV already contains its UTF-8 BOM and CRLF record terminators.
-            # A text stdout wrapper may translate newlines or use a legacy encoding.
-            binary_stdout = getattr(sys.stdout, "buffer", None)
-            if args.format == "csv" and binary_stdout is not None:
-                binary_stdout.write(rendered.encode("utf-8"))
+            if args.format == "csv":
+                write_csv_stdout(rendered)
             else:
                 print(rendered, end="")
         else:

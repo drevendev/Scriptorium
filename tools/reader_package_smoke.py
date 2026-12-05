@@ -49,6 +49,12 @@ def main():
         assert not windows["public_release_ready"]
         run(*window_args, "--output", root / "windows.md")
         assert "| Mean forms per window | 1.2 | 2.0 |" in (root / "windows.md").read_text(encoding="utf-8")
+        run(*window_args, "--format", "html", "--output", root / "windows.html")
+        windows_html = (root / "windows.html").read_text(encoding="utf-8")
+        assert windows_html.count("<meter ") == 2 and windows_html.count('scope="row"') == 9
+        assert "<td>1.2</td><td>2.0</td>" in windows_html and "+0.8 forms per window" in windows_html
+        assert "А А А Б Б Б" not in windows_html and "window-left.txt" not in windows_html
+        assert "Corpus admission NOT_VERIFIED" in windows_html
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

@@ -115,7 +115,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-version", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--scan-localization", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--scan-localization", action="store_true")
+    modes.add_argument("--opening-divergence", action="store_true")
     args = parser.parse_args()
     try:
         if args.package_version != PACKAGE_VERSION:
@@ -130,7 +132,12 @@ def main():
                 raise InventoryRefused("PAGE_COUNT_MISMATCH")
             pages = {p: run_tool(["djvutxt", f"--page={p}", str(path)])
                      for p in (11, 12, 13)}
-            receipt = diagnose_scan(pages) if args.scan_localization else diagnose(pages)
+            if args.opening_divergence:
+                from .pallada_opening_divergence import diagnose_divergence
+                receipt = diagnose_divergence(pages, normalized_token, ANCHOR_SHA256)
+                receipt["localization"] = diagnose_scan(pages)
+            else:
+                receipt = diagnose_scan(pages) if args.scan_localization else diagnose(pages)
         receipt["extractor_version"] = args.package_version
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2)

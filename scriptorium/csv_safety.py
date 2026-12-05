@@ -7,6 +7,7 @@ best-effort CSV defense, not a promise about Excel's save/reopen behavior.
 """
 from __future__ import annotations
 
+import sys
 import unicodedata
 
 # Full-width formula operators may be interpreted in some spreadsheet locales.
@@ -30,3 +31,12 @@ def safe_csv_text(value: str) -> str:
     if first in _FORMULA_PREFIX:
         return "'" + value
     return value
+
+
+def write_csv_stdout(value: str) -> None:
+    """Write serialized CSV bytes without locale encoding or newline conversion."""
+    binary = getattr(sys.stdout, "buffer", None)
+    if binary is None:
+        print(value, end="")
+    else:
+        binary.write(value.encode("utf-8"))

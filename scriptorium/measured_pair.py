@@ -7,6 +7,7 @@ from html import escape
 from hashlib import sha1
 from importlib.resources import files
 import json
+import sys
 from pathlib import Path
 
 from .analyze import _write_new
@@ -320,7 +321,13 @@ def main(argv: list[str] | None = None) -> int:
                         render_html(report) if args.format == "html" else
                         render_csv(report) if args.format == "csv" else render_markdown(report))
         if args.output is None:
-            print(rendered, end="")
+            # CSV already contains its UTF-8 BOM and CRLF record terminators.
+            # A text stdout wrapper may translate newlines or use a legacy encoding.
+            binary_stdout = getattr(sys.stdout, "buffer", None)
+            if args.format == "csv" and binary_stdout is not None:
+                binary_stdout.write(rendered.encode("utf-8"))
+            else:
+                print(rendered, end="")
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

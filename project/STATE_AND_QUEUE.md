@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 663
+STATE_REVISION: 664
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #721 merged at fb51ee84; post-merge Reader/Pages workflows 47463378655 / 47463378554 succeeded. Fix malformed POS candidate collections before conservative resolution and diagnostic accounting.
+LAST_RESULT: #722 merged at 9996950e. Candidate #723: verify both 1912 Pallada DjVu carriers and count actual physical-page hidden text without publishing prose.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-POS-CANDIDATE-COLLECTION-INPUT
-ISSUE: focused correctness rationale in PR
-STATUS: PR_CANDIDATE; later independent exact-head acceptance required
-BRANCH: fix-pos-candidate-input
-BASE: fb51ee8421052f573a6755c456e00cdace1096f8
+UNIT_ID: SCRIP-PALLADA-1912-DJVU-INVENTORY
+ISSUE: #723
+STATUS: PR_CANDIDATE; exact-head hosted extraction and later acceptance required
+BRANCH: corpus-pallada-1912-djvu-inventory
+BASE: 9996950eda574497fe9a3477f3eabad52dbf15b6
 
-ACCEPTANCE: reject scalar text/binary at both POS collection levels and non-string members before unresolved-code short-circuiting. Preserve empty analyses, generators, valid v1 artifacts/digests and the pinned N ambiguity. Local exact morphology/text blob execution: 44 negative, 7,240 resolver and 585 full-artifact equivalence checks passed; diagnostic regression, full CI and later acceptance required.
+ACCEPTANCE: both provider byte counts and SHA-1 match; compute SHA-256, verify 406/576 actual physical pages and produce per-page counts only with strict extraction. No body threshold, print equivalence, OCR accuracy, rights qualification or M2 claim.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | POS candidate collection input fix | Reject malformed rows and matrices before false defined/no-analysis evidence; preserve valid output | Later exact-head Reader and morphology CI and acceptance |
+| P1 | #723 Pallada 1912 two-volume DjVu inventory | Exact carriers and per-page source-free output; later verify title, body boundaries and independent accuracy | Hosted carrier retrieval and exact-head acceptance; local DNS and DjVuLibre unavailable |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |
 | P2 | #511 closing print and facing errata | Resolve remaining physical leaf 152 and editorial coverage; distinguish corrected witness from diplomatic print | Three sampled controls do not establish full errata coverage; leaf 152 inaccessible in prior browser run |

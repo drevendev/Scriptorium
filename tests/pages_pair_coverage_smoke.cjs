@@ -321,7 +321,8 @@ assert.throws(()=>completeDelta("NaN","0"));
 assert.throws(()=>completeDelta("1e9999","0"));
 assert.throws(()=>completePairRows(snapshot,"anna","anna"));
 assert.throws(()=>completePairRows(snapshot,"anna","petersburg"));
-for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status","complete-pair-json","complete-pair-csv"])slots[id]=new Node(id);
+for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status","complete-pair-json","complete-pair-csv","complete-pair-search"])slots[id]=new Node(id);
+slots["complete-pair-search"].value="";
 slots["pair-only-shared"].checked=false;
 renderCompletePair(anna,beketova);
 assert.equal(slots["complete-pair-rows"].children[0].children.length,29);
@@ -330,6 +331,20 @@ slots["pair-only-shared"].checked=true;
 renderCompletePair(anna,beketova);
 assert.equal(slots["complete-pair-rows"].children[0].children.length,
   completePairRows(snapshot,"anna","beketova").filter(m=>m.left.value!==null&&m.right.value!==null).length);
+const searchInput=slots["complete-pair-search"];
+const beforeSearch=serializeCompletePairCsv(buildCompletePairExport(snapshot,anna,beketova));
+for(const query of ["запятые 1000","1000 ЗАПЯТЫЕ","fantlab.punctuation.comma.per_1000_words"]) {
+  searchInput.value=query; renderCompletePair(anna,beketova);
+  assert.deepEqual(slots["complete-pair-rows"].children[0].children.map(row=>row["data-complete-metric"]),["fantlab.punctuation.comma.per_1000_words"]);
+  assert.match(slots["complete-pair-status"].textContent,/Показано 1 из 29/);
+}
+searchInput.value="несуществующая метрика"; renderCompletePair(anna,beketova);
+assert.match(slots["complete-pair-rows"].children[0].children[0].children[0].textContent,/Ничего не найдено/);
+assert.match(slots["complete-pair-status"].textContent,/Показано 0 из 29/);
+assert.equal(serializeCompletePairCsv(buildCompletePairExport(snapshot,anna,beketova)),beforeSearch);
+searchInput.value="   "; renderCompletePair(anna,beketova);
+assert.equal(slots["complete-pair-rows"].children[0].children.length,10);
+searchInput.value="";
 renderCompletePair(null,null);
 assert.equal(slots["complete-pair"].hidden,true);
 assert.equal(slots["complete-pair-rows"].children.length,0);

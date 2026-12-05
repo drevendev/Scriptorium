@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 665
+STATE_REVISION: 666
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-05
-LAST_RESULT: #724 merged at d615c46d; both source-free inventories verified. #723 follow-up partitions all 982 pages into provisional navigation scopes, with direct visual evidence of mixed opening-page matter.
+LAST_RESULT: #725 merged at 5599dfb0; opening probe candidate compares the exact 1912 hidden layer to a separately identified 1952 reference anchor; no scan-bound cut yet.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PALLADA-1912-PROVISIONAL-SCOPES
+UNIT_ID: SCRIP-PALLADA-1912-OPENING-PROBE
 ISSUE: #723
-STATUS: PR_CANDIDATE; exact inventory replay passed locally, later independent acceptance required
-BRANCH: corpus-pallada-provisional-scopes
-BASE: d615c46d0802ee66c1c5f1a11ef40db2a8745f59
+STATUS: PR_CANDIDATE; local synthetic checks passed, exact-carrier replay and later acceptance pending
+BRANCH: corpus-pallada-opening-probe
+BASE: 5599dfb0f9c3b9f28e7e5fd0649543daf34de4dc
 
-ACCEPTANCE: exact #724 inventory ZIP/member digests; exhaustive disjoint page partition and reconciliation of counts. Journey navigation ranges contain 1,578,274 raw code points; separate retrospective range 62,162. Volume 6 physical pages 12/13 visually inspected: heading/synopsis/narrative/footer on first, folio/narrative on second. No inferred text cuts, OCR fidelity, body threshold, rights or M2 claim. Seven isolated tests and deterministic actual-inventory replay passed.
+ACCEPTANCE: source-free three-page probe on the exact volume 6 carrier, compare a hashed eight-token opening from FEB 1952 (printed p. 11) using only case, whitespace and terminal hard-sign equivalence. Report all matches and raw offsets; no assumption of unique match or print identity. Preserve body/rights/admission/parity holds.
 
 ## Next user-visible milestone and compact queue
 

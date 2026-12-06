@@ -1,7 +1,7 @@
 import itertools
 import unittest
 
-from scriptorium.lexical_windows import build_report, summarize
+from scriptorium.lexical_windows import _random_baseline, build_report, summarize, render_markdown
 from scriptorium.lexical_richness import expected_distinct
 
 
@@ -19,6 +19,59 @@ class LexicalWindowTests(unittest.TestCase):
                     self.assertEqual(actual["mean_distinct_forms"],
                                      round(sum(expected)/len(expected), 6) if expected else None)
                     self.assertEqual(actual["status"], "OBSERVED" if expected else "INSUFFICIENT_TOKENS")
+
+    def test_random_baseline_exhaustive_independent_oracle(self):
+        from fractions import Fraction
+        for length in range(7):
+            for tokens in itertools.product("abc", repeat=length):
+                for size in range(1, length + 2):
+                    observed = summarize(tokens, size)["mean_distinct_forms"]
+                    actual = _random_baseline(tokens, size, observed)
+                    draws = [len(set(tokens[i] for i in indices))
+                             for indices in itertools.combinations(range(length), size)]
+                    if not draws:
+                        self.assertEqual(actual, {"status": "INSUFFICIENT_TOKENS",
+                            "expected_distinct_forms": None, "mean_minus_expected_forms": None,
+                            "mean_minus_expected_percent": None})
+                    else:
+                        expected = round(float(Fraction(sum(draws), len(draws))), 6)
+                        gap = Fraction(str(observed)) - Fraction(str(expected))
+                        self.assertEqual(actual, {"status": "OBSERVED",
+                            "expected_distinct_forms": expected,
+                            "mean_minus_expected_forms": float(gap),
+                            "mean_minus_expected_percent": float(round(100 * gap / Fraction(str(expected)), 6))})
+
+    def test_random_baseline_opt_in_and_missingness(self):
+        from unittest.mock import patch
+        left, right = "А а А Б б Б", "а б А Б а б"
+        with patch("scriptorium.lexical_windows._random_baseline", side_effect=AssertionError):
+            original = build_report(left, right, 2)
+        enriched = build_report(left, right, 2, include_random_baseline=True)
+        baseline = enriched.pop("random_baseline")
+        self.assertEqual(enriched, original)
+        self.assertEqual(baseline["profile"], "scriptorium-window-random-baseline-v1")
+        self.assertEqual(baseline["expectation_profile"], "scriptorium-lexical-rarefaction-v1")
+        self.assertEqual(baseline["sample_word_tokens"], 2)
+        self.assertEqual(baseline["left"]["expected_distinct_forms"], 1.6)
+        self.assertEqual(baseline["right"]["expected_distinct_forms"], 1.6)
+        self.assertEqual(baseline["left"]["mean_minus_expected_percent"], -25.0)
+        self.assertEqual(baseline["right"]["mean_minus_expected_percent"], 25.0)
+        enriched["random_baseline"] = baseline
+        markdown = render_markdown(enriched)
+        self.assertIn("| Window mean minus expectation (forms) | -0.4 | 0.4 |", markdown)
+        self.assertIn("| Window mean minus expectation (%) | -25.0 | 25.0 |", markdown)
+        self.assertNotIn("А а А", markdown)
+        missing = build_report("", "кот пёс", 2, include_random_baseline=True)["random_baseline"]
+        self.assertIsNone(missing["left"]["expected_distinct_forms"])
+        self.assertIsNone(missing["left"]["mean_minus_expected_forms"])
+        self.assertIsNone(missing["left"]["mean_minus_expected_percent"])
+        self.assertEqual(missing["right"]["mean_minus_expected_percent"], 0.0)
+        for flag in (1, "yes", None):
+            with self.assertRaises(ValueError):
+                build_report(left, right, 2, include_random_baseline=flag)
+        for tokens, size, mean in ((("a",), 2, 1.0), (("a",), 1, None)):
+            with self.assertRaises(ValueError):
+                _random_baseline(tokens, size, mean)
 
     def test_summary_consumes_single_pass_without_materializing_series(self):
         from unittest.mock import patch

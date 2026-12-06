@@ -62,3 +62,47 @@ class ContiguousRichnessReaderTests(unittest.TestCase):
                 label, = re.findall('data-window-metric="' + field + r'">([^<]+)</strong>', fig)
                 self.assertEqual(Decimal(label.replace("−", "-").replace(",", ".")), value)
                 self.assertEqual(label, format(value, "+.6f").replace("-", "−").replace(".", ","))
+
+    def test_population_dispersion_projection(self):
+        data = json.loads((ROOT / "assets/four-work-window-dispersion.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        self.assertEqual(data["schema_version"], "scriptorium-four-work-window-dispersion-reader-v1")
+        self.assertEqual(data["status"], "DIAGNOSTIC_ONLY")
+        self.assertEqual(data["compatibility_status"], "extension")
+        self.assertEqual(data["corpus_admission"], "NOT_VERIFIED")
+        self.assertEqual(data["fantlab_analyzer_input_match"], "UNKNOWN")
+        for field in ("m2_parity_admissible", "source_text_included", "per_form_data_included", "per_window_data_included"):
+            self.assertIs(data[field], False)
+        self.assertEqual(data["methodology"]["dispersion_profile"], "scriptorium-window-population-dispersion-v1")
+        self.assertEqual(data["methodology"]["window_word_tokens"], 1000)
+        self.assertEqual(data["methodology"]["window_step_tokens"], 1)
+        self.assertEqual(data["provenance"]["source_pr"], 739)
+        self.assertEqual(data["provenance"]["source_commit"], "63d237da74d8f69736000ab0f3fd66310dcbe471")
+        self.assertEqual(data["provenance"]["reviewed_merge_commit"], "b6c746ae21117312d79bf45d7614cbc8d9a0b262")
+        prior = []
+        for pair in ("grin", "bely-tolstoy"):
+            prior.extend(json.loads((ROOT / f"assets/{pair}-windows-diagnostic.json").read_text(encoding="utf-8"), parse_float=Decimal)["works"])
+        html = (ROOT / "lexical-pairs.html").read_text(encoding="utf-8")
+        section = html.split('id="window-dispersion"', 1)[1].split("</section>", 1)[0]
+        self.assertIn('href="#window-dispersion"', html)
+        self.assertIn('href="./assets/four-work-window-dispersion.json" download', section)
+        self.assertIn("M2: 0/5", section)
+        self.assertIn("Окна зависимы", section)
+        self.assertNotIn("<script", section)
+        self.assertEqual(section.count('data-dispersion-work='), 4)
+        self.assertEqual(sum(w["window_count"] for w in data["works"]), 277011)
+        for w, old, Q in zip(data["works"], prior, (25972632580, 21021074085, 30778864921, 31412745669), strict=True):
+            self.assertEqual(set(w), set(old) | {"sum_squared_distinct_forms", "population_sd_distinct_forms"})
+            self.assertEqual({key: w[key] for key in old}, old)
+            n, S = w["window_count"], w["sum_distinct_forms"]
+            self.assertEqual(w["sum_squared_distinct_forms"], Q)
+            self.assertEqual((Q-S) % 2, 0)
+            self.assertGreaterEqual(n*Q, S*S)
+            self.assertLessEqual(Q, (w["min_distinct_forms"]+w["max_distinct_forms"])*S-n*w["min_distinct_forms"]*w["max_distinct_forms"])
+            with localcontext() as ctx:
+                ctx.prec = 60
+                ctx.rounding = ROUND_HALF_EVEN
+                sd = (Decimal(n*Q-S*S).sqrt()/n).quantize(Decimal("0.000001"))
+            self.assertEqual(w["population_sd_distinct_forms"], sd)
+            label, width = re.search('data-dispersion-work="'+w["id"]+r'">([^<]+)</strong></p><div class="lex-meter" aria-hidden="true"><span style="width:([0-9.]+)%', section).groups()
+            self.assertEqual(Decimal(label.replace(",", ".")), sd)
+            self.assertEqual(Decimal(width), 2*sd)

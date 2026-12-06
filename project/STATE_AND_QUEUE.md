@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 679
+STATE_REVISION: 680
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #738 merged at 4509c9ca; private population dispersion accepted. Frozen four-work replay candidate extends existing sidecars; public projection held for verified numbers.
+LAST_RESULT: #739 merged at b6c746ae; four frozen population SDs accepted. Public Reader projection candidate; live verification pending.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-FROZEN-WINDOW-DISPERSION
+UNIT_ID: SCRIP-READER-WINDOW-DISPERSION
 ISSUE: #562 (follow-on)
-STATUS: PR_CANDIDATE; exact-head integration and later acceptance pending
-BRANCH: scrip-frozen-window-dispersion-562
-BASE: 4509c9cacfb4193f02fceb66901779a8c58a87c5
+STATUS: PR_CANDIDATE; later acceptance and live publication pending
+BRANCH: scrip-reader-window-dispersion-562
+BASE: b6c746ae21117312d79bf45d7614cbc8d9a0b262
 
-ACCEPTANCE: both exact frozen pair replays emit optional population SD and integer squared-count sums; preserve historical receipts and validate identity, prior metrics and moments; no automatic public projection.
+ACCEPTANCE: preserve existing two window receipts; exact four-work population SDs from #739, source-free aggregate download, shared-scale chart, keyboard and desktop/mobile verification, exact live bytes after merge.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,8 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 frozen four-work dispersion | Exact source replays, historical aggregate equality, new integer moments and separate rounding verification | Current candidate; later acceptance |
-| P1 | #562 public dispersion comparison | Display reviewed population SD with units and dependent-window caveat | Requires accepted new aggregate receipts; no invented values |
+| P1 | #562 public dispersion comparison | Display reviewed population SD with units and dependent-window caveat | Current candidate; later acceptance |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |

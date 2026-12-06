@@ -1,0 +1,119 @@
+{
+  "schema_version": "scriptorium-four-work-window-dispersion-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "per_window_data_included": false,
+  "methodology": {
+    "profile": "scriptorium-contiguous-lexical-windows-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "window_word_tokens": 1000,
+    "window_step_tokens": 1,
+    "policy": "complete contiguous windows only; all normalized surface forms; overlapping windows are dependent descriptive observations",
+    "dispersion_profile": "scriptorium-window-population-dispersion-v1",
+    "unit": "distinct surface forms",
+    "formula": "sqrt(n*Q-S*S)/n; population standard deviation, rounded to six decimal places, half-even"
+  },
+  "provenance": {
+    "source_pr": 739,
+    "source_commit": "63d237da74d8f69736000ab0f3fd66310dcbe471",
+    "reviewed_merge_commit": "b6c746ae21117312d79bf45d7614cbc8d9a0b262",
+    "replays": [
+      {
+        "pair": "grin",
+        "ci_run_id": 47657360482,
+        "ci_job_id": 146106766068,
+        "ci_artifact_id": 15990474202,
+        "provider_zip_sha256": "7af494aded163d89f543a2b7ef4db6e7a56822bbd769a8bb37eed0bd37c7dc6c"
+      },
+      {
+        "pair": "bely-tolstoy",
+        "ci_run_id": 47657360550,
+        "ci_job_id": 146106766019,
+        "ci_artifact_id": 15990863025,
+        "provider_zip_sha256": "2570643ec5616f836f9bbda90474dd5be41cfdf77d0400f82e953a4840370f45"
+      }
+    ]
+  },
+  "works": [
+    {
+      "id": "grin-road-nowhere",
+      "title": "Дорога в никуда",
+      "edition_id": "grin-road-nowhere-azlib-oldid-5585836",
+      "normalized_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee",
+      "characters_including_spaces": 442656,
+      "word_tokens": 65072,
+      "distinct_forms": 16944,
+      "raw_sha256": "e33a28b8dcdb3ac339147c6587b27c182dd910784122b367db41bc93dfc2dbee",
+      "window_count": 64073,
+      "sum_distinct_forms": 40751316,
+      "min_distinct_forms": 557,
+      "max_distinct_forms": 715,
+      "mean_distinct_forms": 636.013859,
+      "expected_distinct_forms": 682.233039,
+      "sum_squared_distinct_forms": 25972632580,
+      "population_sd_distinct_forms": 29.092803
+    },
+    {
+      "id": "grin-running-waves",
+      "title": "Бегущая по волнам",
+      "edition_id": "grin-running-waves-detlit-1965-revision-composite",
+      "normalized_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc",
+      "characters_including_spaces": 363819,
+      "word_tokens": 55778,
+      "distinct_forms": 14406,
+      "raw_sha256": "41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc",
+      "window_count": 54779,
+      "sum_distinct_forms": 33869889,
+      "min_distinct_forms": 509,
+      "max_distinct_forms": 722,
+      "mean_distinct_forms": 618.300608,
+      "expected_distinct_forms": 650.436412,
+      "sum_squared_distinct_forms": 21021074085,
+      "population_sd_distinct_forms": 38.04807
+    },
+    {
+      "id": "bely-silver-dove",
+      "title": "Серебряный голубь",
+      "edition_id": "bely-silver-dove-1990-oldid-5588003",
+      "revision_id": 5588003,
+      "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "characters_including_spaces": 563125,
+      "word_tokens": 88236,
+      "distinct_forms": 22707,
+      "raw_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "window_count": 87237,
+      "sum_distinct_forms": 51674019,
+      "min_distinct_forms": 403,
+      "max_distinct_forms": 700,
+      "mean_distinct_forms": 592.340624,
+      "expected_distinct_forms": 675.736306,
+      "sum_squared_distinct_forms": 30778864921,
+      "population_sd_distinct_forms": 44.175949
+    },
+    {
+      "id": "tolstoy-hyperboloid-garin",
+      "title": "Гиперболоид инженера Гарина",
+      "edition_id": "tolstoy-hyperboloid-azlib-oldid-5014458",
+      "revision_id": 5014458,
+      "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "characters_including_spaces": 499066,
+      "word_tokens": 71921,
+      "distinct_forms": 20858,
+      "raw_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "window_count": 70922,
+      "sum_distinct_forms": 47156771,
+      "min_distinct_forms": 591,
+      "max_distinct_forms": 761,
+      "mean_distinct_forms": 664.910338,
+      "expected_distinct_forms": 721.964011,
+      "sum_squared_distinct_forms": 31412745669,
+      "population_sd_distinct_forms": 28.528365
+    }
+  ]
+}

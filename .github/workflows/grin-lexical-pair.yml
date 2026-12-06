@@ -7,6 +7,7 @@ on:
       - 'scriptorium/grin_lexical_pair.py'
       - 'scriptorium/lexical_richness.py'
       - 'scriptorium/lexical_windows.py'
+      - 'assets/grin-windows-diagnostic.json'
       - 'tests/test_lexical_windows.py'
       - 'scriptorium/text.py'
       - 'scriptorium/vocabulary.py'
@@ -52,7 +53,7 @@ jobs:
             --output /tmp/grin-two-work-lexical.json \
             --html-output /tmp/grin-two-work-lexical.html \
             --richness-output /tmp/grin-two-work-richness.json \
-            --windows-output /tmp/grin-two-work-windows.json
+            --windows-output /tmp/grin-two-work-windows.json --window-dispersion
       - name: Check source-free identities and limitations
         run: |
           python - <<'PY'
@@ -141,6 +142,34 @@ jobs:
               assert s['mean_distinct_forms'] == round(s['sum_distinct_forms'] / s['window_count'], 6)
           assert windows['right_minus_left_mean_forms'] == round(
               windows['right']['summary']['mean_distinct_forms'] - windows['left']['summary']['mean_distinct_forms'], 6)
+          from decimal import Decimal, localcontext, ROUND_HALF_EVEN
+          previous = json.loads(Path('assets/grin-windows-diagnostic.json').read_text(encoding='utf-8'))
+          assert windows['dispersion_profile'] == 'scriptorium-window-population-dispersion-v1'
+          for key in ('profile', 'normalization_profile', 'vocabulary_profile', 'window_word_tokens', 'window_step_tokens'):
+              assert windows[key] == previous['methodology'][key]
+          for side, prior in zip(('left', 'right'), previous['works'], strict=True):
+              witness = windows[side]
+              evidence = receipt['source_evidence'][side]
+              for key in ('edition_id', 'raw_sha256'):
+                  assert evidence[key] == prior[key]
+              for key in ('normalized_sha256', 'characters_including_spaces', 'word_tokens', 'distinct_forms'):
+                  assert witness[key] == prior[key]
+              summary = witness['summary']
+              for key in ('window_count', 'sum_distinct_forms', 'min_distinct_forms', 'max_distinct_forms', 'mean_distinct_forms'):
+                  assert summary[key] == prior[key]
+              n, S = summary['window_count'], summary['sum_distinct_forms']
+              lo, hi = summary['min_distinct_forms'], summary['max_distinct_forms']
+              moment = summary['dispersion']
+              assert set(moment) == {'sum_squared_distinct_forms', 'population_sd_distinct_forms'}
+              Q = moment['sum_squared_distinct_forms']
+              assert type(Q) is int and (Q - S) % 2 == 0
+              assert n * Q >= S * S and Q <= (lo + hi) * S - n * lo * hi
+              with localcontext() as ctx:
+                  ctx.prec = 60
+                  ctx.rounding = ROUND_HALF_EVEN
+                  expected = (Decimal(Q) / n - (Decimal(S) / n) ** 2).sqrt().quantize(Decimal('0.000001'))
+              assert moment['population_sd_distinct_forms'] == float(expected)
+              print(f'DISPERSION {side}: n={n}; Q={Q}; SD={expected}')
           print('FROZEN_GRIN_LEXICAL_AND_RICHNESS_SOURCE_FREE=PASS; CONTIGUOUS_WINDOWS=PASS; M2=0')
           PY
       - name: Upload derived JSON and HTML only

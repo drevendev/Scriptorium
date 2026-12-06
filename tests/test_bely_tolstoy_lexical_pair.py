@@ -136,6 +136,40 @@ class CrossAuthorPairTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "windows witness differs"):
                 target._assemble(left, right, a, b, include_windows=True)
 
+    def test_window_dispersion_opt_in_preserves_reviewed_summary(self):
+        left = "кот " * 1000 + "ёж " * 2
+        right = "ветер снег " * 501
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b, include_windows=True)
+        enriched = target._assemble(left, right, a, b, include_windows=True,
+                                    include_window_dispersion=True)
+        report = enriched["contiguous_lexical_windows"]["lexical_windows"]
+        self.assertEqual(report.pop("dispersion_profile"), "scriptorium-window-population-dispersion-v1")
+        self.assertEqual(report["left"]["summary"].pop("dispersion"), {
+            "sum_squared_distinct_forms": 9, "population_sd_distinct_forms": 0.471405})
+        self.assertEqual(report["right"]["summary"].pop("dispersion"), {
+            "sum_squared_distinct_forms": 12, "population_sd_distinct_forms": 0.0})
+        self.assertEqual(enriched, baseline)
+        for word in ("кот", "ёж", "ветер", "снег"):
+            self.assertNotIn(word, json.dumps(enriched, ensure_ascii=False))
+        short = target._assemble(left, "ветер", a, identity("ветер"),
+                                 include_windows=True, include_window_dispersion=True)
+        self.assertEqual(short["contiguous_lexical_windows"]["lexical_windows"]["right"]["summary"]["dispersion"],
+                         {"sum_squared_distinct_forms": 0, "population_sd_distinct_forms": None})
+        for options in ({"include_window_dispersion": True},
+                        {"include_windows": True, "include_window_dispersion": 1}):
+            with self.assertRaisesRegex(ValueError, "requires contiguous windows"):
+                target._assemble(left, right, a, b, **options)
+
+    def test_window_dispersion_cli_requires_output_before_replay(self):
+        common = ["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                    "--garin-body", "b.json", "--output", "contrast.json"]
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit) as exc:
+                target.main(common + ["--window-dispersion"])
+            self.assertEqual(exc.exception.code, 2)
+            build.assert_not_called()
+
     def test_windows_output_alias_refused(self):
         with patch.object(target, "build_pinned_pair") as build:
             with self.assertRaises(SystemExit):

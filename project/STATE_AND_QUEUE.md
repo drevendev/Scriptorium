@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 676
+STATE_REVISION: 677
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #735 merged at aa1a20a7; exact push Reader and Pages workflows succeeded, 25 public routes LIVE_VERIFIED. New independent Pallada volume 7 cross-edition boundary probe candidate.
+LAST_RESULT: #736 merged at 39266438; pinned volume 7 replay succeeded but 0/4 anchors matched. New bounded index-title distance diagnostic; no body or print claim.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PALLADA-RETROSPECTIVE
+UNIT_ID: SCRIP-PALLADA-TITLE-DISTANCE
 ISSUE: #723 (follow-on)
 STATUS: PR_CANDIDATE; exact carrier replay and later acceptance pending
-BRANCH: corpus-pallada-retrospective-723
-BASE: aa1a20a73ac90e742b1a18ce905be826033f82a4
+BRANCH: corpus-pallada-title-distance-723
+BASE: 39266438c14bb7a3bf1ce721d0cbde97ed532efa
 
-ACCEPTANCE: pinned volume 7 SHA-256, strict 576-page identity, four short cross-edition/title anchors across 13 sampled pages including contents and adjacent controls, all offsets and ambiguity retained; no automatic body selection, no print collation or admission claim.
+ACCEPTANCE: preserve the #736 baseline, compare the pinned index title at unit-cost codepoint distances 0–2 across the same 13 exact-carrier pages; retain counts, bounded offsets and ambiguity. No automatic correction, title identification, printed cut or corpus claim.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #723 Pallada retrospective boundary probe | Exact pinned volume 7 replay, source-free counts/offsets and independent later review; retain ambiguity | Current candidate; cross-edition anchors are not diplomatic print evidence |
+| P1 | #723 Pallada title-distance diagnostic | Exact volume 7 replay, prior baseline unchanged, source-free counts/offsets and later review | Current candidate; scan images 534/535/573 unavailable in this run; index title is not print evidence |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |

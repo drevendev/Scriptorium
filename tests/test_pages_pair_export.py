@@ -34,6 +34,9 @@ class PairExportTests(unittest.TestCase):
         md_buttons = [a for a in buttons if a.get("id") == "pair-export-markdown"]
         self.assertEqual(len(md_buttons), 1)
         self.assertIn("disabled", md_buttons[0])
+        full_md = [a for a in buttons if a.get("id") == "complete-pair-md"]
+        self.assertEqual(len(full_md), 1)
+        self.assertIn("disabled", full_md[0])
         self.assertIn("<td>% · Δ в п.п.</td>", html)
         self.assertIn("JSON/CSV — только совместные измерения", html)
         self.assertIn('class="evidence-actions"', html)
@@ -42,7 +45,7 @@ class PairExportTests(unittest.TestCase):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         pair = html.split('<section id="pairs"', 1)[1].split('<section id="measurements"', 1)[0]
         ids = ("pairs-title", "pair-left", "pair-right", "paired-graphic", "share-pair",
-               "pair-rows", "complete-pair", "complete-pair-json", "complete-pair-csv",
+               "pair-rows", "complete-pair", "complete-pair-json", "complete-pair-csv", "complete-pair-md",
                "complete-pair-rows")
         positions = [pair.index(f'id="{key}"') for key in ids]
         self.assertEqual(positions, sorted(positions))

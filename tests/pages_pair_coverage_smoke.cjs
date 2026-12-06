@@ -287,10 +287,13 @@ assert.ok(fullStart>=0&&fullEnd>fullStart);
 const raw=fs.readFileSync(path.join(root,"assets/evidence-snapshot.json"),"utf8");
 const csvStart=source.indexOf("  function csvText(value) {"),csvEnd=source.indexOf("  function serializePairCsv(report)",csvStart);
 const csvText=new Function(source.slice(csvStart,csvEnd)+"\nreturn csvText;")();
-const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv}=
-  new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data","csvText",
-    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv};"
-  )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data,csvText);
+const markdownCellStart=source.indexOf("  function markdownCell(value) {");
+const markdownCellEnd=source.indexOf("  function serializePairMarkdown(report, coverage)",markdownCellStart);
+const markdownCell=new Function(source.slice(markdownCellStart,markdownCellEnd)+"\nreturn markdownCell;")();
+const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown}=
+  new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data","csvText","markdownCell",
+    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown};"
+  )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data,csvText,markdownCell);
 const snapshot=parseCompleteSnapshot(raw,data);
 const declaredIds=new Set(books.flatMap(b=>b.metrics.map(m=>m.id)));
 let completeCount=0;
@@ -321,7 +324,7 @@ assert.throws(()=>completeDelta("NaN","0"));
 assert.throws(()=>completeDelta("1e9999","0"));
 assert.throws(()=>completePairRows(snapshot,"anna","anna"));
 assert.throws(()=>completePairRows(snapshot,"anna","petersburg"));
-for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status","complete-pair-json","complete-pair-csv","complete-pair-search"])slots[id]=new Node(id);
+for(const id of ["complete-pair","complete-pair-rows","complete-pair-caption","complete-pair-status","complete-pair-json","complete-pair-csv","complete-pair-md","complete-pair-search"])slots[id]=new Node(id);
 slots["complete-pair-search"].value="";
 slots["pair-only-shared"].checked=false;
 renderCompletePair(anna,beketova);
@@ -393,3 +396,46 @@ assert.equal(slots["complete-pair-json"].disabled,false);
 assert.equal(slots["complete-pair-csv"].disabled,false);
 console.log("Full exact JSON/CSV: 110 ordered pairs, 3190 rows, metadata, refusal and controls PASS");
 
+
+// Portable Markdown must project the same exact, source-bound 29 rows for every ordered pair.
+let markdownPairs=0,markdownRows=0;
+for(const a of books)for(const b of books){
+  if(a.key===b.key)continue;
+  const report=buildCompletePairExport(snapshot,a,b);
+  const md=serializeCompletePairMarkdown(report);
+  const rows=md.split("| Метрика (ID) |")[1].trimEnd().split("\n").slice(2);
+  assert.equal(rows.length,29);
+  assert.ok(md.includes("**DIAGNOSTIC_ONLY**")&&md.includes("**M2: 0/5**"));
+  for(const edition of [report.left,report.right]){
+    assert.ok(md.includes(edition.source_sha256)&&md.includes(edition.evidence_blob_sha1));
+    if(edition.translator)assert.ok(md.includes(markdownCell(edition.translator.name)));
+  }
+  report.metrics.forEach((m,i)=>{
+    const cells=rows[i].slice(2,-2).split(" | ");
+    assert.equal(cells.length,6);
+    assert.equal(cells[0],markdownCell(m.label+" ("+m.id+")"));
+    assert.equal(cells[1],markdownCell(m.left_actual??m.left_status));
+    assert.equal(cells[2],markdownCell(m.right_actual??m.right_status));
+    assert.equal(cells[3],m.delta_right_minus_left??(m.delta_unit?"— (нет совместного измерения)":"— (не предусмотрена)"));
+    assert.equal(cells[5],m.kind);
+    markdownRows++;
+  });
+  assert.equal(md,serializeCompletePairMarkdown(report));
+  markdownPairs++;
+}
+assert.equal(markdownPairs,110);
+assert.equal(markdownRows,3190);
+const beforeMarkdown=serializeCompletePairMarkdown(fullReport);
+searchInput.value="несуществующая метрика";slots["pair-only-shared"].checked=true;
+renderCompletePair(anna,beketova);
+assert.equal(serializeCompletePairMarkdown(buildCompletePairExport(snapshot,anna,beketova)),beforeMarkdown);
+assert.equal(slots["complete-pair-md"].disabled,false);
+renderCompletePair(null,null);
+assert.equal(slots["complete-pair-md"].disabled,true);
+assert.throws(()=>serializeCompletePairMarkdown({...fullReport,scientific_claim:"PARITY"}));
+assert.throws(()=>serializeCompletePairMarkdown({...fullReport,metrics:fullReport.metrics.slice(1)}));
+assert.throws(()=>serializeCompletePairMarkdown({...fullReport,metrics:[{...fullReport.metrics[0],left_status:"ABSENT",left_actual:"0"},...fullReport.metrics.slice(1)]}));
+assert.throws(()=>serializeCompletePairMarkdown({...fullReport,metrics:[{...fullReport.metrics[0],delta_right_minus_left:"999999999"},...fullReport.metrics.slice(1)]}));
+const escaped=serializeCompletePairMarkdown({...fullReport,left:{...fullReport.left,title:"<script>|[x]\ntext"}});
+assert.ok(!escaped.includes("<script>")&&escaped.includes("&lt;script&gt;\\|\\[x\\] text"));
+console.log("Full Markdown: 110 ordered pairs, 3190 exact rows, filter invariance, refusals and escaping PASS");

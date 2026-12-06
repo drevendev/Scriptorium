@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 674
+STATE_REVISION: 675
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #733 merged at ef61c83d; exact push Reader and Pages build succeeded. Hosted job 145927608068 reports LIVE_VERIFIED on 25 routes; independent artifact/visual readback not repeated here. New opt-in private random-position baseline candidate.
+LAST_RESULT: #734 merged at 99e91ee5; exact push Reader and Pages workflows succeeded. New public projection of signed window/random expectation differences from the four already reviewed receipts.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-WINDOW-RANDOM-BASELINE
+UNIT_ID: SCRIP-READER-RANDOM-BASELINE
 ISSUE: #562 (follow-on)
-STATUS: PR_CANDIDATE; exact-head package/browser acceptance pending
-BRANCH: scrip-window-random-baseline-562
-BASE: ef61c83d997365e5d0f5378a88d1fd050c370d97
+STATUS: PR_CANDIDATE; exact-head browser acceptance pending
+BRANCH: scrip-reader-random-baseline-562
+BASE: 99e91ee582a68bf418ad1d556a202fc58ebc87b6
 
-ACCEPTANCE: opt-in same-token random-position expectation, signed form and relative differences, explicit missingness and versioned method in private JSON/Markdown/HTML. Existing default output and historical receipts unchanged. Independent finite-sample oracle, installed package, desktop/mobile/320px/A4 browser acceptance. No source prose, corpus or parity change.
+ACCEPTANCE: public signed form and relative percentage differences for four already reviewed frozen witnesses, exact Decimal arithmetic from reported 1,000-token means and expectations, source identity/profile continuity, desktop/mobile browser evidence, unchanged source receipts and scientific holds.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Private random-position baseline acceptance | Exact-head independent test/package/browser evidence, both default and opt-in reports | Current candidate; local checkout DNS unavailable |
+| P1 | Four-work public random-position baseline | Exact values from existing paired source-free receipts, desktop/mobile screenshots and live check after independent merge | Current candidate; no fresh source acquisition needed |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |

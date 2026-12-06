@@ -1,5 +1,5 @@
 """Exact source-free #706 and #708 Reader projections."""
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_EVEN, localcontext
 import json
 from pathlib import Path
 import re
@@ -51,3 +51,14 @@ class ContiguousRichnessReaderTests(unittest.TestCase):
                 self.assertEqual(Decimal(width),round(w[field]/10,6))
             for field in ("window_count","min_distinct_forms","max_distinct_forms"):
                 self.assertIn('data-window-metric="'+field+'">'+str(w[field])+'</strong>',fig)
+            # Same reported six-decimal observations as the private random baseline.
+            with localcontext() as context:
+                context.prec = 40
+                context.rounding = ROUND_HALF_EVEN
+                delta = w["mean_distinct_forms"] - w["expected_distinct_forms"]
+                percent = round(100 * delta / w["expected_distinct_forms"], 6)
+            for field, value in (("mean_minus_expected_forms", delta),
+                                 ("mean_minus_expected_percent", percent)):
+                label, = re.findall('data-window-metric="' + field + r'">([^<]+)</strong>', fig)
+                self.assertEqual(Decimal(label.replace("−", "-").replace(",", ".")), value)
+                self.assertEqual(label, format(value, "+.6f").replace("-", "−").replace(".", ","))

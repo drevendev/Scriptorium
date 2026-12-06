@@ -50,11 +50,14 @@ jobs:
           mkdir -p build/repro
           python -m scriptorium.pallada_djvu_retrospective \
             --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
-            --output "build/repro/pallada-retrospective.json"
+            --output "build/repro/pallada-retrospective.json" \
+            --title-distance-output "build/repro/pallada-title-distance.json"
       - name: Upload source-free inventory only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: pallada-1912-retrospective-probe
-          path: build/repro/pallada-retrospective.json
+          path: |
+            build/repro/pallada-retrospective.json
+            build/repro/pallada-title-distance.json
           if-no-files-found: error
           retention-days: 7

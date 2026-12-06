@@ -1,7 +1,7 @@
 """Standalone, aggregate-only presentation for private contiguous windows."""
 from html import escape
 
-from .lexical_windows import RANDOM_BASELINE_FIELDS, RANDOM_BASELINE_NOTE
+from .lexical_windows import DISPERSION_FIELDS, DISPERSION_NOTE, RANDOM_BASELINE_FIELDS, RANDOM_BASELINE_NOTE
 
 
 def render_html(report: dict) -> str:
@@ -69,16 +69,27 @@ code{overflow-wrap:anywhere}small{color:#465251}
         values = [report[side][field] if field in report[side] else report[side]["summary"][field]
                   for side in ("left", "right")]
         parts.append(f'<tr><th scope="row">{label}</th><td>{shown(values[0])}</td><td>{shown(values[1])}</td></tr>')
+    if "dispersion_profile" in report:
+        for field, label in DISPERSION_FIELDS:
+            values = [report[side]["summary"]["dispersion"][field] for side in ("left", "right")]
+            parts.append(f'<tr><th scope="row">{label}</th><td>{shown(values[0])}</td><td>{shown(values[1])}</td></tr>')
     baseline = report.get("random_baseline")
     if baseline is not None:
         for field, label in RANDOM_BASELINE_FIELDS:
             parts.append(f'<tr><th scope="row">{label}</th><td>{shown(baseline["left"][field])}</td>'
                          f'<td>{shown(baseline["right"][field])}</td></tr>')
-    if baseline is not None:
+    if "dispersion_profile" in report:
         parts.append('</tbody></table>')
+        parts.append(f'<h2>Window dispersion</h2><p>{e(DISPERSION_NOTE)}</p>'
+                     f'<p>Dispersion profile: <code>{e(report["dispersion_profile"])}</code>.</p>')
+    if baseline is not None:
+        if "dispersion_profile" not in report:
+            parts.append('</tbody></table>')
         parts.append(f'<h2>Random-position baseline</h2><p>{e(RANDOM_BASELINE_NOTE)}</p>'
                      f'<p>Baseline profiles: <code>{e(baseline["profile"])}</code>; '
                      f'<code>{e(baseline["expectation_profile"])}</code>.</p>')
+        parts.append('<h2>Input evidence</h2><div class="cards">')
+    elif "dispersion_profile" in report:
         parts.append('<h2>Input evidence</h2><div class="cards">')
     else:
         parts.append('</tbody></table><h2>Input evidence</h2><div class="cards">')

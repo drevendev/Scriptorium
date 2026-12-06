@@ -107,6 +107,15 @@ async function inspectPrivateWindows(browser, temp) {
   ];
   const fixtures = [...cases, ...cases.map((fixture,i)=>({...fixture,
     name:fixture.name+"-baseline", baseline:true, expected:[...fixture.expected,...baselineRows[i]]}))];
+  const dispersionRows = [
+    [["8","20"],["0.4","0.0"]],
+    [["0","4"],["Not measured","0.0"]],
+    [["0","0"],["Not measured","Not measured"]]
+  ];
+  fixtures.push(...cases.map((fixture,i)=>({...fixture,
+    name:fixture.name+"-dispersion", dispersion:true, expected:[...fixture.expected,...dispersionRows[i]]})));
+  fixtures.push({...cases[0],name:"observed-both",baseline:true,dispersion:true,
+    expected:[...cases[0].expected,...dispersionRows[0],...baselineRows[0]]});
   for (const fixture of fixtures) {
     const left=path.join(temp,"synthetic-private-left.txt");
     const right=path.join(temp,"synthetic-private-right.txt");
@@ -115,6 +124,7 @@ async function inspectPrivateWindows(browser, temp) {
     const report=path.join(temp,"windows-"+fixture.name+".html");
     const args=["-m","scriptorium","lexical-windows",left,right,"--window-size","2"];
     if(fixture.baseline) args.push("--random-baseline");
+    if(fixture.dispersion) args.push("--dispersion");
     const json=JSON.parse(execFileSync("python",[...args,"--format","json"],
       {cwd:root,encoding:"utf8"}));
     execFileSync("python",[...args,"--format","html","--output",report],
@@ -153,6 +163,11 @@ async function inspectPrivateWindows(browser, temp) {
           assert.ok(body.includes(json.random_baseline.profile));
           assert.ok(body.includes(json.random_baseline.expectation_profile));
         }
+        assert.equal(body.includes("Window dispersion"),Boolean(fixture.dispersion));
+        if(fixture.dispersion) {
+          assert.ok(body.includes("not a standard error"));
+          assert.ok(body.includes(json.dispersion_profile));
+        }
         assert.ok(body.includes("Below 300,000 characters"));
         for(const side of ["left","right"])assert.ok(body.includes(json[side].normalized_sha256));
         for(const key of ["profile","normalization_profile","vocabulary_profile"])assert.ok(body.includes(json[key]));
@@ -175,7 +190,7 @@ async function inspectPrivateWindows(browser, temp) {
       } finally {await page.close();}
     }
   }
-  console.log("Private lexical-windows Chromium PASS: 6 synthetic states, 18/24 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
+  console.log("Private lexical-windows Chromium PASS: 10 synthetic states, 18–28 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
 }
 
 async function main() {

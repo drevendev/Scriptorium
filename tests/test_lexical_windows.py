@@ -73,6 +73,52 @@ class LexicalWindowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 _random_baseline(tokens, size, mean)
 
+    def test_opt_in_population_dispersion(self):
+        from statistics import pstdev
+        from scriptorium.lexical_windows_html import render_html
+        for length in range(7):
+            for tokens in itertools.product("abc", repeat=length):
+                for size in range(1, length + 2):
+                    values = [len(set(tokens[i:i+size])) for i in range(length-size+1)]
+                    enriched = summarize(tokens, size, include_dispersion=True)
+                    self.assertEqual(enriched.pop("dispersion"), {
+                        "sum_squared_distinct_forms": sum(x*x for x in values),
+                        "population_sd_distinct_forms": round(pstdev(values), 6) if values else None,
+                    })
+                    self.assertEqual(enriched, summarize(tokens, size))
+        report = build_report("А А А Б Б Б", "А Б А Б А Б", 2,
+                              include_dispersion=True, include_random_baseline=True)
+        self.assertEqual(report["dispersion_profile"], "scriptorium-window-population-dispersion-v1")
+        self.assertEqual(report["left"]["summary"]["dispersion"]["population_sd_distinct_forms"], 0.4)
+        self.assertEqual(report["right"]["summary"]["dispersion"]["population_sd_distinct_forms"], 0.0)
+        self.assertIn("| Population SD (forms per window) | 0.4 | 0.0 |", render_markdown(report))
+        html = render_html(report)
+        self.assertIn('<th scope="row">Population SD (forms per window)</th><td>0.4</td><td>0.0</td>', html)
+        self.assertIn("not a standard error", html)
+        self.assertNotIn("А А А", html)
+        self.assertEqual(html.count("</table>"), 1)
+        missing = build_report("", "кот пёс", 2, include_dispersion=True)
+        self.assertIsNone(missing["left"]["summary"]["dispersion"]["population_sd_distinct_forms"])
+        self.assertEqual(missing["right"]["summary"]["dispersion"]["population_sd_distinct_forms"], 0.0)
+        self.assertIn("| Population SD (forms per window) | — | 0.0 |", render_markdown(missing))
+        self.assertIn("Not measured</td><td>0.0", render_html(missing))
+        for flag in (1, None, "yes"):
+            with self.assertRaises(ValueError):
+                build_report("a", "b", 1, include_dispersion=flag)
+
+    def test_dispersion_single_pass_and_exact_large_integer_moments(self):
+        from unittest.mock import patch
+        from scriptorium.lexical_windows import _dispersion
+        with patch("scriptorium.lexical_windows._iter_rolling_unique_counts",
+                   return_value=iter((3, 2, 2, 3))) as stream:
+            actual = summarize(("a", "b", "c", "c", "a", "b"), 3, include_dispersion=True)
+        stream.assert_called_once_with(("a", "b", "c", "c", "a", "b"), 3)
+        self.assertEqual(actual["dispersion"], {
+            "sum_squared_distinct_forms": 26, "population_sd_distinct_forms": 0.5,
+        })
+        n, k = 10**9, 99999
+        self.assertEqual(_dispersion(n, n*k+1, n*k*k+2*k+1)["population_sd_distinct_forms"], 0.000032)
+
     def test_summary_consumes_single_pass_without_materializing_series(self):
         from unittest.mock import patch
 
@@ -203,6 +249,10 @@ class LexicalWindowTests(unittest.TestCase):
             self.assertIn("| Mean forms per window | 1.2 | 2.0 |", out_md.getvalue())
             self.assertIn("Overlapping windows are dependent", out_md.getvalue())
             self.assertNotIn(secret, out_md.getvalue())
+            with contextlib.redirect_stdout(io.StringIO()) as sd_out:
+                self.assertEqual(cli.main(args + ["--dispersion", "--format", "json"]), 0)
+            self.assertEqual(json.loads(sd_out.getvalue())["left"]["summary"]["dispersion"]["population_sd_distinct_forms"], 0.4)
+            self.assertNotIn(secret, sd_out.getvalue())
             output = root / "new.json"
             command = args + ["--format", "json", "--output", str(output)]
             self.assertEqual(cli.main(command), 0)

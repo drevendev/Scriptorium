@@ -98,7 +98,7 @@ def _check_pin(manifest):
 
 
 def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolution, manifest,
-                     *, fetcher=fetch_pinned_wikitext):
+                     *, fetcher=fetch_pinned_wikitext, scope_output: Path | None = None):
     _check_pin(manifest)
     if len(revisions) != 4 or any(
         item.get("legal_basis") != "public_domain_original_russian_work"
@@ -120,7 +120,7 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
             or analysis["dependencies"]["vocabulary_dictionary"] is not None
             or analysis["metrics"]["fantlab.general.characters"]["value"] != BODY_CHARACTERS):
         raise ValueError("Klim analyzer identity drift")
-    return receipt, {
+    diagnostic = {
         "diagnostic_version": "scriptorium-klim-samgin-field-diagnostic-v1",
         "candidate_id": "gorky-klim-samgin-ru",
         "source_text_included": False,
@@ -145,6 +145,11 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
                   "fantlab_source_edition_match": "unknown", "m2_parity_admissible": False,
                   "m2_weight": 0, "public_reader_release": "REQUIRES_SEPARATE_REVIEW"},
     }
+    if scope_output is not None:
+        from .klim_samgin_scope import build_scope_inventory
+
+        write_new(scope_output, build_scope_inventory(body, manifest))
+    return receipt, diagnostic
 
 
 def write_new(path: Path, artifact):

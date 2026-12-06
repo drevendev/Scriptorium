@@ -1770,15 +1770,24 @@
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 
+  // View-only search across the complete registry, including absent definitions.
+  function completePairMatchesQuery(metric,query) {
+    const fold=value=>value.toLocaleLowerCase("ru").replace(/ё/g,"е");
+    const terms=fold(query).trim().split(/\s+/u).filter(Boolean);
+    const haystack=fold(metric.id+" "+metric.label+" "+metric.unit+" "+completeUnitLabels[metric.unit]);
+    return terms.every(term=>haystack.includes(term));
+  }
   function renderCompletePair(a,b) {
     const details=el("complete-pair"),body=el("complete-pair-rows");
     for(const id of ["complete-pair-json","complete-pair-csv"]) el(id).disabled=!a||!b;
     if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
     const rows=completePairRows(completeSnapshot,a.key,b.key);
     const shared=rows.filter(m=>m.left.value!==null&&m.right.value!==null).length;
+    const query=el("complete-pair-search").value;
+    const visible=rows.filter(m=>completePairMatchesQuery(m,query)&&
+      (!pairOnlyShared.checked||(m.left.value!==null&&m.right.value!==null)));
     const fragment=document.createDocumentFragment();
-    for (const m of rows) {
-      if (pairOnlyShared.checked&&(m.left.value===null||m.right.value===null)) continue;
+    for (const m of visible) {
       const tr=document.createElement("tr");
       tr.setAttribute("data-complete-metric",m.id);
       const th=insertText(tr,"th","");th.scope="row";
@@ -1790,11 +1799,18 @@
       insertText(tr,"td",completeUnitLabels[m.unit]+(m.unit==="percent"?" · Δ в п.п.":""));
       fragment.appendChild(tr);
     }
+    if (!visible.length) {
+      const tr=document.createElement("tr");
+      const td=insertText(tr,"td","Ничего не найдено. Очистите поиск или снимите фильтр совместных измерений.");
+      td.colSpan=5; fragment.appendChild(tr);
+    }
     body.replaceChildren(fragment);
-    el("complete-pair-caption").textContent=a.display_title+" → "+b.display_title+" · все 29 определений";
+    el("complete-pair-caption").textContent=a.display_title+" → "+b.display_title+" · реестр 29 определений";
     el("complete-pair-status").textContent=shared+" из 29 совместно измерены; пропуски: слева "+
       rows.filter(m=>m.left.value===null).length+", справа "+rows.filter(m=>m.right.value===null).length+
-      (pairOnlyShared.checked?". Неполные строки скрыты.":". Все определения показаны.");
+      ". Показано "+visible.length+" из 29."+
+      (pairOnlyShared.checked?" Неполные строки скрыты.":"")+
+      (query.trim()?" Поиск влияет только на эту таблицу.":"");
     details.hidden=false;
   }
 
@@ -2321,6 +2337,8 @@
       pairExportButton.addEventListener("click",exportPair);
       pairCsvButton.addEventListener("click",exportPairCsv);
       pairMarkdownButton.addEventListener("click",exportPairMarkdown);
+      el("complete-pair-search").disabled=false;
+      el("complete-pair-search").addEventListener("input",updatePair);
       el("complete-pair-json").addEventListener("click",()=>downloadCompletePair("json"));
       el("complete-pair-csv").addEventListener("click",()=>downloadCompletePair("csv"));
        libraryCsvButton.addEventListener("click",exportLibraryCsv);

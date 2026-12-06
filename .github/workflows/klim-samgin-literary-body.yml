@@ -7,6 +7,8 @@ on:
       - "scriptorium/klim_samgin_literary_body.py"
       - "scriptorium/klim_samgin_literary_body_impl.py"
       - "scriptorium/klim_samgin_diagnostic.py"
+      - "scriptorium/klim_samgin_scope.py"
+      - "tests/test_klim_samgin_scope.py"
       - "scriptorium/metrics.py"
       - "scriptorium/dialogue.py"
       - "scriptorium/vocabulary.py"
@@ -99,7 +101,8 @@ jobs:
               "${common_args[@]}" \
               --manifest "$expected" \
               --receipt "$receipt" \
-              --diagnostic-output build/repro/gorky-klim-samgin-ru.literary-body.diagnostic.json
+              --diagnostic-output build/repro/gorky-klim-samgin-ru.literary-body.diagnostic.json \
+              --scope-output build/repro/gorky-klim-samgin-ru.literary-body.scope.json
           else
             echo "Initial authoring pass: source-free literary-body evidence generated for independent review/capture."
           fi

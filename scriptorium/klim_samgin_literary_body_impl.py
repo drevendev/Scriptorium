@@ -599,6 +599,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     replay.add_argument("--receipt", type=Path, required=True)
     replay.add_argument("--diagnostic-output", type=Path,
                         help="Create a separate aggregate-only, source-unmatched metric report.")
+    replay.add_argument("--scope-output", type=Path,
+                        help="Create a separate source-free Part IV scope inventory (requires --diagnostic-output).")
     args = parser.parse_args(argv)
     revisions, dependency, body_surface, direct, lst, resolution = _inputs(args)
     if args.command == "capture":
@@ -609,6 +611,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_json(args.output, manifest)
         return 0
     manifest = _load_json(args.manifest)
+    if args.scope_output is not None:
+        if args.diagnostic_output is None:
+            parser.error("--scope-output requires --diagnostic-output")
+        if args.scope_output.resolve() in (args.receipt.resolve(), args.diagnostic_output.resolve(), args.manifest.resolve()):
+            parser.error("scope output must be distinct from other outputs and the manifest")
+        if args.scope_output.exists():
+            parser.error("scope output already exists")
     if args.diagnostic_output is None:
         receipt = replay_manifest(revisions, dependency, body_surface, direct, lst, resolution, manifest)
     else:
@@ -620,6 +629,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("diagnostic output already exists")
         receipt, diagnostic = build_diagnostic(
             revisions, dependency, body_surface, direct, lst, resolution, manifest,
+            scope_output=args.scope_output,
         )
         write_new(args.diagnostic_output, diagnostic)
     _write_json(args.receipt, receipt)

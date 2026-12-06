@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 680
+STATE_REVISION: 681
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #739 merged at b6c746ae; four frozen population SDs accepted. Public Reader projection candidate; live verification pending.
+LAST_RESULT: #740 merged at 237ad252; exact push Reader and Pages workflows 47675319711 / 47675319634 completed successfully. Part IV scope inventory candidate; exact replay and later acceptance pending.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-WINDOW-DISPERSION
-ISSUE: #562 (follow-on)
-STATUS: PR_CANDIDATE; later acceptance and live publication pending
-BRANCH: scrip-reader-window-dispersion-562
-BASE: b6c746ae21117312d79bf45d7614cbc8d9a0b262
+UNIT_ID: SCRIP-CORPUS-SAMGIN-PART4-SCOPE
+ISSUE: follow-on to #718 / #109
+STATUS: PR_CANDIDATE; exact-source replay and later acceptance pending
+BRANCH: scrip-klim-samgin-scope-718
+BASE: 237ad252bb9fb7fcd65c361b1d910c334f9f1406
 
-ACCEPTANCE: preserve existing two window receipts; exact four-work population SDs from #739, source-free aggregate download, shared-scale chart, keyboard and desktop/mobile verification, exact live bytes after merge.
+ACCEPTANCE: revalidate all four frozen body slices; count exact Part IV notes/commentary labels and the independent narrative endpoint locator. Output source-free inventory only; never cut or remeasure an unverified scope. Preserve existing diagnostic and Reader bytes.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 public dispersion comparison | Display reviewed population SD with units and dependent-window caveat | Current candidate; later acceptance |
+| P1 | #718 Part IV scope inventory | Exact replay of the retained four-part body; independently inspect the notes/commentary boundary status | Current candidate; no automatic removal or new metrics |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |

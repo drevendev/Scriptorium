@@ -74,12 +74,16 @@ class KlimDiagnosticTests(unittest.TestCase):
         manifest = load("literary-body")
         revisions = [load(f"part{part}.revision") for part in range(1, 5)]
         dependency = load("part2-part2.revision")
-        with patch.object(diagnostic, "_replay_verified_body", return_value=(
-                {"verified": True, "source_text_included": False}, "synthetic"
-        )), patch.object(diagnostic, "analyze_deterministic_metrics") as analyze:
-            with self.assertRaisesRegex(ValueError, "body identity drift"):
-                diagnostic.build_diagnostic(revisions, dependency, {}, {}, {}, {}, manifest)
-            analyze.assert_not_called()
+        with tempfile.TemporaryDirectory() as directory:
+            sidecar = Path(directory) / "scope.json"
+            with patch.object(diagnostic, "_replay_verified_body", return_value=(
+                    {"verified": True, "source_text_included": False}, "synthetic"
+            )), patch.object(diagnostic, "analyze_deterministic_metrics") as analyze:
+                with self.assertRaisesRegex(ValueError, "body identity drift"):
+                    diagnostic.build_diagnostic(revisions, dependency, {}, {}, {}, {}, manifest,
+                                                scope_output=sidecar)
+                analyze.assert_not_called()
+                self.assertFalse(sidecar.exists())
 
     def test_create_only(self):
         with tempfile.TemporaryDirectory() as directory:

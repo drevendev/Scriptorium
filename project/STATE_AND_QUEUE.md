@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 675
+STATE_REVISION: 676
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #734 merged at 99e91ee5; exact push Reader and Pages workflows succeeded. New public projection of signed window/random expectation differences from the four already reviewed receipts.
+LAST_RESULT: #735 merged at aa1a20a7; exact push Reader and Pages workflows succeeded, 25 public routes LIVE_VERIFIED. New independent Pallada volume 7 cross-edition boundary probe candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-RANDOM-BASELINE
-ISSUE: #562 (follow-on)
-STATUS: PR_CANDIDATE; exact-head browser acceptance pending
-BRANCH: scrip-reader-random-baseline-562
-BASE: 99e91ee582a68bf418ad1d556a202fc58ebc87b6
+UNIT_ID: SCRIP-PALLADA-RETROSPECTIVE
+ISSUE: #723 (follow-on)
+STATUS: PR_CANDIDATE; exact carrier replay and later acceptance pending
+BRANCH: corpus-pallada-retrospective-723
+BASE: aa1a20a73ac90e742b1a18ce905be826033f82a4
 
-ACCEPTANCE: public signed form and relative percentage differences for four already reviewed frozen witnesses, exact Decimal arithmetic from reported 1,000-token means and expectations, source identity/profile continuity, desktop/mobile browser evidence, unchanged source receipts and scientific holds.
+ACCEPTANCE: pinned volume 7 SHA-256, strict 576-page identity, four short cross-edition/title anchors across 13 sampled pages including contents and adjacent controls, all offsets and ambiguity retained; no automatic body selection, no print collation or admission claim.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Four-work public random-position baseline | Exact values from existing paired source-free receipts, desktop/mobile screenshots and live check after independent merge | Current candidate; no fresh source acquisition needed |
+| P1 | #723 Pallada retrospective boundary probe | Exact pinned volume 7 replay, source-free counts/offsets and independent later review; retain ambiguity | Current candidate; cross-edition anchors are not diplomatic print evidence |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |

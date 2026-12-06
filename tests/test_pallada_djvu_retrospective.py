@@ -1,7 +1,9 @@
 import json
 import unittest
 from hashlib import sha256
-from scriptorium.pallada_djvu_retrospective import PAGES, diagnose, normalize
+from scriptorium.pallada_djvu_retrospective import (
+    PAGES, diagnose, normalize, diagnose_title_distance, edit_distance,
+)
 
 
 def fixture_anchor(key, page, words):
@@ -82,6 +84,61 @@ class RetrospectiveProbeTests(unittest.TestCase):
         self.assertFalse(result["source_text_included"])
         self.assertFalse(result["m2_parity_admissible"])
         self.assertEqual(result["print_collation"], "NOT_RUN")
+
+
+
+class TitleDistanceTests(unittest.TestCase):
+    def pages(self, **kwargs):
+        pages = dict.fromkeys(PAGES, b"")
+        for page, value in kwargs.items():
+            pages[int(page[1:])] = value.encode()
+        return pages
+
+    def row(self, result, page):
+        return next(row for row in result["pages"] if row["physical_page"] == page)
+
+    def test_exact_and_historical_title(self):
+        result = diagnose_title_distance(self.pages(p10="Черезъ двадцать лѣтъ", p535="Через двадцать лет"))
+        for page in (10, 535):
+            row = self.row(result, page)
+            self.assertEqual(row["counts_by_distance"][0], 1)
+            self.assertEqual(row["minimum_distance_within_limit"], 0)
+        self.assertEqual(result["body_selection"], "NOT_RUN")
+
+    def test_split_and_glyph(self):
+        result = diagnose_title_distance(self.pages(p535="Через двад цать лет", p534="Через двадцать лст"))
+        self.assertEqual(self.row(result, 535)["minimum_distance_within_limit"], 1)
+        self.assertTrue(any(x["same_nonspace"] for x in self.row(result, 535)["offsets"]))
+        self.assertEqual(self.row(result, 534)["minimum_distance_within_limit"], 1)
+        self.assertFalse(any(x["same_nonspace"] for x in self.row(result, 534)["offsets"]))
+
+    def test_missing_and_truncation(self):
+        result = diagnose_title_distance(self.pages(p535="\n".join(["Через двадцать лет"] * 40)))
+        row = self.row(result, 535)
+        self.assertEqual(row["counts_by_distance"][0], 40)
+        self.assertEqual(len(row["offsets"]), 32)
+        self.assertTrue(row["offsets_truncated"])
+        self.assertIsNone(self.row(result, 534)["minimum_distance_within_limit"])
+
+    def test_no_prose_and_refusals(self):
+        pages = self.pages(p535="PRIVATE_SENTINEL Через двадцать лст")
+        result = diagnose_title_distance(pages)
+        self.assertEqual(result, diagnose_title_distance(pages))
+        self.assertNotIn("PRIVATE_SENTINEL", json.dumps(result))
+        pages[535] = b"\xff"
+        with self.assertRaises(UnicodeError):
+            diagnose_title_distance(pages)
+        del pages[535]
+        with self.assertRaises(ValueError):
+            diagnose_title_distance(pages)
+
+    def test_distance(self):
+        self.assertEqual(edit_distance("", "abc"), 3)
+        self.assertEqual(edit_distance("abc", ""), 3)
+        self.assertEqual(edit_distance("abc", "abc"), 0)
+        self.assertEqual(edit_distance("abc", "axc"), 1)
+        self.assertEqual(edit_distance("abc", "ac"), 1)
+        self.assertEqual(edit_distance("ac", "abc"), 1)
 
 
 if __name__ == "__main__":

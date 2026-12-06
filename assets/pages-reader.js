@@ -1756,12 +1756,72 @@
         })).join(","));
     return "\uFEFF"+[header.join(","),...lines].join("\r\n")+"\r\n";
   }
+  // Portable rendering of the same validated, complete exact report.
+  function serializeCompletePairMarkdown(report) {
+    if (report?.schema!=="scriptorium-ru-complete-pair-v1" ||
+        report.scientific_claim!=="DIAGNOSTIC_ONLY" ||
+        report.fantlab_input_identity!=="UNKNOWN" || report.m2_source_matched!==0 ||
+        report.text_included!==false || report.comparison_direction!=="right_minus_left" ||
+        report.selection_scope!=="all_definitions" || report.numeric_encoding!=="exact_decimal_string" ||
+        !Array.isArray(report.metrics) || report.metrics.length!==completeMetricDefinitions.length)
+      throw Error("Недостоверный полный Markdown-отчёт");
+    const line=cells=>"| "+cells.map(markdownCell).join(" | ")+" |";
+    const observation=(status,value)=>{
+      if(status==="MEASURED" && typeof value==="string" && /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
+        return value;
+      if(["ABSENT","NOT_RUN","UNAVAILABLE"].includes(status)&&value===null)return status;
+      throw Error("Некорректное наблюдение Markdown");
+    };
+    const table=report.metrics.map((m,i)=>{
+      const def=completeMetricDefinitions[i];
+      const deltaUnit=completeDeltaUnits[def.unit]?(def.unit==="percent"?"percentage_points":def.unit):null;
+      const kind=def.id==="scriptorium.general.sentences"?"extension":"inferred";
+      if(m.id!==def.id||m.label!==def.label||m.unit!==def.unit||m.kind!==kind||m.delta_unit!==deltaUnit)
+        throw Error("Несовместимое определение Markdown");
+      const left=observation(m.left_status,m.left_actual),right=observation(m.right_status,m.right_actual);
+      const expected=deltaUnit&&m.left_actual!==null&&m.right_actual!==null?
+        completeDelta(m.left_actual,m.right_actual):null;
+      if(m.delta_right_minus_left!==expected)throw Error("Несогласованная разница Markdown");
+      return line([m.label+" ("+m.id+")",left,right,
+        expected===null?(deltaUnit?"— (нет совместного измерения)":"— (не предусмотрена)"):expected,
+        completeUnitLabels[m.unit]+(m.unit==="percent"?" · Δ в п.п.":""),kind]);
+    });
+    const fields=[
+      ["Произведение","title"],["Автор","author"],["Ключ","key"],["Работа (ID)","candidate_id"],
+      ["Редакция (ID)","edition_id"],["Язык оригинала","original_language"],
+      ["Язык анализа","analysis_language"],["SHA-256","source_sha256"],
+      ["Git blob SHA-1","evidence_blob_sha1"],["Источник измерений","evidence_url"]
+    ];
+    const provenance=fields.map(([label,key])=>line([label,report.left[key],report.right[key]]));
+    for(const [label,key] of [["Переводчик (ID)","id"],["Переводчик","name"]])
+      provenance.push(line([label,report.left.translator?.[key]??"не применимо",
+        report.right.translator?.[key]??"не применимо"]));
+    const profiles=["metrics","normalization","dialogue","vocabulary","punctuation"]
+      .map(key=>line([key,report.measurement_profiles[key]]));
+    const shared=report.metrics.filter(m=>m.left_status==="MEASURED"&&m.right_status==="MEASURED").length;
+    return [
+      "# Scriptorium · полное сравнение двух измеренных русскоязычных редакций","",
+      "**DIAGNOSTIC_ONLY** · вход FantLab: **UNKNOWN** · **M2: 0/5**.",
+      "Описательная диагностика; разница не доказывает влияние автора или переводчика.",
+      "Не сравнивает иностранный оригинал с переводом. Исходные тексты не включены.",
+      "Схема: "+markdownCell(report.schema)+". Все 29 определений независимо от фильтров.","",
+      "## Редакции и происхождение","","| Поле | Левая | Правая |",
+      "| --- | --- | --- |",...provenance,"",
+      "## Версии алгоритмов","","| Профиль | Версия |","| --- | --- |",...profiles,"",
+      "## Показатели","",shared+" из 29 метрик измерены с обеих сторон.",
+      "Числа — точные десятичные измерения (MEASURED); ABSENT, NOT_RUN и UNAVAILABLE — пропуски, не ноль.",
+      "Δ = правая − левая; проценты — в процентных пунктах. Для абсолютных объёмов и словарных окон Δ не предусмотрена.","",
+      "| Метрика (ID) | Левая | Правая | Δ правая − левая | Единица | Статус метода |",
+      "| --- | ---: | ---: | ---: | --- | --- |",...table,""
+    ].join("\n");
+  }
   function downloadCompletePair(format) {
     const report=buildCompletePairExport(completeSnapshot,getBook(leftSelect.value),getBook(rightSelect.value));
     if(!report)return;
-    const csv=format==="csv";
-    const payload=csv?serializeCompletePairCsv(report):JSON.stringify(report,null,2)+"\n";
-    const blob=new Blob([payload],{type:csv?"text/csv;charset=utf-8":"application/json"});
+    if(!["csv","json","md"].includes(format))throw Error("Неизвестный формат сравнения");
+    const csv=format==="csv",markdown=format==="md";
+    const payload=csv?serializeCompletePairCsv(report):markdown?serializeCompletePairMarkdown(report):JSON.stringify(report,null,2)+"\n";
+    const blob=new Blob([payload],{type:csv?"text/csv;charset=utf-8":markdown?"text/markdown;charset=utf-8":"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
@@ -1779,7 +1839,7 @@
   }
   function renderCompletePair(a,b) {
     const details=el("complete-pair"),body=el("complete-pair-rows");
-    for(const id of ["complete-pair-json","complete-pair-csv"]) el(id).disabled=!a||!b;
+    for(const id of ["complete-pair-json","complete-pair-csv","complete-pair-md"]) el(id).disabled=!a||!b;
     if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
     const rows=completePairRows(completeSnapshot,a.key,b.key);
     const shared=rows.filter(m=>m.left.value!==null&&m.right.value!==null).length;
@@ -2341,6 +2401,7 @@
       el("complete-pair-search").addEventListener("input",updatePair);
       el("complete-pair-json").addEventListener("click",()=>downloadCompletePair("json"));
       el("complete-pair-csv").addEventListener("click",()=>downloadCompletePair("csv"));
+      el("complete-pair-md").addEventListener("click",()=>downloadCompletePair("md"));
        libraryCsvButton.addEventListener("click",exportLibraryCsv);
       catalogCsvButton.addEventListener("click",exportCatalogCsv);
       leftSelect.addEventListener("change",()=>selectPair(leftSelect.value,rightSelect.value,true));

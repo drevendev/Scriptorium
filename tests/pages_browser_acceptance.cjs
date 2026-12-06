@@ -271,7 +271,8 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.match(await fullPair.locator("tbody").innerText(),/Ничего не найдено/);
   await fullSearch.fill("запятые 1000");
   assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
-  for(const format of ["json","csv"]) {
+  let exactReport;
+  for(const format of ["json","csv","md"]) {
     const pending=page.waitForEvent("download");
     await fullPair.locator("#complete-pair-"+format).click();
     const downloaded=await pending;
@@ -279,16 +280,29 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
     const content=fs.readFileSync(await downloaded.path(),"utf8");
     if(format==="json") {
       const report=JSON.parse(content);
+      exactReport=report;
       assert.equal(report.schema,"scriptorium-ru-complete-pair-v1");
       assert.equal(report.metrics.length,29);
       assert.equal(report.selection_scope,"all_definitions");
       assert.equal(report.metrics.find(m=>m.id==="fantlab.general.mean_word_length_chars").left_actual,"4.9825511029930425");
       assert.ok(report.metrics.some(m=>m.right_status==="ABSENT"&&m.right_actual===null));
       assert.equal(report.metrics.find(m=>m.id==="fantlab.general.characters").delta_right_minus_left,null);
-    } else {
+    } else if(format==="csv") {
       assert.equal(content.trimEnd().split("\r\n").length,30);
       assert.ok(content.includes("4.9825511029930425"));
       assert.ok(content.includes('"ABSENT"'));
+    } else {
+      const rows=content.split("| Метрика (ID) |")[1].trimEnd().split("\n").slice(2);
+      assert.equal(rows.length,29);
+      exactReport.metrics.forEach((m,i)=>{
+        const cells=rows[i].slice(2,-2).split(" | ");
+        assert.equal(cells[1].replace(/\\_/g,"_"),m.left_actual??m.left_status);
+        assert.equal(cells[2].replace(/\\_/g,"_"),m.right_actual??m.right_status);
+        assert.equal(cells[3],m.delta_right_minus_left??(m.delta_unit?"— (нет совместного измерения)":"— (не предусмотрена)"));
+      });
+      assert.ok(content.includes(exactReport.left.source_sha256));
+      assert.ok(content.includes(exactReport.right.source_sha256));
+      assert.ok(content.includes("**M2: 0/5**"));
     }
   }
   await fullPair.locator(".complete-pair-search").screenshot({path:path.join(evidenceDir,tag+"-complete-pair-search.png"),animations:"disabled"});

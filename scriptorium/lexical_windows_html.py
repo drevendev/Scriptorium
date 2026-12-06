@@ -78,17 +78,21 @@ code{overflow-wrap:anywhere}small{color:#465251}
         for field, label in RANDOM_BASELINE_FIELDS:
             parts.append(f'<tr><th scope="row">{label}</th><td>{shown(baseline["left"][field])}</td>'
                          f'<td>{shown(baseline["right"][field])}</td></tr>')
-    parts.append('</tbody></table>')
     if "dispersion_profile" in report:
+        parts.append('</tbody></table>')
         parts.append(f'<h2>Window dispersion</h2><p>{e(DISPERSION_NOTE)}</p>'
                      f'<p>Dispersion profile: <code>{e(report["dispersion_profile"])}</code>.</p>')
     if baseline is not None:
+        if "dispersion_profile" not in report:
+            parts.append('</tbody></table>')
         parts.append(f'<h2>Random-position baseline</h2><p>{e(RANDOM_BASELINE_NOTE)}</p>'
                      f'<p>Baseline profiles: <code>{e(baseline["profile"])}</code>; '
                      f'<code>{e(baseline["expectation_profile"])}</code>.</p>')
         parts.append('<h2>Input evidence</h2><div class="cards">')
-    else:
+    elif "dispersion_profile" in report:
         parts.append('<h2>Input evidence</h2><div class="cards">')
+    else:
+        parts.append('</tbody></table><h2>Input evidence</h2><div class="cards">')
     for side, label in (("left", "Left text"), ("right", "Right text")):
         witness = report[side]
         note = ("Length floor met; admission unverified." if witness["meets_300000_character_floor"]

@@ -63,6 +63,19 @@ def main():
         assert "| Window mean minus expectation (%) | -25.0 | 25.0 |" in run(*window_args, "--random-baseline").stdout
         run(*window_args, "--random-baseline", "--format", "html", "--output", root / "windows-baseline.html")
         assert "<td>-25.0</td><td>25.0</td>" in (root / "windows-baseline.html").read_text(encoding="utf-8")
+        dispersed = json.loads(run(*window_args, "--dispersion", "--random-baseline", "--format", "json").stdout)
+        assert dispersed.pop("dispersion_profile") == "scriptorium-window-population-dispersion-v1"
+        assert dispersed.pop("random_baseline") == sidecar
+        assert dispersed["left"]["summary"].pop("dispersion") == {
+            "sum_squared_distinct_forms": 8, "population_sd_distinct_forms": 0.4,
+        }
+        assert dispersed["right"]["summary"].pop("dispersion") == {
+            "sum_squared_distinct_forms": 20, "population_sd_distinct_forms": 0.0,
+        }
+        assert dispersed == windows
+        assert "| Population SD (forms per window) | 0.4 | 0.0 |" in run(*window_args, "--dispersion").stdout
+        run(*window_args, "--dispersion", "--format", "html", "--output", root / "windows-dispersion.html")
+        assert "Population SD (forms per window)</th><td>0.4</td><td>0.0</td>" in (root / "windows-dispersion.html").read_text(encoding="utf-8")
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

@@ -106,6 +106,19 @@ class LexicalWindowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_report("a", "b", 1, include_dispersion=flag)
 
+    def test_dispersion_single_pass_and_exact_large_integer_moments(self):
+        from unittest.mock import patch
+        from scriptorium.lexical_windows import _dispersion
+        with patch("scriptorium.lexical_windows._iter_rolling_unique_counts",
+                   return_value=iter((3, 2, 2, 3))) as stream:
+            actual = summarize(("a", "b", "c", "c", "a", "b"), 3, include_dispersion=True)
+        stream.assert_called_once_with(("a", "b", "c", "c", "a", "b"), 3)
+        self.assertEqual(actual["dispersion"], {
+            "sum_squared_distinct_forms": 26, "population_sd_distinct_forms": 0.5,
+        })
+        n, k = 10**9, 99999
+        self.assertEqual(_dispersion(n, n*k+1, n*k*k+2*k+1)["population_sd_distinct_forms"], 0.000032)
+
     def test_summary_consumes_single_pass_without_materializing_series(self):
         from unittest.mock import patch
 

@@ -80,7 +80,7 @@ def build_scope_inventory(body, manifest):
     count = identity["character_count_including_spaces"]
     return {
         "scope_version": "scriptorium-klim-samgin-part4-scope-inventory-v1",
-        "part4_revision_id": parts[3]["source_revision"]["revision_id"],
+        "part4_revision_id": item["source_revision"]["revision_id"],
         "part4_character_count_including_spaces": count,
         "part4_sha256": identity["raw_sha256"],
         "composite_sha256": sha256(body.encode()).hexdigest(),

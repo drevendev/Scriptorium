@@ -15,6 +15,17 @@ async function inspectContiguous(page,origin,root){
     for(const field of ["expected_distinct_forms","mean_distinct_forms","min_distinct_forms","max_distinct_forms","window_count"]){
       assert.equal(Number((await fig.locator('[data-window-metric="'+field+'"]').innerText()).replace(",",".")),w[field]);
     }
+    // Independent arithmetic on the already-published aggregate observations.
+    const delta=w.mean_distinct_forms-w.expected_distinct_forms;
+    for(const [field,value] of [["mean_minus_expected_forms",delta],
+      ["mean_minus_expected_percent",100*delta/w.expected_distinct_forms]]){
+      const metric=fig.locator('[data-window-metric="'+field+'"]');
+      assert.ok(await metric.isVisible());
+      const label=await metric.innerText();
+      assert.match(label,/^[+−]?[0-9]+,[0-9]{6}$/u);
+      assert.ok(Math.abs(Number(label.replace("−","-").replace(",","."))-value)<0.000000501);
+      assert.equal(await metric.evaluate(e=>e.scrollWidth<=e.clientWidth || e.clientWidth===0),true);
+    }
     for(const [i,field] of ["expected_distinct_forms","mean_distinct_forms"].entries()){
       const ratio=await fig.locator(".lex-meter span").nth(i).evaluate(e=>e.getBoundingClientRect().width/e.parentElement.clientWidth);
       assert.ok(Math.abs(ratio-w[field]/1000)<0.002);

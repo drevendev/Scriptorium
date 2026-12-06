@@ -8,6 +8,18 @@ from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_un
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
+RANDOM_BASELINE_PROFILE = "scriptorium-window-random-baseline-v1"
+RANDOM_BASELINE_FIELDS = (
+    ("expected_distinct_forms", "Expected forms (random positions)"),
+    ("mean_minus_expected_forms", "Window mean minus expectation (forms)"),
+    ("mean_minus_expected_percent", "Window mean minus expectation (%)"),
+)
+RANDOM_BASELINE_NOTE = (
+    "Random token positions without replacement, at the same sample size as the complete windows. "
+    "Difference = window mean minus expectation; percent = 100 × difference / expectation. "
+    "Both use the reported six-decimal observations; percentage rounded to six places. "
+    "This is a descriptive comparison, not a significance test or an author score."
+)
 
 
 def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
@@ -33,26 +45,58 @@ def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
     }
 
 
-def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW) -> dict:
+def _random_baseline(lexemes, window_size: int, observed_mean: float | None) -> dict:
+    """Compare a complete-window mean to the same-size random-position expectation."""
+    from collections import Counter
+    from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+    from .lexical_richness import expected_distinct
+
+    expected = expected_distinct(Counter(lexemes).values(), window_size)
+    if expected is None and observed_mean is None:
+        return {"status": "INSUFFICIENT_TOKENS", "expected_distinct_forms": None,
+                "mean_minus_expected_forms": None, "mean_minus_expected_percent": None}
+    if expected is None or observed_mean is None or expected <= 0:
+        raise ValueError("random expectation and complete-window coverage disagree")
+    # Use the already reported six-place observations, not hidden precision.
+    with localcontext() as context:
+        context.prec = 40
+        context.rounding = ROUND_HALF_EVEN
+        reference = Decimal(str(expected))
+        difference = Decimal(str(observed_mean)) - reference
+        percent = round(100 * difference / reference, 6)
+    return {"status": "OBSERVED", "expected_distinct_forms": expected,
+            "mean_minus_expected_forms": float(difference) or 0.0,
+            "mean_minus_expected_percent": float(percent) or 0.0}
+
+
+def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
+                 include_random_baseline: bool = False) -> dict:
     from .analyze import MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS
+
+    if type(include_random_baseline) is not bool:
+        raise ValueError("include_random_baseline must be boolean")
 
     def witness(text):
         if type(text) is not str or len(text.encode("utf-8")) > MAX_ANALYSIS_BYTES:
             raise ValueError("input must be bounded UTF-8 text")
         normalized = normalize_text(text)
         lexemes = vocabulary_lexemes(normalized)
-        return {
+        summary = summarize(lexemes, window_size)
+        witness = {
             "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
             "characters_including_spaces": len(normalized),
             "word_tokens": len(lexemes),
             "distinct_forms": len(set(lexemes)),
             "meets_300000_character_floor": len(normalized) >= REPRESENTATIVE_CHARACTERS,
-            "summary": summarize(lexemes, window_size),
+            "summary": summary,
         }
+        baseline = (_random_baseline(lexemes, window_size, summary["mean_distinct_forms"])
+                    if include_random_baseline else None)
+        return witness, baseline
 
-    a, b = witness(left), witness(right)
+    (a, a_baseline), (b, b_baseline) = witness(left), witness(right)
     x, y = (w["summary"]["mean_distinct_forms"] for w in (a, b))
-    return {
+    report = {
         "profile": PROFILE,
         "compatibility_status": "extension",
         "normalization_profile": NORMALIZATION_PROFILE,
@@ -68,6 +112,17 @@ def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW) -> di
         "public_release_ready": False,
         "scientific_boundary": "Overlapping windows are dependent descriptive observations, not confidence estimates, author attribution, or FantLab dictionary-filtered UASZ. Short texts are nonrepresentative.",
     }
+    if include_random_baseline:
+        from .lexical_richness import PROFILE as expectation_profile
+        report["random_baseline"] = {
+            "profile": RANDOM_BASELINE_PROFILE,
+            "expectation_profile": expectation_profile,
+            "sample_word_tokens": window_size,
+            "method": RANDOM_BASELINE_NOTE,
+            "left": a_baseline,
+            "right": b_baseline,
+        }
+    return report
 
 
 def render_markdown(report: dict) -> str:
@@ -93,6 +148,12 @@ def render_markdown(report: dict) -> str:
                          ("mean_distinct_forms", "Mean forms per window"),
                          ("status", "Status")):
         lines.append(f"| {label} | {value(a['summary'][field])} | {value(b['summary'][field])} |")
+    baseline = report.get("random_baseline")
+    if baseline is not None:
+        for field, label in RANDOM_BASELINE_FIELDS:
+            lines.append(f"| {label} | {value(baseline['left'][field])} | {value(baseline['right'][field])} |")
+        lines += ["", RANDOM_BASELINE_NOTE, "",
+                  f"Baseline profiles: `{baseline['profile']}`, `{baseline['expectation_profile']}`."]
     lines += ["", f"Right minus left mean forms: {value(report['right_minus_left_mean_forms'])}.",
               "A missing mean is not zero. INSUFFICIENT_TOKENS means no complete window.",
               "", "## Input evidence", ""]
@@ -118,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("right", type=Path)
     parser.add_argument("--window-size", type=int, default=DEFAULT_WINDOW,
                         help="word tokens per complete window (1–100000; default 1000)")
+    parser.add_argument("--random-baseline", action="store_true",
+                        help="also compare each mean with a same-size random-position expectation")
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
     args = parser.parse_args(argv)
@@ -126,7 +189,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         texts = [_read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
                  for path in (args.left, args.right)]
-        report = build_report(*texts, window_size=args.window_size)
+        report = build_report(*texts, window_size=args.window_size,
+                              include_random_baseline=args.random_baseline)
         if args.format == "html":
             from .lexical_windows_html import render_html
             rendered = render_html(report)

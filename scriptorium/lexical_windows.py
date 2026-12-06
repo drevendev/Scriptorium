@@ -8,6 +8,12 @@ from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_un
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
+DISPERSION_PROFILE = "scriptorium-window-population-dispersion-v1"
+DISPERSION_FIELDS = (
+    ("sum_squared_distinct_forms", "Sum of squared distinct-form counts"),
+    ("population_sd_distinct_forms", "Population SD (forms per window)"),
+)
+DISPERSION_NOTE = "Population SD over all complete overlapping windows, not a standard error or confidence interval. Missing windows have null SD; a single window has zero SD."
 RANDOM_BASELINE_PROFILE = "scriptorium-window-random-baseline-v1"
 RANDOM_BASELINE_FIELDS = (
     ("expected_distinct_forms", "Expected forms (random positions)"),
@@ -22,20 +28,39 @@ RANDOM_BASELINE_NOTE = (
 )
 
 
-def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
+def _dispersion(count: int, total: int, sum_squares: int) -> dict:
+    """Population dispersion from exact integer moments, without a window series."""
+    from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+
+    deviation = None
+    if count:
+        numerator = count * sum_squares - total * total
+        with localcontext() as context:
+            context.prec = 40
+            context.rounding = ROUND_HALF_EVEN
+            deviation = float(round(Decimal(numerator).sqrt() / count, 6))
+    return {"sum_squared_distinct_forms": sum_squares,
+            "population_sd_distinct_forms": deviation}
+
+
+def summarize(lexemes, window_size: int = DEFAULT_WINDOW, *, include_dispersion: bool = False) -> dict:
     """Summarize every complete step-one window; never emit individual counts or forms."""
     if type(window_size) is not int or not 1 <= window_size <= 100000:
         raise ValueError("window size must be an integer from 1 to 100000")
-    count = total = 0
+    if type(include_dispersion) is not bool:
+        raise ValueError("include_dispersion must be boolean")
+    count = total = sum_squares = 0
     minimum = maximum = None
     for distinct in _iter_rolling_unique_counts(lexemes, window_size):
         count += 1
         total += distinct
+        if include_dispersion:
+            sum_squares += distinct * distinct
         if minimum is None or distinct < minimum:
             minimum = distinct
         if maximum is None or distinct > maximum:
             maximum = distinct
-    return {
+    summary = {
         "window_count": count,
         "sum_distinct_forms": total,
         "min_distinct_forms": minimum,
@@ -43,6 +68,9 @@ def summarize(lexemes, window_size: int = DEFAULT_WINDOW) -> dict:
         "mean_distinct_forms": round(total / count, 6) if count else None,
         "status": "OBSERVED" if count else "INSUFFICIENT_TOKENS",
     }
+    if include_dispersion:
+        summary["dispersion"] = _dispersion(count, total, sum_squares)
+    return summary
 
 
 def _random_baseline(lexemes, window_size: int, observed_mean: float | None) -> dict:
@@ -70,7 +98,7 @@ def _random_baseline(lexemes, window_size: int, observed_mean: float | None) -> 
 
 
 def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
-                 include_random_baseline: bool = False) -> dict:
+                 include_random_baseline: bool = False, include_dispersion: bool = False) -> dict:
     from .analyze import MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS
 
     if type(include_random_baseline) is not bool:
@@ -81,7 +109,7 @@ def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
             raise ValueError("input must be bounded UTF-8 text")
         normalized = normalize_text(text)
         lexemes = vocabulary_lexemes(normalized)
-        summary = summarize(lexemes, window_size)
+        summary = summarize(lexemes, window_size, include_dispersion=include_dispersion)
         witness = {
             "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
             "characters_including_spaces": len(normalized),
@@ -112,6 +140,8 @@ def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
         "public_release_ready": False,
         "scientific_boundary": "Overlapping windows are dependent descriptive observations, not confidence estimates, author attribution, or FantLab dictionary-filtered UASZ. Short texts are nonrepresentative.",
     }
+    if include_dispersion:
+        report["dispersion_profile"] = DISPERSION_PROFILE
     if include_random_baseline:
         from .lexical_richness import PROFILE as expectation_profile
         report["random_baseline"] = {
@@ -148,12 +178,17 @@ def render_markdown(report: dict) -> str:
                          ("mean_distinct_forms", "Mean forms per window"),
                          ("status", "Status")):
         lines.append(f"| {label} | {value(a['summary'][field])} | {value(b['summary'][field])} |")
+    if "dispersion_profile" in report:
+        for field, label in DISPERSION_FIELDS:
+            lines.append(f"| {label} | {value(a['summary']['dispersion'][field])} | {value(b['summary']['dispersion'][field])} |")
     baseline = report.get("random_baseline")
     if baseline is not None:
         for field, label in RANDOM_BASELINE_FIELDS:
             lines.append(f"| {label} | {value(baseline['left'][field])} | {value(baseline['right'][field])} |")
         lines += ["", RANDOM_BASELINE_NOTE, "",
                   f"Baseline profiles: `{baseline['profile']}`, `{baseline['expectation_profile']}`."]
+    if "dispersion_profile" in report:
+        lines += ["", DISPERSION_NOTE, "", f"Dispersion profile: `{report['dispersion_profile']}`."]
     lines += ["", f"Right minus left mean forms: {value(report['right_minus_left_mean_forms'])}.",
               "A missing mean is not zero. INSUFFICIENT_TOKENS means no complete window.",
               "", "## Input evidence", ""]
@@ -181,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="word tokens per complete window (1–100000; default 1000)")
     parser.add_argument("--random-baseline", action="store_true",
                         help="also compare each mean with a same-size random-position expectation")
+    parser.add_argument("--dispersion", action="store_true",
+                        help="include population standard deviation of complete-window counts")
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
     args = parser.parse_args(argv)
@@ -190,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         texts = [_read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
                  for path in (args.left, args.right)]
         report = build_report(*texts, window_size=args.window_size,
-                              include_random_baseline=args.random_baseline)
+                              include_random_baseline=args.random_baseline, include_dispersion=args.dispersion)
         if args.format == "html":
             from .lexical_windows_html import render_html
             rendered = render_html(report)

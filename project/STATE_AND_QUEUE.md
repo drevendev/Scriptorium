@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 677
+STATE_REVISION: 678
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #736 merged at 39266438; pinned volume 7 replay succeeded but 0/4 anchors matched. New bounded index-title distance diagnostic; no body or print claim.
+LAST_RESULT: #737 merged at b9236868; one distance-2 contents candidate, no expected page 535 hit. Print qualification held. Independent lexical-window population dispersion candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PALLADA-TITLE-DISTANCE
-ISSUE: #723 (follow-on)
-STATUS: PR_CANDIDATE; exact carrier replay and later acceptance pending
-BRANCH: corpus-pallada-title-distance-723
-BASE: 39266438c14bb7a3bf1ce721d0cbde97ed532efa
+UNIT_ID: SCRIP-LEXICAL-WINDOW-DISPERSION
+ISSUE: #562 (follow-on)
+STATUS: PR_CANDIDATE; exact-head integration and later acceptance pending
+BRANCH: scrip-lexical-window-dispersion-562
+BASE: b923686859da007608c5f4d09c30b60df342afb0
 
-ACCEPTANCE: preserve the #736 baseline, compare the pinned index title at unit-cost codepoint distances 0–2 across the same 13 exact-carrier pages; retain counts, bounded offsets and ambiguity. No automatic correction, title identification, printed cut or corpus claim.
+ACCEPTANCE: opt-in population SD and exact squared-count sum in private JSON/Markdown/HTML; same single rolling pass, no default change, source prose, confidence claim or corpus promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,8 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #723 Pallada title-distance diagnostic | Exact volume 7 replay, prior baseline unchanged, source-free counts/offsets and later review | Current candidate; scan images 534/535/573 unavailable in this run; index title is not print evidence |
+| P1 | #562 private lexical-window dispersion | Exact integer moments, zero/missing distinction, default stability, CLI and accessible HTML | Current candidate; later acceptance |
+| P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |
 | P2 | #651 Petersburg 1916 region OCR accuracy | Compare matched line/block crops to independent diplomatic references; report CER/WER denominators, per-glyph matches and layout limits before whole-volume work | Exact PDF unavailable locally (DNS); independent manual references still missing; region harness candidate |

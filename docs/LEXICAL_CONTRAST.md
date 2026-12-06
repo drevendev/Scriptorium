@@ -350,6 +350,8 @@ No new corpus admission or M2 progress is asserted.
 
 ### Compare contiguous windows in your own texts (installed Reader)
 
+Optional `--dispersion` adds the integer sum of squared complete-window distinct-form counts and population standard deviation (forms per window), with profile `scriptorium-window-population-dispersion-v1`. For count n, integer sum S and sum of squares Q, SD = sqrt(nQ − S²) / n, rounded to six decimal places (half-even). The same rolling pass accumulates these moments without retaining a series. No windows: Q=0 and SD=null; one window: SD=0. This measures within-text variation, not sampling uncertainty, a confidence interval or a significance test. It composes with `--random-baseline`; default reports remain unchanged.
+
 Optional `--random-baseline` compares the mean of all complete contiguous
 windows with the expectation for uniform token positions sampled without
 replacement at the **same window size**, using the same normalized surface

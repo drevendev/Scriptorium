@@ -350,6 +350,29 @@ No new corpus admission or M2 progress is asserted.
 
 ### Compare contiguous windows in your own texts (installed Reader)
 
+Optional `--random-baseline` compares the mean of all complete contiguous
+windows with the expectation for uniform token positions sampled without
+replacement at the **same window size**, using the same normalized surface
+forms. This reuses `scriptorium-lexical-rarefaction-v1`; the additive
+`scriptorium-window-random-baseline-v1` sidecar is included only when requested.
+Both means/expectations use their reported six-decimal values. The signed
+difference is contiguous mean minus expectation (forms); the relative
+difference is 100 × difference / expectation (percent, six decimal places,
+half-even rounding). Missing complete windows yield null baseline values,
+never zero. A zero is a measured equality, and positive differences are
+possible. The sidecar is descriptive, not a statistical test, author profile,
+quality score or FantLab UASZ. It needs one whole-input frequency counter
+(O(distinct forms)) in addition to the existing token collection; no form
+frequencies or individual window observations leave the process.
+
+```console
+scriptorium lexical-windows left.txt right.txt --window-size 1000 --random-baseline --format html --output baseline.html
+```
+
+With the same bag of tokens, AAABBB versus ABABAB at window size two has
+expectation 1.6 in both inputs, contiguous means 1.2 and 2.0, and deviations
+−25% and +25%. No inference about author identity follows.
+
 ```bash
 scriptorium lexical-windows left.txt right.txt
 scriptorium lexical-windows left.txt right.txt --window-size 1000 --format json --output windows.json

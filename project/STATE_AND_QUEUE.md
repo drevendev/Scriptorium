@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 682
+STATE_REVISION: 683
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-06
-LAST_RESULT: #741 merged at 1696d4dd; source-free Part IV scope inventory produced by exact PR replay. Counterfactual metric comparison candidate; exact replay and later acceptance pending.
+LAST_COMMITTED_RUN_AT: 2026-12-07
+LAST_RESULT: #742 merged at 7298a7c9; Samgin counterfactual remains separate from canonical body. New independent documentary intake #743, metadata capture candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-SAMGIN-PART4-SENSITIVITY
-ISSUE: follow-on to #718 / #109
-STATUS: PR_CANDIDATE; exact-source sensitivity replay and later acceptance pending
-BRANCH: scrip-klim-samgin-sensitivity-718
-BASE: 1696d4dd7b9690e88f1ed709a784de99293ac68d
+UNIT_ID: SCRIP-CORPUS-SAKHALIN-REVISIONS
+ISSUE: #743
+STATUS: PR_CANDIDATE; source-free metadata capture and later acceptance pending
+BRANCH: scrip-sakhalin-revisions-743
+BASE: 7298a7c99ef3cfe278ea740b4f4dabebadb89cc9
 
-ACCEPTANCE: revalidate all four frozen slices and the unique adjacent notes candidate; compare canonical, label-excluded inclusive and tail-excluded counterfactuals using identical metric profiles. Preserve prior source-free receipts and Reader bytes; manuscript identity, print collation, FantLab input and M2 remain unverified.
+ACCEPTANCE: capture one index and 23 unique chapter metadata records, preserve exact index and observed XXI–XXIII revisions, use explicit index order (XXIII backlink skips XXII), reject drift; independently inspect the receipt before body qualification. No source prose, corpus or Pages changes.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #718 Part IV scope sensitivity | Exact replay and independent inspection of three source-bound scope counts, signed character/sentence/dialogue deltas and unchanged prior receipts | #741 merged; counterfactual only, no canonical body change |
+| P1 | #743 Sakhalin 23-chapter metadata intake | Exact-head receipt and later independent acceptance; then classify authorial notes, chapter synopses, statistical tables and editorial apparatus | 1978 transcription distinct from 1895 print; rights and literary body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |

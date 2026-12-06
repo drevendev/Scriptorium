@@ -40,8 +40,11 @@ def _check_body(text: str, identity: Mapping[str, object]) -> None:
 
 def _assemble(road_text: str, waves_text: str, road_identity: Mapping[str, object],
               waves_identity: Mapping[str, object], *,
-              include_richness: bool = False, include_windows: bool = False) -> dict[str, object]:
+              include_richness: bool = False, include_windows: bool = False,
+              include_window_dispersion: bool = False) -> dict[str, object]:
     """Pure source-free projection; independently testable with fake texts."""
+    if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
+        raise ValueError("window dispersion requires contiguous windows")
     _check_body(road_text, road_identity)
     _check_body(waves_text, waves_identity)
     report = build_lexical_contrast(
@@ -109,7 +112,7 @@ def _assemble(road_text: str, waves_text: str, road_identity: Mapping[str, objec
             "lexical_richness": richness,
         }
     if include_windows:
-        windows = build_windows(road_text, waves_text)
+        windows = build_windows(road_text, waves_text, include_dispersion=include_window_dispersion)
         fields = ("normalized_sha256", "characters_including_spaces",
                   "word_tokens", "distinct_forms", "meets_300000_character_floor")
         for side in ("left", "right"):
@@ -146,10 +149,13 @@ def build_pinned_pair(
     waves_source: Mapping[str, object], waves_body: Mapping[str, object], *,
     include_richness: bool = False,
     include_windows: bool = False,
+    include_window_dispersion: bool = False,
     road_fetcher: Callable[..., dict[str, object]] = road.fetch_pinned_wikitext,
     waves_fetcher: Callable[[Iterable[Mapping[str, object]]], dict[str, str]] = fetch_pinned_chapter_revisions,
 ) -> dict[str, object]:
     """Recheck exact revision/body witnesses and public-domain basis before output."""
+    if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
+        raise ValueError("window dispersion requires contiguous windows")
     road_diagnostic._validate_pins(road_revision, road_body)
     waves.validate_manifest(waves_body, waves_source)
     if (road_revision.get("legal_basis") != "public_domain" or
@@ -198,7 +204,8 @@ def build_pinned_pair(
             right_identity.get("character_count_including_spaces", 0) < 300_000):
         raise ValueError("Grin source falls below corpus calibration floor")
     return _assemble(road_text, waves_text, left_identity, right_identity,
-                     include_richness=include_richness, include_windows=include_windows)
+                     include_richness=include_richness, include_windows=include_windows,
+                     include_window_dispersion=include_window_dispersion)
 
 
 def _load(path: Path) -> dict[str, object]:
@@ -220,7 +227,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="Separate source-free equal-token diagnostic JSON")
     parser.add_argument("--windows-output", type=Path,
                         help="Separate source-free contiguous-window diagnostic JSON")
+    parser.add_argument("--window-dispersion", action="store_true",
+                        help="Include population dispersion in the separate windows JSON")
     args = parser.parse_args(argv)
+    if args.window_dispersion and args.windows_output is None:
+        parser.error("--window-dispersion requires --windows-output")
     destinations = [path.resolve() for path in (args.output, args.html_output,
                      args.richness_output, args.windows_output) if path is not None]
     if len(set(destinations)) != len(destinations):
@@ -228,7 +239,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     artifact = build_pinned_pair(_load(args.road_revision), _load(args.road_body),
                                  _load(args.waves_source), _load(args.waves_body),
                                  include_richness=args.richness_output is not None,
-                                 include_windows=args.windows_output is not None)
+                                 include_windows=args.windows_output is not None,
+                                 include_window_dispersion=args.window_dispersion)
     richness = artifact.pop("equal_token_richness", None)
     windows = artifact.pop("contiguous_lexical_windows", None)
     serialized = json.dumps(artifact, ensure_ascii=False, sort_keys=True,

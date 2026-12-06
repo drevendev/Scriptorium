@@ -408,3 +408,15 @@ in a browser: it shows both means on a shared zero-to-window-size scale, all
 nine observations, the signed difference and input/profile evidence. Missing
 means have no meter; no JavaScript or external resources are required. No rights or edition
 metadata is authenticated by this command.
+
+### Frozen four-work population dispersion replay
+
+Both pinned pair replay commands accept `--window-dispersion` together with
+`--windows-output PATH`. The latter sidecar then includes the versioned
+population dispersion profile and exact squared-count sums. Without this flag,
+the prior sidecar is unchanged. The existing read-only workflows request the
+extension and compare the prior counts, extrema, mean and source identity to
+both reviewed public window receipts before accepting the new moments. The
+separate Decimal variance calculation checks rounding and moment bounds.
+No per-window observations, word forms, source prose, new corpus admission or
+FantLab parity; public Reader projection requires separate review.

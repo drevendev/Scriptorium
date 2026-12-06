@@ -29,7 +29,10 @@ def _check_body(text, identity):
         raise ValueError("frozen lexical body identity drift")
 
 
-def _assemble(left, right, left_identity, right_identity, *, include_richness=False, include_windows=False):
+def _assemble(left, right, left_identity, right_identity, *, include_richness=False, include_windows=False,
+              include_window_dispersion=False):
+    if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
+        raise ValueError("window dispersion requires contiguous windows")
     _check_body(left, left_identity)
     _check_body(right, right_identity)
     report = build_lexical_contrast(
@@ -90,7 +93,7 @@ def _assemble(left, right, left_identity, right_identity, *, include_richness=Fa
             "lexical_richness": richness,
         }
     if include_windows:
-        windows = build_windows(left, right)
+        windows = build_windows(left, right, include_dispersion=include_window_dispersion)
         fields = ("normalized_sha256", "characters_including_spaces", "word_tokens",
                   "distinct_forms", "meets_300000_character_floor")
         for side in ("left", "right"):
@@ -122,8 +125,11 @@ def _assemble(left, right, left_identity, right_identity, *, include_richness=Fa
 
 def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
                       include_richness=False, include_windows=False,
+                      include_window_dispersion=False,
                       dove_fetcher=fetch_pinned_chapter_revisions,
                       garin_fetcher=garin.freeze.fetch_pinned_wikitext):
+    if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
+        raise ValueError("window dispersion requires contiguous windows")
     # Validate both independent canonical pins and rights before either fetch.
     left_identity = dove._pinned_manifest(dove_manifest)
     right_identity = garin._validate_pins(garin_revision, garin_body)
@@ -169,7 +175,8 @@ def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
         raise ValueError("Hyperboloid replay evidence drift")
     right = garin.freeze.extract_literary_body(captured_right["wikitext"])
     return _assemble(left, right, left_identity, right_identity,
-                     include_richness=include_richness, include_windows=include_windows)
+                     include_richness=include_richness, include_windows=include_windows,
+                     include_window_dispersion=include_window_dispersion)
 
 
 def _load(path):
@@ -190,7 +197,11 @@ def main(argv=None):
                         help="Separate source-free equal-token diagnostic JSON")
     parser.add_argument("--windows-output", type=Path,
                         help="Separate source-free contiguous-window diagnostic JSON")
+    parser.add_argument("--window-dispersion", action="store_true",
+                        help="Include population dispersion in the separate windows JSON")
     args = parser.parse_args(argv)
+    if args.window_dispersion and args.windows_output is None:
+        parser.error("--window-dispersion requires --windows-output")
     destinations = [path.resolve() for path in (args.output, args.html_output,
                      args.richness_output, args.windows_output) if path is not None]
     if len(set(destinations)) != len(destinations):
@@ -198,7 +209,8 @@ def main(argv=None):
     artifact = build_pinned_pair(_load(args.dove_manifest),
                                  _load(args.garin_revision), _load(args.garin_body),
                                  include_richness=args.richness_output is not None,
-                                 include_windows=args.windows_output is not None)
+                                 include_windows=args.windows_output is not None,
+                                 include_window_dispersion=args.window_dispersion)
     richness = artifact.pop("equal_token_richness", None)
     windows = artifact.pop("contiguous_lexical_windows", None)
     serialized = json.dumps(artifact, ensure_ascii=False, sort_keys=True,

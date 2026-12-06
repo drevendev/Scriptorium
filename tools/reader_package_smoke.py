@@ -55,6 +55,14 @@ def main():
         assert "<td>1.2</td><td>2.0</td>" in windows_html and "+0.8 forms per window" in windows_html
         assert "А А А Б Б Б" not in windows_html and "window-left.txt" not in windows_html
         assert "Corpus admission NOT_VERIFIED" in windows_html
+        baseline = json.loads(run(*window_args, "--random-baseline", "--format", "json").stdout)
+        sidecar = baseline.pop("random_baseline")
+        assert baseline == windows
+        assert sidecar["left"]["mean_minus_expected_percent"] == -25.0
+        assert sidecar["right"]["mean_minus_expected_percent"] == 25.0
+        assert "| Window mean minus expectation (%) | -25.0 | 25.0 |" in run(*window_args, "--random-baseline").stdout
+        run(*window_args, "--random-baseline", "--format", "html", "--output", root / "windows-baseline.html")
+        assert "<td>-25.0</td><td>25.0</td>" in (root / "windows-baseline.html").read_text(encoding="utf-8")
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

@@ -53,6 +53,22 @@ class LexicalWindowsHtmlTests(unittest.TestCase):
         self.assertFalse(set(structure.tags) & {"script", "iframe", "img", "link", "form"})
         self.assertEqual(render_html(report), html)
 
+    def test_opt_in_baseline_rows_and_private_limits(self):
+        report = build_report("редчайшееслово " * 3 + "кот кот кот",
+                              "редчайшееслово кот " * 3, 2,
+                              include_random_baseline=True)
+        html = render_html(report)
+        self.assertEqual(ReportStructure(html).row_headers, 12)
+        self.assertEqual(len(ReportStructure(html).meters), 2)
+        self.assertIn("<td>1.6</td><td>1.6</td>", html)
+        self.assertIn("<td>-0.4</td><td>0.4</td>", html)
+        self.assertIn("<td>-25.0</td><td>25.0</td>", html)
+        self.assertIn("scriptorium-window-random-baseline-v1", html)
+        self.assertIn("not a significance test", html)
+        self.assertNotIn("редчайшееслово", html)
+        missing = render_html(build_report("", "кот пёс", 2, include_random_baseline=True))
+        self.assertIn("<td>Not measured</td><td>0.0</td>", missing)
+
     def test_missing_and_escaped_metadata(self):
         report = build_report("", "кот пёс", 2)
         report["normalization_profile"] = "<script>alert(1)</script>"

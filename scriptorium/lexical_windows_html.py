@@ -1,6 +1,8 @@
 """Standalone, aggregate-only presentation for private contiguous windows."""
 from html import escape
 
+from .lexical_windows import RANDOM_BASELINE_FIELDS, RANDOM_BASELINE_NOTE
+
 
 def render_html(report: dict) -> str:
     """Render the same freshly computed report as JSON/Markdown, without scripts."""
@@ -67,7 +69,19 @@ code{overflow-wrap:anywhere}small{color:#465251}
         values = [report[side][field] if field in report[side] else report[side]["summary"][field]
                   for side in ("left", "right")]
         parts.append(f'<tr><th scope="row">{label}</th><td>{shown(values[0])}</td><td>{shown(values[1])}</td></tr>')
-    parts.append('</tbody></table><h2>Input evidence</h2><div class="cards">')
+    baseline = report.get("random_baseline")
+    if baseline is not None:
+        for field, label in RANDOM_BASELINE_FIELDS:
+            parts.append(f'<tr><th scope="row">{label}</th><td>{shown(baseline["left"][field])}</td>'
+                         f'<td>{shown(baseline["right"][field])}</td></tr>')
+    if baseline is not None:
+        parts.append('</tbody></table>')
+        parts.append(f'<h2>Random-position baseline</h2><p>{e(RANDOM_BASELINE_NOTE)}</p>'
+                     f'<p>Baseline profiles: <code>{e(baseline["profile"])}</code>; '
+                     f'<code>{e(baseline["expectation_profile"])}</code>.</p>')
+        parts.append('<h2>Input evidence</h2><div class="cards">')
+    else:
+        parts.append('</tbody></table><h2>Input evidence</h2><div class="cards">')
     for side, label in (("left", "Left text"), ("right", "Right text")):
         witness = report[side]
         note = ("Length floor met; admission unverified." if witness["meets_300000_character_floor"]

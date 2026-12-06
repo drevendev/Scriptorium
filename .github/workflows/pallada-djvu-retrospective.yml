@@ -1,0 +1,60 @@
+name: Pallada 1912 retrospective probe
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/pallada-djvu-retrospective.yml"
+      - "scriptorium/pallada_djvu_opening.py"
+      - "scriptorium/pallada_djvu_retrospective.py"
+      - "tests/test_pallada_djvu_retrospective.py"
+      - "scriptorium/pallada_djvu_inventory.py"
+      - "scriptorium/perelman_djvu_identity.py"
+      - "tests/test_pallada_djvu_inventory.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Exact DjVu volume ${{ matrix.volume }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        volume: [7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.13"
+      - name: Run source-free regression tests
+        run: python -m unittest tests.test_pallada_djvu_retrospective -v
+      - name: Install exact DjVuLibre package
+        run: |
+          set -euo pipefail
+          if [ "$(dpkg-query -W -f='${Version}' djvulibre-bin 2>/dev/null || true)" != "3.5.28-2ubuntu0.24.04.2" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.2
+          fi
+          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
+          command -v djvused
+          command -v djvutxt
+      - name: Verify volume 7 and localize journey/retrospective boundary anchors
+        run: |
+          set -euo pipefail
+          mkdir -p build/repro
+          python -m scriptorium.pallada_djvu_retrospective \
+            --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
+            --output "build/repro/pallada-retrospective.json"
+      - name: Upload source-free inventory only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pallada-1912-retrospective-probe
+          path: build/repro/pallada-retrospective.json
+          if-no-files-found: error
+          retention-days: 7

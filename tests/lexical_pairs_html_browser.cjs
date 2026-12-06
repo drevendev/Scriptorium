@@ -100,13 +100,21 @@ async function inspectPrivateWindows(browser, temp) {
         ["Not measured","Not measured"],["INSUFFICIENT_TOKENS","INSUFFICIENT_TOKENS"]],
       meters:[],delta:"Not measured"}
   ];
-  for (const fixture of cases) {
+  const baselineRows = [
+    [["1.6","1.6"],["-0.4","0.4"],["-25.0","25.0"]],
+    [["Not measured","2.0"],["Not measured","0.0"],["Not measured","0.0"]],
+    [["Not measured","Not measured"],["Not measured","Not measured"],["Not measured","Not measured"]]
+  ];
+  const fixtures = [...cases, ...cases.map((fixture,i)=>({...fixture,
+    name:fixture.name+"-baseline", baseline:true, expected:[...fixture.expected,...baselineRows[i]]}))];
+  for (const fixture of fixtures) {
     const left=path.join(temp,"synthetic-private-left.txt");
     const right=path.join(temp,"synthetic-private-right.txt");
     fs.writeFileSync(left,fixture.left,"utf8");
     fs.writeFileSync(right,fixture.right,"utf8");
     const report=path.join(temp,"windows-"+fixture.name+".html");
     const args=["-m","scriptorium","lexical-windows",left,right,"--window-size","2"];
+    if(fixture.baseline) args.push("--random-baseline");
     const json=JSON.parse(execFileSync("python",[...args,"--format","json"],
       {cwd:root,encoding:"utf8"}));
     execFileSync("python",[...args,"--format","html","--output",report],
@@ -123,7 +131,7 @@ async function inspectPrivateWindows(browser, temp) {
         await page.goto(url,{waitUntil:"load"});
         assert.match(await page.title(),/Contiguous lexical richness/);
         assert.match(await page.locator(".note").innerText(),/Corpus admission NOT_VERIFIED/);
-        assert.equal(await page.locator('tbody th[scope="row"]').count(),9);
+        assert.equal(await page.locator('tbody th[scope="row"]').count(),fixture.expected.length);
         const rows=await page.locator("tbody tr").evaluateAll(ns=>ns.map(n=>
           Array.from(n.querySelectorAll("td"),c=>c.textContent)));
         assert.deepEqual(rows,fixture.expected,fixture.name+": exact visible cells");
@@ -139,6 +147,12 @@ async function inspectPrivateWindows(browser, temp) {
         const body=await page.locator("body").innerText();
         assert.ok(body.includes("Right minus left: "+fixture.delta));
         assert.ok(body.includes("Overlapping windows are dependent"));
+        assert.equal(body.includes("Random-position baseline"),Boolean(fixture.baseline));
+        if(fixture.baseline) {
+          assert.ok(body.includes("not a significance test"));
+          assert.ok(body.includes(json.random_baseline.profile));
+          assert.ok(body.includes(json.random_baseline.expectation_profile));
+        }
         assert.ok(body.includes("Below 300,000 characters"));
         for(const side of ["left","right"])assert.ok(body.includes(json[side].normalized_sha256));
         for(const key of ["profile","normalization_profile","vocabulary_profile"])assert.ok(body.includes(json[key]));
@@ -161,7 +175,7 @@ async function inspectPrivateWindows(browser, temp) {
       } finally {await page.close();}
     }
   }
-  console.log("Private lexical-windows Chromium PASS: 3 synthetic states, 18 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
+  console.log("Private lexical-windows Chromium PASS: 6 synthetic states, 18/24 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
 }
 
 async function main() {

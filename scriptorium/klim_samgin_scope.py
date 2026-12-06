@@ -47,13 +47,14 @@ def _inventory(part):
     }
 
 
-def build_scope_inventory(body, manifest):
-    """Use the already verified composite; independently verify its four exact slices."""
+def _verified_part4(body, manifest):
+    """Independently verify all four exact slices and return the final slice offset."""
     parts = manifest["parts"]
     if len(parts) != 4:
         raise ValueError("Klim scope part inventory drift")
     offset = 0
     for number, item in enumerate(parts, 1):
+        start = offset
         identity = item["literary_body_identity"]
         count = identity["character_count_including_spaces"]
         if item["part"] != number or type(count) is not int or count <= 0:
@@ -68,9 +69,18 @@ def build_scope_inventory(body, manifest):
             offset += 2
     if offset != len(body):
         raise ValueError("Klim scope composite length drift")
+    return start, part
+
+
+def build_scope_inventory(body, manifest):
+    """Use the already verified composite; independently verify its four exact slices."""
+    _, part = _verified_part4(body, manifest)
+    item = manifest["parts"][3]
+    identity = item["literary_body_identity"]
+    count = identity["character_count_including_spaces"]
     return {
         "scope_version": "scriptorium-klim-samgin-part4-scope-inventory-v1",
-        "part4_revision_id": parts[3]["source_revision"]["revision_id"],
+        "part4_revision_id": item["source_revision"]["revision_id"],
         "part4_character_count_including_spaces": count,
         "part4_sha256": identity["raw_sha256"],
         "composite_sha256": sha256(body.encode()).hexdigest(),
@@ -84,3 +94,22 @@ def build_scope_inventory(body, manifest):
         "m2_parity_admissible": False,
         "corpus_admission": False,
     }
+
+
+def split_notes_candidate(body, manifest):
+    """Return exact narrative prefix, label, and tail, or None for unresolved scope.
+
+    This is a counterfactual split, not a claim that the tail is a verified manuscript.
+    Only Part IV is inspected; earlier parts and their separators remain untouched.
+    """
+    start, part = _verified_part4(body, manifest)
+    if _inventory(part)["status"] != "NOTES_BOUNDARY_CANDIDATE":
+        return None
+    paragraphs = part.split("\n\n")
+    index = next(i for i, paragraph in enumerate(paragraphs) if _anchor_matches(paragraph)) + 1
+    prefix = body[:start] + "\n\n".join(paragraphs[:index])
+    label = paragraphs[index]
+    tail = "\n\n".join(paragraphs[index + 1:])
+    if not tail.strip() or body != prefix + "\n\n" + label + "\n\n" + tail:
+        return None
+    return prefix, label, tail

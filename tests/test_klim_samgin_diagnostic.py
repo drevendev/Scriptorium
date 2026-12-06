@@ -81,9 +81,11 @@ class KlimDiagnosticTests(unittest.TestCase):
             )), patch.object(diagnostic, "analyze_deterministic_metrics") as analyze:
                 with self.assertRaisesRegex(ValueError, "body identity drift"):
                     diagnostic.build_diagnostic(revisions, dependency, {}, {}, {}, {}, manifest,
-                                                scope_output=sidecar)
+                                                scope_output=sidecar,
+                                                scope_comparison_output=Path(directory) / "comparison.json")
                 analyze.assert_not_called()
                 self.assertFalse(sidecar.exists())
+                self.assertFalse((Path(directory) / "comparison.json").exists())
 
     def test_create_only(self):
         with tempfile.TemporaryDirectory() as directory:

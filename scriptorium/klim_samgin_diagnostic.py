@@ -98,7 +98,8 @@ def _check_pin(manifest):
 
 
 def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolution, manifest,
-                     *, fetcher=fetch_pinned_wikitext, scope_output: Path | None = None):
+                     *, fetcher=fetch_pinned_wikitext, scope_output: Path | None = None,
+                     scope_comparison_output: Path | None = None):
     _check_pin(manifest)
     if len(revisions) != 4 or any(
         item.get("legal_basis") != "public_domain_original_russian_work"
@@ -145,11 +146,93 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
                   "fantlab_source_edition_match": "unknown", "m2_parity_admissible": False,
                   "m2_weight": 0, "public_reader_release": "REQUIRES_SEPARATE_REVIEW"},
     }
+    if scope_comparison_output is not None:
+        write_new(scope_comparison_output, build_scope_comparison(body, manifest, analysis))
     if scope_output is not None:
         from .klim_samgin_scope import build_scope_inventory
 
         write_new(scope_output, build_scope_inventory(body, manifest))
     return receipt, diagnostic
+
+
+SCOPE_METRICS = (
+    "fantlab.general.characters",
+    "fantlab.general.words",
+    "scriptorium.general.sentences",
+    "fantlab.general.mean_sentence_length_chars",
+    "fantlab.dialogue.share_percent",
+)
+
+
+def build_scope_comparison(body, manifest, baseline):
+    """Measure an exact, source-bound counterfactual; never change the canonical body."""
+    from .klim_samgin_scope import split_notes_candidate, build_scope_inventory
+
+    inventory = build_scope_inventory(body, manifest)
+    result = {
+        "comparison_version": "scriptorium-klim-samgin-part4-sensitivity-v1",
+        "scope_inventory": inventory,
+        "status": "NOT_RUN_BOUNDARY_UNRESOLVED",
+        "comparison_class": "counterfactual_source_unmatched",
+        "source_text_included": False,
+        "sketch_content_identity": "NOT_VERIFIED",
+        "print_collation": "NOT_RUN",
+        "fantlab_input_identity": "UNKNOWN",
+        "corpus_admission": False,
+        "m2_parity_admissible": False,
+        "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+    }
+    split = split_notes_candidate(body, manifest)
+    if split is None:
+        return result
+    prefix, label, tail = split
+    # Keep both narrative and tail byte-for-byte; remove only the standalone
+    # label plus its following paragraph separator in the inclusive variant.
+    inclusive = prefix + "\n\n" + tail
+    exclusive = prefix
+    analyses = {
+        "canonical": (body, baseline),
+        "notes_included_label_excluded": (inclusive, analyze_deterministic_metrics(inclusive)),
+        "notes_excluded": (exclusive, analyze_deterministic_metrics(exclusive)),
+    }
+    scopes = {}
+    for name, (source, analysis) in analyses.items():
+        digest = sha256(source.encode("utf-8")).hexdigest()
+        if (analysis["schema_version"] != SCHEMA_VERSION
+                or analysis["metric_contract_id"] != METRIC_CONTRACT_ID
+                or analysis["profiles"] != baseline["profiles"]
+                or analysis["normalized_sha256"] != digest
+                or analysis["dependencies"]["vocabulary_dictionary"] is not None
+                or analysis["metrics"]["fantlab.general.characters"]["value"] != len(source)):
+            raise ValueError("Klim scope comparison analyzer identity drift")
+        rows = {row["metric_id"]: row for row in _rows(analysis)}
+        scopes[name] = {
+            "identity": {"sha256": digest, "characters_including_spaces": len(source)},
+            "metric_rows": [rows[key] for key in SCOPE_METRICS],
+        }
+    def delta(left, right):
+        return str(Decimal(str(left)) - Decimal(str(right))) if left is not None and right is not None else None
+
+    with_notes = scopes["notes_included_label_excluded"]["metric_rows"]
+    without_notes = scopes["notes_excluded"]["metric_rows"]
+    result.update({
+        "status": "MEASURED_COUNTERFACTUAL_NOT_PARITY",
+        "scope_policy": "exact Parts I-III plus Part IV; remove one standalone label and one separator, then optionally remove the entire candidate tail and its preceding separator",
+        "scriptorium": {"schema_version": SCHEMA_VERSION, "metric_contract_id": METRIC_CONTRACT_ID,
+                        "profiles": baseline["profiles"], "python_version": platform.python_version(),
+                        "vocabulary_dictionary_dependency": None},
+        "fantlab": {"analysis_url": "https://fantlab.ru/work427585/lp",
+                    "analysis_date": "2022-09-19", "reference_observed_date": "2026-12-04"},
+        "heading_and_separator_characters_removed": len(label) + 2,
+        "tail_and_separator_characters_removed": len(tail) + 2,
+        "scopes": scopes,
+        "notes_excluded_minus_notes_included": [
+            {"metric_id": left["metric_id"], "unit": left["unit"],
+             "delta_decimal": delta(left["actual"], right["actual"])}
+            for left, right in zip(without_notes, with_notes, strict=True)
+        ],
+    })
+    return result
 
 
 def write_new(path: Path, artifact):

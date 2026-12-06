@@ -601,6 +601,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="Create a separate aggregate-only, source-unmatched metric report.")
     replay.add_argument("--scope-output", type=Path,
                         help="Create a separate source-free Part IV scope inventory (requires --diagnostic-output).")
+    replay.add_argument("--scope-comparison-output", type=Path,
+                        help="Create a source-free Part IV counterfactual metric comparison (requires --diagnostic-output).")
     args = parser.parse_args(argv)
     revisions, dependency, body_surface, direct, lst, resolution = _inputs(args)
     if args.command == "capture":
@@ -618,6 +620,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("scope output must be distinct from other outputs and the manifest")
         if args.scope_output.exists():
             parser.error("scope output already exists")
+    if args.scope_comparison_output is not None:
+        if args.diagnostic_output is None:
+            parser.error("--scope-comparison-output requires --diagnostic-output")
+        other_paths = [args.receipt, args.diagnostic_output, args.manifest]
+        if args.scope_output is not None:
+            other_paths.append(args.scope_output)
+        if args.scope_comparison_output.resolve() in [path.resolve() for path in other_paths]:
+            parser.error("scope comparison output must be distinct from other outputs and the manifest")
+        if args.scope_comparison_output.exists():
+            parser.error("scope comparison output already exists")
     if args.diagnostic_output is None:
         receipt = replay_manifest(revisions, dependency, body_surface, direct, lst, resolution, manifest)
     else:
@@ -629,7 +641,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("diagnostic output already exists")
         receipt, diagnostic = build_diagnostic(
             revisions, dependency, body_surface, direct, lst, resolution, manifest,
-            scope_output=args.scope_output,
+            scope_output=args.scope_output, scope_comparison_output=args.scope_comparison_output,
         )
         write_new(args.diagnostic_output, diagnostic)
     _write_json(args.receipt, receipt)

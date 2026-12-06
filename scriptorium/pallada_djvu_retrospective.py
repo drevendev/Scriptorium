@@ -3,6 +3,7 @@
 Cross-edition electronic anchors are diagnostics, not diplomatic references or cuts.
 """
 from hashlib import sha256
+import re
 from .pallada_djvu_opening import inspect_page, normalized_token
 
 CARRIER_SHA256 = "75b25fb74f3bdeddc35707d9eef97bd1e33b7a0b699d85b0f8581d16ef7bc4a2"
@@ -83,6 +84,67 @@ def diagnose(pages, *, anchors=ANCHORS):
             "source_text_included": False}
 
 
+
+TITLE = "через двадцать лет"
+TITLE_EDIT_LIMIT = 2
+TITLE_OFFSET_LIMIT = 32
+
+
+def edit_distance(left, right):
+    """Unit-cost Unicode codepoint Levenshtein distance."""
+    row = list(range(len(right) + 1))
+    for i, char in enumerate(left, 1):
+        next_row = [i]
+        for j, other in enumerate(right, 1):
+            next_row.append(min(row[j] + 1, next_row[-1] + 1,
+                                row[j - 1] + (char != other)))
+        row = next_row
+    return row[-1]
+
+
+def diagnose_title_distance(pages):
+    """Near-title observations only; never select a body boundary or correct text."""
+    if tuple(pages) != PAGES:
+        raise ValueError("PAGE_SCOPE_MISMATCH")
+    expected = next(row for row in ANCHORS if row[0] == "retrospective_title")
+    if sha256(TITLE.encode("utf-8")).hexdigest() != expected[4]:
+        raise ValueError("TITLE_REFERENCE_MISMATCH")
+    rows = []
+    for page, payload in pages.items():
+        text = payload.decode("utf-8", errors="strict")
+        tokens = list(re.finditer(r"\S+", text))
+        forms = [normalize(match.group()) for match in tokens]
+        counts = [0] * (TITLE_EDIT_LIMIT + 1)
+        offsets = []
+        for start in range(len(tokens)):
+            # Three reference tokens, at most two inserted token boundaries.
+            for stop in range(start + 1, min(len(tokens), start + 5) + 1):
+                candidate = " ".join(forms[start:stop])
+                if abs(len(candidate) - len(TITLE)) > TITLE_EDIT_LIMIT:
+                    continue
+                distance = edit_distance(TITLE, candidate)
+                if distance > TITLE_EDIT_LIMIT:
+                    continue
+                counts[distance] += 1
+                first, last = tokens[start].start(), tokens[stop - 1].end()
+                if len(offsets) < TITLE_OFFSET_LIMIT:
+                    offsets.append({"start_codepoint": first, "end_codepoint_exclusive": last,
+                                    "distance": distance, "raw_tokens": stop - start,
+                                    "same_nonspace": candidate.replace(" ", "") == TITLE.replace(" ", ""),
+                                    "line_start": not text[:first].rsplit("\n", 1)[-1].strip()})
+        rows.append({"physical_page": page, "raw_sha256": sha256(payload).hexdigest(),
+                     "counts_by_distance": counts,
+                     "minimum_distance_within_limit": next((i for i, n in enumerate(counts) if n), None),
+                     "offsets": offsets, "offsets_truncated": sum(counts) > len(offsets)})
+    return {"schema": "scriptorium-pallada-title-distance-v1", "reference": INDEX,
+            "reference_kind": "INDEX_TITLE_NOT_SCAN_TRANSCRIPTION",
+            "reference_sha256": expected[4], "expected_physical_page": expected[1],
+            "edit_limit": TITLE_EDIT_LIMIT, "offset_limit_per_page": TITLE_OFFSET_LIMIT,
+            "window_tokens_min": 1, "window_tokens_max": 5,
+            "pages": rows, "body_selection": "NOT_RUN", "print_collation": "NOT_RUN",
+            "reference_accuracy": "NOT_RUN", "source_text_included": False}
+
+
 def main():
     import argparse
     import json
@@ -93,6 +155,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-version", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--title-distance-output", type=Path)
     args = parser.parse_args()
     try:
         if args.package_version != PACKAGE_VERSION:
@@ -107,10 +170,17 @@ def main():
                 raise InventoryRefused("PAGE_COUNT_MISMATCH")
             pages = {p: run_tool(["djvutxt", f"--page={p}", str(path)]) for p in PAGES}
             receipt = diagnose(pages)
+            title_receipt = diagnose_title_distance(pages) if args.title_distance_output else None
         receipt["extractor_version"] = args.package_version
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2)
             handle.write("\n")
+        if title_receipt is not None:
+            title_receipt["carrier_sha256"] = CARRIER_SHA256
+            title_receipt["extractor_version"] = args.package_version
+            with args.title_distance_output.open("x", encoding="utf-8") as handle:
+                json.dump(title_receipt, handle, sort_keys=True, indent=2)
+                handle.write("\n")
     except InventoryRefused as exc:
         parser.exit(2, f"Retrospective probe refused: {exc}\n")
     except (OSError, ValueError):

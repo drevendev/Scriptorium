@@ -10,7 +10,8 @@ from typing import Mapping, Sequence
 from .benchmark import build_comparison
 from .boundary_probe import analyze_boundary_probe
 from .dialogue_diagnostic import analyze_dialogue_policy
-from .policy_diagnostic import analyze_word_dash_policy
+from .policy_diagnostic import analyze_word_dash_policy, dash_position_counts
+from .metrics import PUNCTUATION_PROFILE
 from .wikisource_replay import replay_packed_manifest
 
 
@@ -20,6 +21,7 @@ def build_frozen_diagnostic(
     *,
     scriptorium_revision: str,
     include_boundary_sensitivity: bool = False,
+    include_dash_positions: bool = False,
 ) -> dict[str, object]:
     """Replay a packed source manifest and build a fail-closed comparison artifact."""
 
@@ -64,6 +66,9 @@ def build_frozen_diagnostic(
             float(expected_dash_rate) if expected_dash_rate is not None else None
         ),
     )
+
+    if include_dash_positions:
+        artifact["dash_position_inventory"] = _dash_inventory(composite, manifest, artifact)
 
     if include_boundary_sensitivity:
         # Reuse the exact already-fetched, identity-verified composite. A second
@@ -111,6 +116,39 @@ def build_frozen_diagnostic(
     return artifact
 
 
+def _dash_inventory(composite, manifest, artifact):
+    """Reuse the verified body and cross-check the existing count policy."""
+    identity = manifest.get("composite_identity")
+    digest = artifact["source_text"]["normalized_sha256"]
+    if (not isinstance(identity, Mapping)
+            or identity.get("normalized_sha256") != digest
+            or PUNCTUATION_PROFILE != "scriptorium-punctuation-v2"):
+        raise ValueError("frozen dash source identity or profile mismatch")
+    inventory = dash_position_counts(composite)
+    policy = artifact["policy_sensitivity"]
+    words = policy["word_policy"]["variants"]["current_scriptorium_text_v1"]["count"]
+    dash = policy["dash_policy"]["variants"]["current_scriptorium_punctuation_v2"]["count"]
+    excluded = policy["dash_policy"]["current_token_internal_ascii_hyphens"]
+    if (inventory["counted_dash_total"] != dash
+            or inventory["excluded_token_internal_ascii_hyphens"] != excluded):
+        raise ValueError("frozen dash baseline differs from policy diagnostic")
+    nonleading = dash - inventory["counted_by_position"]["paragraph_leading"]
+    return {
+        "inventory_version": "scriptorium-frozen-dash-positions-v1",
+        "body_sha256": digest,
+        "punctuation_profile": PUNCTUATION_PROFILE,
+        "normalization_profile": artifact["analyzer"]["normalization_profile"],
+        "word_count": words,
+        "position_policy": "paragraph-leading first; then between alphanumeric characters; then adjacent whitespace; otherwise other. Not grammatical attribution.",
+        "inventory": inventory,
+        "counted_per_1000_words": dash * 1000.0 / words if words else None,
+        "nonleading_per_1000_words": nonleading * 1000.0 / words if words else None,
+        "source_text_included": False,
+        "fantlab_input_identity": "UNKNOWN",
+        "m2_parity_admissible": False,
+    }
+
+
 def _expected_numeric(artifact: Mapping[str, object], metric_id: str) -> int | float | None:
     metrics = artifact.get("metrics")
     if not isinstance(metrics, Mapping):
@@ -136,6 +174,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scriptorium-revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--with-boundary-probe", action="store_true", help="append source-free same-input word-boundary sensitivity to the verified replay")
+    parser.add_argument("--with-dash-positions", action="store_true", help="append source-free positional dash inventory to the verified replay")
     return parser
 
 
@@ -149,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifest,
         scriptorium_revision=args.scriptorium_revision,
         include_boundary_sensitivity=args.with_boundary_probe,
+        include_dash_positions=args.with_dash_positions,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

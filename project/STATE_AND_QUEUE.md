@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 687
+STATE_REVISION: 688
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #747 merged at 0d7e8651; chapter XIV note locators retained, print/rights unresolved. Independent Samgin counted-dash position inventory PR candidate.
+LAST_RESULT: #748 merged at 036f7907; 34,516 counted dashes, including 13,173 paragraph-leading; independent Anna dash replay PR candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-SAMGIN-DASH-POSITIONS
-ISSUE: #109 / #718 (closed antecedents; diagnostic follow-up)
-STATUS: PR_CANDIDATE; optional source-free positional inventory
-BRANCH: scrip-samgin-dash-positions
-BASE: 0d7e8651b01325b9aa3727b653644b039404b99b
+UNIT_ID: SCRIP-ANNA-DASH-POSITIONS
+ISSUE: #41 / #43 / #109 (closed antecedents; diagnostic follow-up)
+STATUS: PR_CANDIDATE; optional source-free cross-work diagnostic
+BRANCH: scrip-anna-dash-positions
+BASE: 036f7907db8bf50c4af508e9a0d1cb76375744ac
 
-ACCEPTANCE: exact verified composite replay; reconcile 34,516 counted dash events and 558,916 words under punctuation-v2; mutually exclusive glyph/position counts and separately excluded lexical ASCII hyphens; retain existing diagnostic/scope bytes. No grammatical attribution, tuning, corpus admission, public promotion or parity.
+ACCEPTANCE: exact 239-revision Anna replay; reconcile 10,934 counted dashes, 1,611 excluded lexical ASCII hyphens and 269,358 words under punctuation-v2; reuse the #748 positional definition without changing baseline outputs. No grammatical attribution, tuning, corpus admission, public promotion or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Samgin dash position inventory | Later exact-head acceptance of source-bound sidecar and tests | Hosted replay pending; no public promotion |
+| P1 | Anna dash position inventory | Later exact-head acceptance of source-bound sidecar and tests; compare with accepted #748 without fitting | Hosted replay pending; no public promotion |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |

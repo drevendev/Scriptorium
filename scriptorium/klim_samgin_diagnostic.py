@@ -12,6 +12,7 @@ from . import klim_samgin_literary_body as freeze  # installs the public extract
 from .klim_samgin_literary_body_impl import _replay_verified_body
 from .metrics import METRIC_CONTRACT_ID, METRIC_DEFINITIONS, SCHEMA_VERSION, analyze_deterministic_metrics
 from .single_page_body import fetch_pinned_wikitext
+from .policy_diagnostic import dash_position_counts
 
 BODY_SHA256 = "4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288"
 BODY_CHARACTERS = 3_810_618
@@ -157,45 +158,6 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
         write_new(scope_output, build_scope_inventory(body, manifest))
     return receipt, diagnostic
 
-
-
-def dash_position_counts(text):
-    """Classify counted dash glyphs, not their grammatical or dialogue roles."""
-    import re
-    from .text import normalize_text, word_tokens
-    from .metrics import punctuation_counts
-
-    normalized = normalize_text(text)
-    glyphs = "-‐‑‒–—"
-    excluded = {token.start + i for token in word_tokens(normalized)
-                for i, char in enumerate(token.text) if char == "-"}
-    # A paragraph begins at the first non-whitespace character after a blank
-    # line or the start of the document. Single line breaks are not paragraphs.
-    leading = {match.end() for match in
-               re.finditer(r"(?:\A|\n[^\S\n]*\n)\s*(?=\S)", normalized)}
-    buckets = ("paragraph_leading", "between_alnum", "whitespace_adjacent", "other")
-    by_glyph = {f"U+{ord(glyph):04X}": dict.fromkeys(buckets, 0) for glyph in glyphs}
-    for index, char in enumerate(normalized):
-        if char not in glyphs or index in excluded:
-            continue
-        left = normalized[index - 1] if index else ""
-        right = normalized[index + 1] if index + 1 < len(normalized) else ""
-        if index in leading:
-            bucket = "paragraph_leading"
-        elif left.isalnum() and right.isalnum():
-            bucket = "between_alnum"
-        elif left.isspace() or right.isspace():
-            bucket = "whitespace_adjacent"
-        else:
-            bucket = "other"
-        by_glyph[f"U+{ord(char):04X}"][bucket] += 1
-    totals = {bucket: sum(row[bucket] for row in by_glyph.values()) for bucket in buckets}
-    counted = sum(totals.values())
-    if counted != punctuation_counts(normalized)["dash"]:
-        raise ValueError("Klim dash position reconciliation failed")
-    return {"counted_by_glyph_and_position": by_glyph,
-            "counted_by_position": totals, "counted_dash_total": counted,
-            "excluded_token_internal_ascii_hyphens": len(excluded)}
 
 
 def build_dash_inventory(body, analysis):

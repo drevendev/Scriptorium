@@ -47,7 +47,8 @@ jobs:
             --manifest corpus/candidates/source-edition-traces/tolstoy-anna-karenina-ru.revisions.json \
             --scriptorium-revision "$SCRIPTORIUM_REVISION" \
             --output build/repro/work270306-wikisource-diagnostic.json \
-            --with-boundary-probe
+            --with-boundary-probe \
+            --with-dash-positions
 
       - name: Emit derived diagnostic evidence only
         run: |
@@ -75,7 +76,14 @@ jobs:
               ("join_unicode_hyphens", "join_unicode_hyphen_connectors"),
           ):
               assert observed[probe_id] == older_counts[older_id]["count"]
+          dash = artifact["dash_position_inventory"]
+          if (dash["body_sha256"] != previous["evidence"]["frozen_source_sha256"]
+              or dash["word_count"] != 269358
+              or dash["inventory"]["counted_dash_total"] != 10934
+              or dash["inventory"]["excluded_token_internal_ascii_hyphens"] != 1611):
+              raise ValueError("retained Anna dash baseline drift")
           summary = {
+              "dash_position_inventory": dash,
               "schema_version": artifact["schema_version"],
               "benchmark_id": artifact["benchmark_id"],
               "scriptorium_revision": artifact["analyzer"]["scriptorium_revision"],

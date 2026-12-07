@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 684
+STATE_REVISION: 685
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #744 merged at 2d4f6a59; 24 metadata identities independently accepted. Exact receipt retained and historical metadata replay candidate; 1978 academic edition derives from corrected 1902 authorized text.
+LAST_RESULT: #745 merged at 427c7d62; 24 pinned metadata identities independently accepted. New parser metadata inventory candidate; no body request.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-SAKHALIN-PINNED-METADATA
+UNIT_ID: SCRIP-CORPUS-SAKHALIN-PARSER-METADATA
 ISSUE: #743
-STATUS: PR_CANDIDATE; immutable source-free inventory and exact metadata replay
-BRANCH: scrip-sakhalin-pinned-metadata-743
-BASE: 2d4f6a59d69f1a7a7a1e5e36dad51476122485e3
+STATUS: PR_CANDIDATE; source-free parser metadata inventory for 23 pinned chapters
+BRANCH: scrip-sakhalin-structure-743
+BASE: 427c7d627211164561c330312c9d11a1e31b7515
 
-ACCEPTANCE: preserve exact accepted #744 JSON bytes; metadata-only historical replay must match all 24 identities, reject missing/changed records, and retain scientific holds. Later independent acceptance; no source prose, corpus or Pages changes.
+ACCEPTANCE: verify pin digest and metadata replay; request only parser TOC/dependencies/revision identity for each chapter. Fixed classifications and counts only; unknown headings remain unresolved. Later exact-head acceptance; no literary body, rights, threshold or Pages promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #743 Sakhalin pinned metadata replay and body scope | Exact-head metadata replay and independent acceptance; then classify authorial notes, synopses, tables and editorial apparatus | 1978 corrected 1902 base distinct from 1895 print; rights and literary body unverified |
+| P1 | #743 Sakhalin parser metadata and body scope | Exact-head structural receipt and independent acceptance; then qualify rights and inspect authorial notes, synopses, tables and editorial apparatus | 1978 corrected 1902 base distinct from 1895 print; rights and literary body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |

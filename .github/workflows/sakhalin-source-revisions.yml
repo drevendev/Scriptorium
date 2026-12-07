@@ -6,6 +6,8 @@ on:
       - ".github/workflows/sakhalin-source-revisions.yml"
       - "scriptorium/sakhalin_revisions.py"
       - "scriptorium/sakhalin_pinned_revisions.py"
+      - "scriptorium/sakhalin_structure.py"
+      - "tests/test_sakhalin_structure.py"
       - "tests/test_sakhalin_pinned_revisions.py"
       - "corpus/candidates/chekhov-sakhalin-source-revisions.json"
       - "tests/test_sakhalin_revisions.py"
@@ -25,7 +27,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +42,9 @@ jobs:
         run: python -m scriptorium.sakhalin_revisions --output build/repro/sakhalin-source-revisions.json
       - if: ${{ github.event_name != 'workflow_dispatch' || !inputs.capture_current }}
         run: python -m scriptorium.sakhalin_pinned_revisions --output build/repro/sakhalin-pinned-revisions.json
+      - run: python -m unittest discover -s tests -p test_sakhalin_structure.py -v
+      - if: ${{ github.event_name != 'workflow_dispatch' || !inputs.capture_current }}
+        run: python -m scriptorium.sakhalin_structure --output build/repro/sakhalin-structure-revisions.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sakhalin-source-revisions

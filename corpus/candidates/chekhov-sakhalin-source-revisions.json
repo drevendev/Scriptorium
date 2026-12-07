@@ -1,0 +1,206 @@
+{
+  "candidate_id": "chekhov-sakhalin-ru",
+  "chapter_count": 23,
+  "chapters": [
+    {
+      "mediawiki_sha1": "ca65347c780233fb47ea37d6acc90ac2faf35b84",
+      "ordinal": 1,
+      "page_id": 98114,
+      "revision_id": 5790031,
+      "revision_timestamp": "2026-11-19T08:08:23Z",
+      "title": "Остров Сахалин (Чехов)/Глава 01"
+    },
+    {
+      "mediawiki_sha1": "01e96f64b63adbf883fefe6fba657b127fab0a22",
+      "ordinal": 2,
+      "page_id": 98531,
+      "revision_id": 5774495,
+      "revision_timestamp": "2026-11-13T04:13:49Z",
+      "title": "Остров Сахалин (Чехов)/Глава 02"
+    },
+    {
+      "mediawiki_sha1": "5b824c493aa86263798c2f6a642340c2d8275236",
+      "ordinal": 3,
+      "page_id": 98532,
+      "revision_id": 5819906,
+      "revision_timestamp": "2026-11-22T14:22:32Z",
+      "title": "Остров Сахалин (Чехов)/Глава 03"
+    },
+    {
+      "mediawiki_sha1": "1bfe758457a7e2014112f368998b79eabf057e39",
+      "ordinal": 4,
+      "page_id": 98533,
+      "revision_id": 5798627,
+      "revision_timestamp": "2026-11-20T03:57:52Z",
+      "title": "Остров Сахалин (Чехов)/Глава 04"
+    },
+    {
+      "mediawiki_sha1": "f34c95942b3a17f3bc41d44dbc6d44856998e715",
+      "ordinal": 5,
+      "page_id": 98547,
+      "revision_id": 5772821,
+      "revision_timestamp": "2026-11-12T10:16:18Z",
+      "title": "Остров Сахалин (Чехов)/Глава 05"
+    },
+    {
+      "mediawiki_sha1": "31a6b55a93861e4b64dfe6200f193d1bdaa5274f",
+      "ordinal": 6,
+      "page_id": 98549,
+      "revision_id": 4932833,
+      "revision_timestamp": "2023-07-14T00:56:15Z",
+      "title": "Остров Сахалин (Чехов)/Глава 06"
+    },
+    {
+      "mediawiki_sha1": "4e32ef482df7d6e868f191c55b84017a35635516",
+      "ordinal": 7,
+      "page_id": 98550,
+      "revision_id": 5814563,
+      "revision_timestamp": "2026-11-21T23:41:31Z",
+      "title": "Остров Сахалин (Чехов)/Глава 07"
+    },
+    {
+      "mediawiki_sha1": "658d97fc14b84989bd020b811f1050e5c299a18f",
+      "ordinal": 8,
+      "page_id": 98564,
+      "revision_id": 5835645,
+      "revision_timestamp": "2026-11-24T18:09:55Z",
+      "title": "Остров Сахалин (Чехов)/Глава 08"
+    },
+    {
+      "mediawiki_sha1": "8507888e8d37350f62dcac318fa0bd4e242e7cb9",
+      "ordinal": 9,
+      "page_id": 98575,
+      "revision_id": 5790976,
+      "revision_timestamp": "2026-11-19T10:50:51Z",
+      "title": "Остров Сахалин (Чехов)/Глава 09"
+    },
+    {
+      "mediawiki_sha1": "122969e97a7ef035d259c00e832b333689d8d5de",
+      "ordinal": 10,
+      "page_id": 99175,
+      "revision_id": 5791186,
+      "revision_timestamp": "2026-11-19T11:25:08Z",
+      "title": "Остров Сахалин (Чехов)/Глава 10"
+    },
+    {
+      "mediawiki_sha1": "0d811e385d83ec7be383c868f665bf36d6bd64f2",
+      "ordinal": 11,
+      "page_id": 99176,
+      "revision_id": 5815772,
+      "revision_timestamp": "2026-11-22T02:52:50Z",
+      "title": "Остров Сахалин (Чехов)/Глава 11"
+    },
+    {
+      "mediawiki_sha1": "f8692b300238668f7f20ce2756bd549905f26aaa",
+      "ordinal": 12,
+      "page_id": 99203,
+      "revision_id": 5767951,
+      "revision_timestamp": "2026-11-11T05:01:12Z",
+      "title": "Остров Сахалин (Чехов)/Глава 12"
+    },
+    {
+      "mediawiki_sha1": "ac755739ecd6f2825aab913cbf6b7c7327102f62",
+      "ordinal": 13,
+      "page_id": 99206,
+      "revision_id": 5797746,
+      "revision_timestamp": "2026-11-20T02:12:04Z",
+      "title": "Остров Сахалин (Чехов)/Глава 13"
+    },
+    {
+      "mediawiki_sha1": "c58364bec8d5ca249894b55630a324ff2734891f",
+      "ordinal": 14,
+      "page_id": 99207,
+      "revision_id": 5787773,
+      "revision_timestamp": "2026-11-19T02:21:44Z",
+      "title": "Остров Сахалин (Чехов)/Глава 14"
+    },
+    {
+      "mediawiki_sha1": "a423db25adebfd5207bfa6732c085fb1bbaa9782",
+      "ordinal": 15,
+      "page_id": 99742,
+      "revision_id": 5865209,
+      "revision_timestamp": "2026-12-06T14:57:41Z",
+      "title": "Остров Сахалин (Чехов)/Глава 15"
+    },
+    {
+      "mediawiki_sha1": "cecc38bfc2d650fa87bfa13819f03d1c6ed308e5",
+      "ordinal": 16,
+      "page_id": 99743,
+      "revision_id": 5825577,
+      "revision_timestamp": "2026-11-23T08:39:01Z",
+      "title": "Остров Сахалин (Чехов)/Глава 16"
+    },
+    {
+      "mediawiki_sha1": "ada8c9e59c0a0b9a7bb1af669480f7e29641e6a8",
+      "ordinal": 17,
+      "page_id": 99918,
+      "revision_id": 5766152,
+      "revision_timestamp": "2026-11-10T15:54:57Z",
+      "title": "Остров Сахалин (Чехов)/Глава 17"
+    },
+    {
+      "mediawiki_sha1": "260aa072bf8a70da66dce0fecf874df5b8482369",
+      "ordinal": 18,
+      "page_id": 99941,
+      "revision_id": 5794563,
+      "revision_timestamp": "2026-11-19T18:45:14Z",
+      "title": "Остров Сахалин (Чехов)/Глава 18"
+    },
+    {
+      "mediawiki_sha1": "e62e99cdd436a60a131002194c1382588420dcfb",
+      "ordinal": 19,
+      "page_id": 100493,
+      "revision_id": 5849836,
+      "revision_timestamp": "2026-11-27T01:26:27Z",
+      "title": "Остров Сахалин (Чехов)/Глава 19"
+    },
+    {
+      "mediawiki_sha1": "e760aae96e6aa913e130c9fed489a95e12827c34",
+      "ordinal": 20,
+      "page_id": 100496,
+      "revision_id": 4932847,
+      "revision_timestamp": "2023-07-14T00:56:31Z",
+      "title": "Остров Сахалин (Чехов)/Глава 20"
+    },
+    {
+      "mediawiki_sha1": "ada4e0c5e65a8743f60d37deda8c99e3c70da8a9",
+      "ordinal": 21,
+      "page_id": 100993,
+      "revision_id": 5808926,
+      "revision_timestamp": "2026-11-21T09:29:01Z",
+      "title": "Остров Сахалин (Чехов)/Глава 21"
+    },
+    {
+      "mediawiki_sha1": "04dfdab3ca6aa35a090bc406f12e3bd08559a809",
+      "ordinal": 22,
+      "page_id": 101571,
+      "revision_id": 5800027,
+      "revision_timestamp": "2026-11-20T06:12:32Z",
+      "title": "Остров Сахалин (Чехов)/Глава 22"
+    },
+    {
+      "mediawiki_sha1": "e48d092d77e754b51324bd1391319506d243c33c",
+      "ordinal": 23,
+      "page_id": 101573,
+      "revision_id": 4932850,
+      "revision_timestamp": "2023-07-14T00:56:35Z",
+      "title": "Остров Сахалин (Чехов)/Глава 23"
+    }
+  ],
+  "corpus_admitted": false,
+  "declared_edition": "Nauka 1978, vol. 14/15, pp. 39–372",
+  "editorial_rights": "UNVERIFIED",
+  "fantlab_input_identity": "UNKNOWN",
+  "index": {
+    "mediawiki_sha1": "0ea17ffbd82dfea054f07d5b6989277e3bb32399",
+    "ordinal": 0,
+    "page_id": 98112,
+    "revision_id": 5680798,
+    "revision_timestamp": "2026-01-04T08:00:30Z",
+    "title": "Остров Сахалин (Чехов)"
+  },
+  "literary_body": "NOT_RUN",
+  "manifest_version": "scriptorium-sakhalin-source-inventory-v1",
+  "scope": "METADATA_ONLY_PENDING_INDEPENDENT_ACCEPTANCE",
+  "source_index": "https://ru.wikisource.org/wiki/Special:PermanentLink/5680798"
+}

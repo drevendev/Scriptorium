@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 688
+STATE_REVISION: 689
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #748 merged at 036f7907; 34,516 counted dashes, including 13,173 paragraph-leading; independent Anna dash replay PR candidate.
+LAST_RESULT: #749 merged at 1a7796ee; Anna 4,434 paragraph-leading of 10,934 counted dashes; preselected independent Bely/Tolstoy comparison candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-ANNA-DASH-POSITIONS
+UNIT_ID: SCRIP-BELY-TOLSTOY-DASH-POSITIONS
 ISSUE: #41 / #43 / #109 (closed antecedents; diagnostic follow-up)
 STATUS: PR_CANDIDATE; optional source-free cross-work diagnostic
-BRANCH: scrip-anna-dash-positions
-BASE: 036f7907db8bf50c4af508e9a0d1cb76375744ac
+BRANCH: scrip-bely-tolstoy-dash-positions
+BASE: 1a7796eee7439e410a0db2ea17fec63d0d1a61c9
 
-ACCEPTANCE: exact 239-revision Anna replay; reconcile 10,934 counted dashes, 1,611 excluded lexical ASCII hyphens and 269,358 words under punctuation-v2; reuse the #748 positional definition without changing baseline outputs. No grammatical attribution, tuning, corpus admission, public promotion or parity.
+ACCEPTANCE: reuse exact #645 paired replay and #748/#749 classifier unchanged; independently reconcile 88,236 words / 3,341 dashes and 71,921 words / 3,162 dashes respectively. Report every positional bucket and native signed/absolute gaps regardless of direction; separate displayed-word sensitivity. No rule fitting, grammatical attribution, corpus admission or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,8 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Anna dash position inventory | Later exact-head acceptance of source-bound sidecar and tests; compare with accepted #748 without fitting | Hosted replay pending; no public promotion |
+| P1 | Bely/Tolstoy dash comparison | Later exact-head acceptance of source-bound sidecar; preserve both outcomes without fitting | Hosted replay pending; no public promotion |
+| P1 | Browser dash comparison | Retain reviewed aggregate counts and provenance, accessible native-rate comparison with sensitivity labeled | Review all four source-bound receipts first; no public claim from pending replay |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |

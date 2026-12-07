@@ -178,6 +178,44 @@ class CrossAuthorPairTests(unittest.TestCase):
                              "--windows-output", "./same.json"])
             build.assert_not_called()
 
+    def test_dash_comparison_opt_in_preserves_existing_reports(self):
+        left = "— берёза — снег.\n\n— кот-пёс"
+        right = "луч—ветер.\n— снег"
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b)
+        enriched = target._assemble(left, right, a, b, include_dash_positions=True)
+        sidecar = enriched.pop("dash_position_comparison")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.DASH_SCHEMA)
+        self.assertFalse(sidecar["source_text_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        for side, total, leading, excluded in (("left", 3, 2, 1), ("right", 2, 0, 0)):
+            row = sidecar["works"][side]
+            self.assertEqual(row["inventory"]["counted_dash_total"], total)
+            self.assertEqual(row["inventory"]["counted_by_position"]["paragraph_leading"], leading)
+            self.assertEqual(row["inventory"]["excluded_token_internal_ascii_hyphens"], excluded)
+            self.assertAlmostEqual(row["native_denominator"]["nonleading_per_1000_words"],
+                                   (total-leading)*1000/row["word_count"])
+            self.assertEqual(row["native_denominator"]["word_denominator"], row["word_count"])
+            self.assertEqual(row["displayed_word_denominator_sensitivity"]["word_denominator"],
+                             target.DASH_REFERENCES[side][0])
+        for word in ("берёза", "кот-пёс", "ветер"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+        with patch.object(target, "PUNCTUATION_PROFILE", "wrong"):
+            with self.assertRaisesRegex(ValueError, "profile drift"):
+                target._assemble(left, right, a, b, include_dash_positions=True)
+        with patch.object(target, "dash_position_counts", return_value={"counted_dash_total": 999}):
+            with self.assertRaisesRegex(ValueError, "baseline drift"):
+                target._assemble(left, right, a, b, include_dash_positions=True)
+
+    def test_dash_output_alias_refused_before_replay(self):
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit):
+                target.main(["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                             "--garin-body", "b.json", "--output", "same.json",
+                             "--dash-output", "./same.json"])
+            build.assert_not_called()
+
     def test_body_drift_and_identical_text(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.left, self.right + "!", self.a, self.b)

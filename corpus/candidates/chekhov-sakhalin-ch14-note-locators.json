@@ -1,0 +1,147 @@
+{
+  "profile": "scriptorium-sakhalin-ch14-note-locators-v1",
+  "observed_date": "2026-12-07",
+  "repository_base": "386d4694969eec3a822f614f4fe6c6ba92b621ac",
+  "chapter_ordinal": 14,
+  "revision_id": 5787773,
+  "manifest_sha256": "ed98a36cb4e8c6347a3ef3324750351691477ffd8b779ffda47a040bcf575a30",
+  "wikisource_observed_url": "https://ru.wikisource.org/wiki/Остров_Сахалин_(Чехов)/Глава_14",
+  "wikisource_footer_revision": 5787773,
+  "feb_url": "https://feb-web.ru/feb/chekhov/texts/sp0/spe/spe-039-.htm?cmd=p",
+  "scope": "MANUAL_ELECTRONIC_WITNESS_LOCATORS_ONLY",
+  "note_count": 15,
+  "starred_candidates": 14,
+  "numbered_gloss_candidates": 1,
+  "notes": [
+    {
+      "note_ordinal": 1,
+      "feb_printed_page": 211,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 2,
+      "feb_printed_page": 214,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 3,
+      "feb_printed_page": 216,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 4,
+      "feb_printed_page": 216,
+      "feb_marker": "**",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 5,
+      "feb_printed_page": 217,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 6,
+      "feb_printed_page": 218,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 7,
+      "feb_printed_page": 219,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 8,
+      "feb_printed_page": 219,
+      "feb_marker": "1",
+      "classification": "NUMBERED_TRANSLATION_GLOSS_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 9,
+      "feb_printed_page": 220,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 10,
+      "feb_printed_page": 221,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 11,
+      "feb_printed_page": 223,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 12,
+      "feb_printed_page": 224,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 13,
+      "feb_printed_page": 225,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 14,
+      "feb_printed_page": 225,
+      "feb_marker": "**",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    },
+    {
+      "note_ordinal": 15,
+      "feb_printed_page": 227,
+      "feb_marker": "*",
+      "classification": "AUTHORIAL_NOTE_CANDIDATE",
+      "comparison": "MANUAL_RENDERED_LOCATOR_MATCH",
+      "exact_text_identity": "NOT_RUN"
+    }
+  ],
+  "known_lexical_difference_note_ordinals": [
+    15
+  ],
+  "historical_render_identity": "UNVERIFIED",
+  "print_collation": "NOT_RUN",
+  "authorial_attribution": "UNVERIFIED",
+  "editorial_rights": "UNVERIFIED",
+  "literary_body": "NOT_RUN",
+  "corpus_admitted": false,
+  "fantlab_input_identity": "UNKNOWN"
+}

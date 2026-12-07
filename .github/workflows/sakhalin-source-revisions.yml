@@ -5,11 +5,19 @@ on:
     paths:
       - ".github/workflows/sakhalin-source-revisions.yml"
       - "scriptorium/sakhalin_revisions.py"
+      - "scriptorium/sakhalin_pinned_revisions.py"
+      - "tests/test_sakhalin_pinned_revisions.py"
+      - "corpus/candidates/chekhov-sakhalin-source-revisions.json"
       - "tests/test_sakhalin_revisions.py"
       - "scriptorium/running_waves_revisions.py"
       - "scriptorium/wikisource_freeze.py"
       - "scriptorium/mediawiki_api.py"
   workflow_dispatch:
+    inputs:
+      capture_current:
+        description: "Capture current metadata instead of replaying accepted revisions"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,10 +35,14 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m unittest discover -s tests -p test_sakhalin_revisions.py -v
-      - run: python -m scriptorium.sakhalin_revisions --output build/repro/sakhalin-source-revisions.json
+      - run: python -m unittest discover -s tests -p test_sakhalin_pinned_revisions.py -v
+      - if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_current }}
+        run: python -m scriptorium.sakhalin_revisions --output build/repro/sakhalin-source-revisions.json
+      - if: ${{ github.event_name != 'workflow_dispatch' || !inputs.capture_current }}
+        run: python -m scriptorium.sakhalin_pinned_revisions --output build/repro/sakhalin-pinned-revisions.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sakhalin-source-revisions
-          path: build/repro/sakhalin-source-revisions.json
+          path: build/repro/sakhalin-*-revisions.json
           if-no-files-found: error
           retention-days: 7

@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 686
+STATE_REVISION: 687
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #746 merged at 386d4694; all 23 chapter notes headings independently accepted. Chapter XIV manual note-locator diagnostic candidate (15 entries, mixed marker classes).
+LAST_RESULT: #747 merged at 0d7e8651; chapter XIV note locators retained, print/rights unresolved. Independent Samgin counted-dash position inventory PR candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-SAKHALIN-NOTE-LOCATORS
-ISSUE: #743
-STATUS: PR_CANDIDATE; source-free chapter XIV note locators
-BRANCH: scrip-sakhalin-notes-743
-BASE: 386d4694969eec3a822f614f4fe6c6ba92b621ac
+UNIT_ID: SCRIP-SAMGIN-DASH-POSITIONS
+ISSUE: #109 / #718 (closed antecedents; diagnostic follow-up)
+STATUS: PR_CANDIDATE; optional source-free positional inventory
+BRANCH: scrip-samgin-dash-positions
+BASE: 0d7e8651b01325b9aa3727b653644b039404b99b
 
-ACCEPTANCE: independently verify 15 manual page/marker locators, 14 starred candidates and one numbered gloss candidate, revision footer and unresolved attribution. No full body, automatic exclusions, rights, threshold or Pages promotion.
+ACCEPTANCE: exact verified composite replay; reconcile 34,516 counted dash events and 558,916 words under punctuation-v2; mutually exclusive glyph/position counts and separately excluded lexical ASCII hyphens; retain existing diagnostic/scope bytes. No grammatical attribution, tuning, corpus admission, public promotion or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +22,8 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #743 Sakhalin note locators and body scope | Later review of chapter XIV locators; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
+| P1 | Samgin dash position inventory | Later exact-head acceptance of source-bound sidecar and tests | Hosted replay pending; no public promotion |
+| P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |
 | P1 held | #717 Zapiski chudaka | Qualified source and separated authorial/late editorial apparatus | Pinned source retrieval and editorial rights unresolved |

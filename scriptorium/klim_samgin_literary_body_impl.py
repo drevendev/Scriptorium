@@ -603,6 +603,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="Create a separate source-free Part IV scope inventory (requires --diagnostic-output).")
     replay.add_argument("--scope-comparison-output", type=Path,
                         help="Create a source-free Part IV counterfactual metric comparison (requires --diagnostic-output).")
+    replay.add_argument("--dash-inventory-output", type=Path,
+                        help="Create a source-free dash position inventory (requires --diagnostic-output).")
     args = parser.parse_args(argv)
     revisions, dependency, body_surface, direct, lst, resolution = _inputs(args)
     if args.command == "capture":
@@ -630,6 +632,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("scope comparison output must be distinct from other outputs and the manifest")
         if args.scope_comparison_output.exists():
             parser.error("scope comparison output already exists")
+    if args.dash_inventory_output is not None:
+        if args.diagnostic_output is None:
+            parser.error("--dash-inventory-output requires --diagnostic-output")
+        other_paths = [args.receipt, args.diagnostic_output, args.manifest, args.scope_output,
+                       args.scope_comparison_output]
+        if args.dash_inventory_output.resolve() in [path.resolve() for path in other_paths if path is not None]:
+            parser.error("dash inventory output must be distinct from other outputs and the manifest")
+        if args.dash_inventory_output.exists():
+            parser.error("dash inventory output already exists")
     if args.diagnostic_output is None:
         receipt = replay_manifest(revisions, dependency, body_surface, direct, lst, resolution, manifest)
     else:
@@ -642,6 +653,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         receipt, diagnostic = build_diagnostic(
             revisions, dependency, body_surface, direct, lst, resolution, manifest,
             scope_output=args.scope_output, scope_comparison_output=args.scope_comparison_output,
+            dash_inventory_output=args.dash_inventory_output,
         )
         write_new(args.diagnostic_output, diagnostic)
     _write_json(args.receipt, receipt)

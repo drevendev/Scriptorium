@@ -99,7 +99,8 @@ def _check_pin(manifest):
 
 def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolution, manifest,
                      *, fetcher=fetch_pinned_wikitext, scope_output: Path | None = None,
-                     scope_comparison_output: Path | None = None):
+                     scope_comparison_output: Path | None = None,
+                     dash_inventory_output: Path | None = None):
     _check_pin(manifest)
     if len(revisions) != 4 or any(
         item.get("legal_basis") != "public_domain_original_russian_work"
@@ -146,6 +147,8 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
                   "fantlab_source_edition_match": "unknown", "m2_parity_admissible": False,
                   "m2_weight": 0, "public_reader_release": "REQUIRES_SEPARATE_REVIEW"},
     }
+    if dash_inventory_output is not None:
+        write_new(dash_inventory_output, build_dash_inventory(body, analysis))
     if scope_comparison_output is not None:
         write_new(scope_comparison_output, build_scope_comparison(body, manifest, analysis))
     if scope_output is not None:
@@ -153,6 +156,75 @@ def build_diagnostic(revisions, dependency, body_surface, direct, lst, resolutio
 
         write_new(scope_output, build_scope_inventory(body, manifest))
     return receipt, diagnostic
+
+
+
+def dash_position_counts(text):
+    """Classify counted dash glyphs, not their grammatical or dialogue roles."""
+    import re
+    from .text import normalize_text, word_tokens
+    from .metrics import punctuation_counts
+
+    normalized = normalize_text(text)
+    glyphs = "-‐‑‒–—"
+    excluded = {token.start + i for token in word_tokens(normalized)
+                for i, char in enumerate(token.text) if char == "-"}
+    # A paragraph begins at the first non-whitespace character after a blank
+    # line or the start of the document. Single line breaks are not paragraphs.
+    leading = {match.end() for match in
+               re.finditer(r"(?:\A|\n[^\S\n]*\n)\s*(?=\S)", normalized)}
+    buckets = ("paragraph_leading", "between_alnum", "whitespace_adjacent", "other")
+    by_glyph = {f"U+{ord(glyph):04X}": dict.fromkeys(buckets, 0) for glyph in glyphs}
+    for index, char in enumerate(normalized):
+        if char not in glyphs or index in excluded:
+            continue
+        left = normalized[index - 1] if index else ""
+        right = normalized[index + 1] if index + 1 < len(normalized) else ""
+        if index in leading:
+            bucket = "paragraph_leading"
+        elif left.isalnum() and right.isalnum():
+            bucket = "between_alnum"
+        elif left.isspace() or right.isspace():
+            bucket = "whitespace_adjacent"
+        else:
+            bucket = "other"
+        by_glyph[f"U+{ord(char):04X}"][bucket] += 1
+    totals = {bucket: sum(row[bucket] for row in by_glyph.values()) for bucket in buckets}
+    counted = sum(totals.values())
+    if counted != punctuation_counts(normalized)["dash"]:
+        raise ValueError("Klim dash position reconciliation failed")
+    return {"counted_by_glyph_and_position": by_glyph,
+            "counted_by_position": totals, "counted_dash_total": counted,
+            "excluded_token_internal_ascii_hyphens": len(excluded)}
+
+
+def build_dash_inventory(body, analysis):
+    """Bind the descriptive inventory to the previously reviewed exact composite."""
+    from .metrics import PUNCTUATION_PROFILE
+
+    if (sha256(body.encode("utf-8")).hexdigest() != BODY_SHA256
+            or analysis["normalized_sha256"] != BODY_SHA256
+            or analysis["profiles"]["punctuation"] != PUNCTUATION_PROFILE
+            or PUNCTUATION_PROFILE != "scriptorium-punctuation-v2"):
+        raise ValueError("Klim dash inventory identity drift")
+    result = dash_position_counts(body)
+    words = analysis["metrics"]["fantlab.general.words"]["value"]
+    dash = analysis["metrics"]["fantlab.punctuation.dash.per_1000_words"]["raw_count"]
+    if words != 558_916 or dash != 34_516 or result["counted_dash_total"] != dash:
+        raise ValueError("Klim retained dash or word count drift")
+    return {
+        "inventory_version": "scriptorium-klim-samgin-dash-positions-v1",
+        "body_sha256": BODY_SHA256,
+        "profiles": analysis["profiles"],
+        "word_count": words,
+        "position_policy": "paragraph-leading first; then between alphanumeric characters; then adjacent whitespace; otherwise other. Not grammatical attribution.",
+        "inventory": result,
+        "source_text_included": False,
+        "fantlab_input_identity": "UNKNOWN",
+        "m2_parity_admissible": False,
+        "corpus_admission": False,
+        "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+    }
 
 
 SCOPE_METRICS = (

@@ -95,3 +95,32 @@ class KlimDiagnosticTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 diagnostic.write_new(path, {"source_text_included": True})
             self.assertEqual(path.read_bytes(), original)
+
+    def test_dash_positions_are_disjoint_and_source_free(self):
+        text = "  — alpha-beta\r\n– line\n\n  ‐ alpha‑beta 5‒6 PRIVATE—word!—! - "
+        result = diagnostic.dash_position_counts(text)
+        self.assertEqual(result["counted_by_position"], {
+            "paragraph_leading": 2, "between_alnum": 3,
+            "whitespace_adjacent": 2, "other": 1,
+        })
+        self.assertEqual(result["counted_dash_total"], 8)
+        self.assertEqual(result["excluded_token_internal_ascii_hyphens"], 1)
+        self.assertEqual(result["counted_by_glyph_and_position"]["U+2014"], {
+            "paragraph_leading": 1, "between_alnum": 1,
+            "whitespace_adjacent": 0, "other": 1,
+        })
+        self.assertNotIn("PRIVATE", json.dumps(result))
+        self.assertEqual(diagnostic.dash_position_counts("")["counted_dash_total"], 0)
+
+    def test_dash_inventory_refuses_unbound_body_and_count_drift(self):
+        from hashlib import sha256
+        body = "— test."
+        analysis = analyze_deterministic_metrics(body)
+        with self.assertRaisesRegex(ValueError, "identity drift"):
+            diagnostic.build_dash_inventory(body, analysis)
+        with patch.object(diagnostic, "BODY_SHA256", sha256(body.encode()).hexdigest()):
+            with self.assertRaisesRegex(ValueError, "count drift"):
+                diagnostic.build_dash_inventory(body, analysis)
+        with patch("scriptorium.metrics.punctuation_counts", return_value={"dash": 999}):
+            with self.assertRaisesRegex(ValueError, "reconciliation failed"):
+                diagnostic.dash_position_counts(body)

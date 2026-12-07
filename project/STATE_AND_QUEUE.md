@@ -1,20 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 689
+STATE_REVISION: 690
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #749 merged at 1a7796ee; Anna 4,434 paragraph-leading of 10,934 counted dashes; preselected independent Bely/Tolstoy comparison candidate.
+LAST_RESULT: #750 merged at 8f88d409; four source-bound positional inventories independently reconciled; browser comparison candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BELY-TOLSTOY-DASH-POSITIONS
-ISSUE: #41 / #43 / #109 (closed antecedents; diagnostic follow-up)
-STATUS: PR_CANDIDATE; optional source-free cross-work diagnostic
-BRANCH: scrip-bely-tolstoy-dash-positions
-BASE: 1a7796eee7439e410a0db2ea17fec63d0d1a61c9
+UNIT_ID: SCRIP-FOUR-WORK-DASH-READER
+ISSUE: #41 / #43 / #109 (diagnostic follow-up)
+STATUS: PR_CANDIDATE; separate static branch Reader diagnostic
+BRANCH: scrip-four-work-dash-reader
+BASE: 8f88d409f8beb4f883188084989a31e5723bafec
 
-ACCEPTANCE: reuse exact #645 paired replay and #748/#749 classifier unchanged; independently reconcile 88,236 words / 3,341 dashes and 71,921 words / 3,162 dashes respectively. Report every positional bucket and native signed/absolute gaps regardless of direction; separate displayed-word sensitivity. No rule fitting, grammatical attribution, corpus admission or parity.
+ACCEPTANCE: exact reviewed aggregate counts and archive digests from #748–#750; all four native rates and separate displayed-word sensitivity; accessible no-JS desktop/mobile/download, exact public readback after merge. No classifier, corpus or parity change.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,8 +22,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Bely/Tolstoy dash comparison | Later exact-head acceptance of source-bound sidecar; preserve both outcomes without fitting | Hosted replay pending; no public promotion |
-| P1 | Browser dash comparison | Retain reviewed aggregate counts and provenance, accessible native-rate comparison with sensitivity labeled | Review all four source-bound receipts first; no public claim from pending replay |
+| P1 | Browser dash comparison | Later exact-head acceptance; 4 works, all position buckets, native and separate sensitivity, JSON and Chromium | Review and exact live publication pending |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |

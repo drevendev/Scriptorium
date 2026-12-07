@@ -1,0 +1,206 @@
+{
+  "schema_version": "scriptorium-four-work-dash-diagnostic-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "source_text_included": false,
+  "corpus_admission": false,
+  "m2_parity_admissible": false,
+  "fantlab_input_identity": "UNKNOWN",
+  "normalization_profile": "scriptorium-text-v1",
+  "punctuation_profile": "scriptorium-punctuation-v2",
+  "position_policy": "Paragraph-leading first; then between alphanumeric characters; then adjacent whitespace; otherwise other. Not grammatical attribution.",
+  "unit": "occurrences/1000_words",
+  "works": [
+    {
+      "id": "anna",
+      "title": "Анна Каренина",
+      "author": "Лев Толстой",
+      "scope": "Закреплённая редакция Викитеки, ФЭБ / Наука 1970",
+      "body_sha256": "1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205",
+      "characters_including_spaces": 1705605,
+      "word_count": 269358,
+      "counted_dash_total": 10934,
+      "paragraph_leading": 4434,
+      "between_alnum": 0,
+      "whitespace_adjacent": 6499,
+      "other": 1,
+      "excluded_lexical_ascii_hyphens": 1611,
+      "fantlab": {
+        "url": "https://fantlab.ru/work270306/lp",
+        "analysis_date": "2022-09-19",
+        "word_count": 253275,
+        "dash_per_1000_words": 25.68
+      },
+      "native": {
+        "words": 269358,
+        "all": 40.59281699448318,
+        "nonleading": 24.131453307494116,
+        "all_signed_gap": 14.91281699448318,
+        "nonleading_signed_gap": -1.5485466925058837,
+        "all_absolute_gap": 14.91281699448318,
+        "nonleading_absolute_gap": 1.5485466925058837
+      },
+      "displayed_word_sensitivity": {
+        "words": 253275,
+        "all": 43.17046688382193,
+        "nonleading": 25.66380416543283,
+        "all_signed_gap": 17.49046688382193,
+        "nonleading_signed_gap": -0.016195834567170664,
+        "all_absolute_gap": 17.49046688382193,
+        "nonleading_absolute_gap": 0.016195834567170664
+      },
+      "evidence": {
+        "pr": 749,
+        "run": 47795023336,
+        "id": 16049026699,
+        "head": "9c25ac4689df074b190719e961bd2a172b475d06",
+        "zip_sha256": "eef0a54b6478550aacc5c0fe847c00f2cdc97a4866cdade080f4a638e971f881",
+        "member": "work270306-wikisource-diagnostic.json",
+        "member_sha256": "7371bad679e38aeaf95cb82cca30ceb88ec500dd7fe51b25b3631d0ffbd39eab"
+      }
+    },
+    {
+      "id": "samgin",
+      "title": "Жизнь Клима Самгина",
+      "author": "Максим Горький",
+      "scope": "Четырёхчастная реконструкция с заметками; не сверенное печатное издание",
+      "body_sha256": "4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288",
+      "characters_including_spaces": 3810618,
+      "word_count": 558916,
+      "counted_dash_total": 34516,
+      "paragraph_leading": 13173,
+      "between_alnum": 0,
+      "whitespace_adjacent": 21328,
+      "other": 15,
+      "excluded_lexical_ascii_hyphens": 5770,
+      "fantlab": {
+        "url": "https://fantlab.ru/work427585/lp",
+        "analysis_date": "2022-09-19",
+        "word_count": 531192,
+        "dash_per_1000_words": 39.96
+      },
+      "native": {
+        "words": 558916,
+        "all": 61.75525481467698,
+        "nonleading": 38.18641799483286,
+        "all_signed_gap": 21.79525481467698,
+        "nonleading_signed_gap": -1.7735820051671425,
+        "all_absolute_gap": 21.79525481467698,
+        "nonleading_absolute_gap": 1.7735820051671425
+      },
+      "displayed_word_sensitivity": {
+        "words": 531192,
+        "all": 64.97838822873838,
+        "nonleading": 40.17944547357641,
+        "all_signed_gap": 25.01838822873838,
+        "nonleading_signed_gap": 0.21944547357640687,
+        "all_absolute_gap": 25.01838822873838,
+        "nonleading_absolute_gap": 0.21944547357640687
+      },
+      "evidence": {
+        "pr": 748,
+        "run": 47775510915,
+        "id": 16039368856,
+        "head": "507abb54b80cc4f7f451a6c0cf291b96db936a3c",
+        "zip_sha256": "d60cedcde8d5d81b1c7e9dcb68acfee2dcf0262965d704ec71e1770e7d4a8c1e",
+        "member": "gorky-klim-samgin-ru.literary-body.dash-inventory.json",
+        "member_sha256": "8ebac8df6ead5d5b876aef14304ada64f9356b3a94804cae575259c2bc82bf76"
+      }
+    },
+    {
+      "id": "silver",
+      "title": "Серебряный голубь",
+      "author": "Андрей Белый",
+      "scope": "Викитека, oldid 5588003",
+      "body_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "characters_including_spaces": 563125,
+      "word_count": 88236,
+      "counted_dash_total": 3341,
+      "paragraph_leading": 1106,
+      "between_alnum": 0,
+      "whitespace_adjacent": 2233,
+      "other": 2,
+      "excluded_lexical_ascii_hyphens": 1526,
+      "fantlab": {
+        "url": "https://fantlab.ru/work293515/lp?all=1",
+        "analysis_date": "2022-09-19",
+        "word_count": 83369,
+        "dash_per_1000_words": 26.3
+      },
+      "native": {
+        "words": 88236,
+        "all": 37.864363751756656,
+        "nonleading": 25.329797361621107,
+        "all_signed_gap": 11.564363751756655,
+        "nonleading_signed_gap": -0.9702026383788933,
+        "all_absolute_gap": 11.564363751756655,
+        "nonleading_absolute_gap": 0.9702026383788933
+      },
+      "displayed_word_sensitivity": {
+        "words": 83369,
+        "all": 40.07484796507095,
+        "nonleading": 26.808525950893017,
+        "all_signed_gap": 13.77484796507095,
+        "nonleading_signed_gap": 0.5085259508930164,
+        "all_absolute_gap": 13.77484796507095,
+        "nonleading_absolute_gap": 0.5085259508930164
+      },
+      "evidence": {
+        "pr": 750,
+        "run": 47814892937,
+        "id": 16056468063,
+        "head": "f0251390cae96eaa065aef7a89927891526757a0",
+        "zip_sha256": "39e342c9252d3d6e91d8f1577dbfa8926206aba3437121ce5b46e9375821abf4",
+        "member": "bely-tolstoy-dash.json",
+        "member_sha256": "d2725b7125dceb9b26d3066bbaedf906e5537be2719b3e4b3de62985ba936e75"
+      }
+    },
+    {
+      "id": "hyperboloid",
+      "title": "Гиперболоид инженера Гарина",
+      "author": "Алексей Толстой",
+      "scope": "Викитека, oldid 5014458; печатная редакция не установлена",
+      "body_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "characters_including_spaces": 499066,
+      "word_count": 71921,
+      "counted_dash_total": 3162,
+      "paragraph_leading": 1290,
+      "between_alnum": 1,
+      "whitespace_adjacent": 1868,
+      "other": 3,
+      "excluded_lexical_ascii_hyphens": 607,
+      "fantlab": {
+        "url": "https://fantlab.ru/work44824/lp",
+        "analysis_date": "2022-09-18",
+        "word_count": 69126,
+        "dash_per_1000_words": 27.1
+      },
+      "native": {
+        "words": 71921,
+        "all": 43.964905938460255,
+        "nonleading": 26.028559113471726,
+        "all_signed_gap": 16.864905938460254,
+        "nonleading_signed_gap": -1.0714408865282756,
+        "all_absolute_gap": 16.864905938460254,
+        "nonleading_absolute_gap": 1.0714408865282756
+      },
+      "displayed_word_sensitivity": {
+        "words": 69126,
+        "all": 45.74255706969881,
+        "nonleading": 27.080982553597778,
+        "all_signed_gap": 18.64255706969881,
+        "nonleading_signed_gap": -0.01901744640222347,
+        "all_absolute_gap": 18.64255706969881,
+        "nonleading_absolute_gap": 0.01901744640222347
+      },
+      "evidence": {
+        "pr": 750,
+        "run": 47814892937,
+        "id": 16056468063,
+        "head": "f0251390cae96eaa065aef7a89927891526757a0",
+        "zip_sha256": "39e342c9252d3d6e91d8f1577dbfa8926206aba3437121ce5b46e9375821abf4",
+        "member": "bely-tolstoy-dash.json",
+        "member_sha256": "d2725b7125dceb9b26d3066bbaedf906e5537be2719b3e4b3de62985ba936e75"
+      }
+    }
+  ]
+}

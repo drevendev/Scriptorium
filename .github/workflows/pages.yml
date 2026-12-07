@@ -10,6 +10,7 @@ on:
       - "lexical-pairs.html"
       - "robinson-pair.html"
       - "klim-samgin.html"
+      - "dash-comparison.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -33,6 +34,7 @@ on:
       - "lexical-pairs.html"
       - "robinson-pair.html"
       - "klim-samgin.html"
+      - "dash-comparison.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -127,6 +129,8 @@ jobs:
           cp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cp robinson-pair.html build/branch-root-preview/robinson-pair.html
           cp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cp dash-comparison.html build/branch-root-preview/dash-comparison.html
+          cp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json
           cp assets/robinson-pair.json build/branch-root-preview/assets/robinson-pair.json
           cp metrics.html build/branch-root-preview/metrics.html
@@ -184,6 +188,8 @@ jobs:
           cmp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cmp robinson-pair.html build/branch-root-preview/robinson-pair.html
           cmp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cmp dash-comparison.html build/branch-root-preview/dash-comparison.html
+          cmp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cmp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json
           cmp assets/robinson-pair.json build/branch-root-preview/assets/robinson-pair.json
           cmp assets/n-uncertainty-anna.json build/branch-root-preview/assets/n-uncertainty-anna.json

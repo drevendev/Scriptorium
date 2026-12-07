@@ -240,6 +240,7 @@ async function inspect(browser, origin, tag, width, height) {
         await page.screenshot({path:path.join(screenshots,"lexical-pairs-"+tag+".png"),fullPage:true});
         await require("./pages_robinson_pair_check.cjs").inspectRobinson(page,origin,screenshots,tag);
         await require("./pages_klim_samgin_check.cjs").inspectSamgin(page,origin,screenshots,tag);
+        await require("./pages_dash_comparison_check.cjs").inspectDash(page,origin,screenshots,tag);
       }finally{await ctx.close();}
     }
     console.log("Grin lexical branch-root Chromium PASS: desktop/mobile/no-JS, exact data, keyboard, print; LIVE_NOT_VERIFIED.");

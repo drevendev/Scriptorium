@@ -1,0 +1,37 @@
+"use strict";
+const assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path");
+async function inspectDash(page,origin,evidence,tag){
+  const fresh=await page.context().browser().newContext({javaScriptEnabled:false,viewport:page.viewportSize(),reducedMotion:"reduce"});
+  try {
+    const reader=await fresh.newPage();
+    assert.equal((await reader.goto(origin+"/")).status(),200);
+    const entry=reader.locator('a[href="./dash-comparison.html"]');
+    assert.equal(await entry.count(),1);
+    await entry.click();
+    assert.match(reader.url(),/dash-comparison\.html$/);
+    const bytes=fs.readFileSync(path.resolve(__dirname,"../assets/four-work-dash-diagnostic.json"));
+    const data=JSON.parse(bytes);
+    assert.equal(await reader.locator("[data-work]").count(),4);
+    for(const w of data.works){
+      const chart=reader.locator('[data-work="'+w.id+'"]');
+      for(const [key,value] of [["all",w.native.all],["nonleading",w.native.nonleading],["reference",w.fantlab.dash_per_1000_words]]){
+        const label=chart.locator('[data-rate="'+key+'"]');
+        assert.equal(Number(await label.getAttribute("data-value")),value);
+        assert.equal(await label.innerText(),value.toFixed(2).replace(".",","));
+      }
+      const row=reader.locator('[data-count-work="'+w.id+'"]');
+      for(const key of ["word_count","counted_dash_total","paragraph_leading","between_alnum","whitespace_adjacent","other","excluded_lexical_ascii_hyphens"])
+        assert.equal(Number(await row.locator('[data-field="'+key+'"]').innerText()),w[key]);
+    }
+    assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    const region=reader.locator('[aria-label="Точные счётчики тире"]');
+    await region.focus();
+    assert.ok(await region.evaluate(e=>e===document.activeElement));
+    await reader.screenshot({path:path.join(evidence,"dash-comparison-"+tag+".png"),fullPage:true,animations:"disabled"});
+    const link=reader.locator('a[download][href="./assets/four-work-dash-diagnostic.json"]');
+    const [download]=await Promise.all([reader.waitForEvent("download"),link.click()]);
+    assert.equal(download.suggestedFilename(),"four-work-dash-diagnostic.json");
+    assert.deepEqual(fs.readFileSync(await download.path()),bytes);
+  } finally {await fresh.close();}
+}
+module.exports={inspectDash};

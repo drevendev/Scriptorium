@@ -694,6 +694,7 @@ async function inspectLiveLexical(browser, origin, evidenceDir) {
       });
         await require("./pages_robinson_pair_check.cjs").inspectRobinson(page,origin,evidenceDir,name);
         await require("./pages_klim_samgin_check.cjs").inspectSamgin(page,origin,evidenceDir,name);
+        await require("./pages_dash_comparison_check.cjs").inspectDash(page,origin,evidenceDir,name);
     } finally { await page.close(); }
   }
 }

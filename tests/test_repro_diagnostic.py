@@ -138,6 +138,45 @@ class ReproDiagnosticTests(unittest.TestCase):
                     include_boundary_sensitivity=True,
                 )
 
+    def test_opt_in_dash_inventory_reuses_frozen_body_and_refuses_drift(self):
+        sample = "— Привет.\n\n— Мир — по-русски."
+        digest = sha256(sample.encode("utf-8")).hexdigest()
+        manifest = {
+            "bibliographic_source": "Synthetic",
+            "source_work_url": "https://example.invalid/source",
+            "legal_basis": "public_domain",
+            "composite_identity": {"normalized_sha256": digest},
+        }
+        reference = json.dumps({
+            "benchmark_id": "synthetic",
+            "reference": {
+                "site": "FantLab", "url": "https://example.invalid/lp",
+                "analysis_date": "2022-09-19", "work_id": 1,
+                "title": "Example", "author": "Example",
+            },
+            "expected": {"characters": len(sample), "words": 3},
+        })
+        with patch("scriptorium.repro_diagnostic.replay_packed_manifest", return_value=sample) as replay:
+            normal = build_frozen_diagnostic(reference, manifest, scriptorium_revision="test")
+            self.assertNotIn("dash_position_inventory", normal)
+            artifact = build_frozen_diagnostic(reference, manifest, scriptorium_revision="test", include_dash_positions=True)
+            self.assertEqual(replay.call_count, 2)
+            result = artifact.pop("dash_position_inventory")
+            self.assertEqual(artifact, normal)
+            self.assertEqual(result["body_sha256"], digest)
+            self.assertEqual(result["word_count"], 3)
+            self.assertEqual(result["inventory"]["counted_dash_total"], 3)
+            self.assertEqual(result["inventory"]["counted_by_position"]["paragraph_leading"], 2)
+            self.assertEqual(result["inventory"]["excluded_token_internal_ascii_hyphens"], 1)
+            self.assertAlmostEqual(result["nonleading_per_1000_words"], 1000 / 3)
+            self.assertNotIn(sample, json.dumps(result, ensure_ascii=False))
+            self.assertFalse(result["m2_parity_admissible"])
+            with self.assertRaisesRegex(ValueError, "source identity"):
+                build_frozen_diagnostic(reference, dict(manifest, composite_identity={}), scriptorium_revision="test", include_dash_positions=True)
+            with patch("scriptorium.repro_diagnostic.dash_position_counts", return_value=dict(result["inventory"], counted_dash_total=4)):
+                with self.assertRaisesRegex(ValueError, "baseline differs"):
+                    build_frozen_diagnostic(reference, manifest, scriptorium_revision="test", include_dash_positions=True)
+
     def test_boundary_probe_rejects_mismatched_policy_count(self):
         sample = "по-русски"
         manifest = {

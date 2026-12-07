@@ -103,7 +103,8 @@ jobs:
               --receipt "$receipt" \
               --diagnostic-output build/repro/gorky-klim-samgin-ru.literary-body.diagnostic.json \
               --scope-output build/repro/gorky-klim-samgin-ru.literary-body.scope.json \
-              --scope-comparison-output build/repro/gorky-klim-samgin-ru.literary-body.scope-comparison.json
+              --scope-comparison-output build/repro/gorky-klim-samgin-ru.literary-body.scope-comparison.json \
+              --dash-inventory-output build/repro/gorky-klim-samgin-ru.literary-body.dash-inventory.json
           else
             echo "Initial authoring pass: source-free literary-body evidence generated for independent review/capture."
           fi

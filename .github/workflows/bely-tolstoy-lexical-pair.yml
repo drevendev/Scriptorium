@@ -8,6 +8,8 @@ on:
       - 'scriptorium/lexical_contrast*.py'
       - 'scriptorium/lexical_richness.py'
       - 'scriptorium/lexical_windows.py'
+      - 'scriptorium/policy_diagnostic.py'
+      - 'scriptorium/metrics.py'
       - 'assets/bely-tolstoy-windows-diagnostic.json'
       - 'tests/test_lexical_windows.py'
       - 'tests/test_lexical_richness.py'
@@ -49,7 +51,8 @@ jobs:
             --output /tmp/bely-tolstoy-lexical.json \
             --html-output /tmp/bely-tolstoy-lexical.html \
             --richness-output /tmp/bely-tolstoy-richness.json \
-            --windows-output /tmp/bely-tolstoy-windows.json --window-dispersion
+            --windows-output /tmp/bely-tolstoy-windows.json --window-dispersion \
+            --dash-output /tmp/bely-tolstoy-dash.json
       - name: Verify source-free report and scientific limits
         run: |
           python - <<'PY'
@@ -173,7 +176,46 @@ jobs:
                   expected = (Decimal(Q) / n - (Decimal(S) / n) ** 2).sqrt().quantize(Decimal('0.000001'))
               assert moment['population_sd_distinct_forms'] == float(expected)
               print(f'DISPERSION {side}: n={n}; Q={Q}; SD={expected}')
-          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; M2=0')
+          dash = json.loads(Path('/tmp/bely-tolstoy-dash.json').read_text(encoding='utf-8'))
+          assert dash['schema_version'] == 'scriptorium-bely-tolstoy-frozen-dash-positions-v1'
+          assert dash['source_evidence'] == data['source_evidence']
+          assert dash['source_text_included'] is False
+          assert dash['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert dash['m2_parity_admissible'] is False
+          assert dash['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          assert dash['punctuation_profile'] == 'scriptorium-punctuation-v2'
+          assert 'dash_position_comparison' not in data
+          for side, words, total, ref_words, ref_rate in (
+              ('left', 88236, 3341, 83369, 26.30),
+              ('right', 71921, 3162, 69126, 27.10),
+          ):
+              row = dash['works'][side]
+              inv = row['inventory']
+              assert row['word_count'] == report[side]['word_tokens'] == words
+              assert inv['counted_dash_total'] == total
+              assert row['fantlab_reference']['word_count'] == ref_words
+              assert row['fantlab_reference']['dash_per_1000_words'] == ref_rate
+              counts = inv['counted_by_position']
+              assert set(counts) == {'paragraph_leading', 'between_alnum', 'whitespace_adjacent', 'other'}
+              assert all(type(v) is int and v >= 0 for v in counts.values())
+              assert sum(counts.values()) == total
+              grid = inv['counted_by_glyph_and_position']
+              assert set(grid) == {'U+002D', 'U+2010', 'U+2011', 'U+2012', 'U+2013', 'U+2014'}
+              for bucket in counts:
+                  assert all(type(g[bucket]) is int and g[bucket] >= 0 for g in grid.values())
+                  assert sum(g[bucket] for g in grid.values()) == counts[bucket]
+              assert type(inv['excluded_token_internal_ascii_hyphens']) is int
+              assert inv['excluded_token_internal_ascii_hyphens'] >= 0
+              for key, denominator in (('native_denominator', words), ('displayed_word_denominator_sensitivity', ref_words)):
+                  rates = row[key]
+                  assert rates['word_denominator'] == denominator
+                  for prefix, n in (('counted', total), ('nonleading', total-counts['paragraph_leading'])):
+                      rate = n*1000/denominator
+                      assert rates[prefix+'_per_1000_words'] == rate
+                      assert rates[prefix+'_signed_gap'] == rate-ref_rate
+                      assert rates[prefix+'_absolute_gap'] == abs(rate-ref_rate)
+              print(f'DASH {side}: positions={counts}; native={row["native_denominator"]}')
+          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; DASH_POSITIONS=PASS; M2=0')
           PY
       - name: Upload derived report only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -184,5 +226,6 @@ jobs:
             /tmp/bely-tolstoy-lexical.html
             /tmp/bely-tolstoy-richness.json
             /tmp/bely-tolstoy-windows.json
+            /tmp/bely-tolstoy-dash.json
           if-no-files-found: error
           retention-days: 7

@@ -15,7 +15,7 @@ from .text import TextSpan, normalize_text
 DIALOGUE_PROFILE: Final = "scriptorium-dialogue-v1"
 DIALOGUE_MARKERS: Final = ("—", "–", "-")
 
-_INTERNAL_SEPARATOR_RE = re.compile(r"\s+[—–-]\s+")
+_INTERNAL_SEPARATOR_RE = re.compile(r"(?<!\s)\s+[—–-]\s+")
 
 
 def paragraph_spans(text: str) -> tuple[TextSpan, ...]:

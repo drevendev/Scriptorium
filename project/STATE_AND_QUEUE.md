@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 693
+STATE_REVISION: 694
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-08
-LAST_RESULT: #753 merged at de956d82; four-work dash CSV published per exact-main Pages 48005423107. Window dispersion CSV candidate.
+LAST_RESULT: #754 merged at b5fa1f43; punctuation scanner performance candidate (no metric changes).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-WINDOW-DISPERSION-CSV
-STATUS: PR_CANDIDATE; source-free window dispersion spreadsheet export
-BRANCH: scrip-window-dispersion-csv
-BASE: de956d821a7cb3e6426c251b3320dd8517d893fe
+UNIT_ID: SCRIP-PUNCTUATION-SCAN-FASTPATH
+STATUS: PR_CANDIDATE; equivalent punctuation-v2 scan optimization
+BRANCH: scrip-punctuation-scan-fastpath
+BASE: b5fa1f43ba44a624a3201dbab3920ec2e728f811
 
-ACCEPTANCE: exact four-row CSV projection of reviewed #740 JSON, integer moments, method and replay identities; keyboard download, branch staging and live-byte guard. Independent later review and exact-head CI required.
+ACCEPTANCE: exact prior scanner counts on exhaustive compound and seeded Unicode inputs, long synthetic inputs, existing Reader and benchmark regressions. Local isolated differential benchmark only; full exact-head CI and later review required. No profile/schema or frozen evidence change.
 
 ## Next user-visible milestone and compact queue
 

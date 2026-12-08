@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from hashlib import sha256
+import re
 from typing import Final
 
 from .dialogue import (
@@ -137,6 +138,15 @@ _SINGLE_PUNCTUATION: Final = {
     ":": "colon",
     ";": "semicolon",
 }
+
+
+# Alternation order preserves the v2 greedy scanner's compound precedence.
+# Non-punctuation spans are skipped in the regex engine, not in a Python loop.
+_PUNCTUATION_EVENTS = {**_SINGLE_PUNCTUATION, **{token: key for key, token in _MULTI_PUNCTUATION}}
+_PUNCTUATION_RE = re.compile(
+    "|".join(re.escape(token) for _, token in _MULTI_PUNCTUATION)
+    + "|[" + re.escape("".join(_SINGLE_PUNCTUATION)) + "]"
+)
 
 
 def analyze_deterministic_metrics(
@@ -276,25 +286,15 @@ def punctuation_counts(text: str) -> dict[str, int]:
     """
 
     normalized = normalize_text(text)
-    lexical_ascii_hyphens = _token_internal_ascii_hyphen_offsets(normalized)
+    lexical_ascii_hyphens = (
+        _token_internal_ascii_hyphen_offsets(normalized) if "-" in normalized else frozenset()
+    )
     counts = {key: 0 for key in PUNCTUATION_KEYS}
-    index = 0
-
-    while index < len(normalized):
-        for key, token in _MULTI_PUNCTUATION:
-            if normalized.startswith(token, index):
-                counts[key] += 1
-                index += len(token)
-                break
-        else:
-            if normalized[index] == "-" and index in lexical_ascii_hyphens:
-                index += 1
-                continue
-            key = _SINGLE_PUNCTUATION.get(normalized[index])
-            if key is not None:
-                counts[key] += 1
-            index += 1
-
+    for match in _PUNCTUATION_RE.finditer(normalized):
+        token = match.group(0)
+        if token == "-" and match.start() in lexical_ascii_hyphens:
+            continue
+        counts[_PUNCTUATION_EVENTS[token]] += 1
     return counts
 
 

@@ -14,7 +14,10 @@ import unicodedata
 NORMALIZATION_PROFILE = "scriptorium-text-v1"
 
 _WORD_RE = re.compile(r"[^\W_]+(?:[-'’][^\W_]+)*", re.UNICODE)
-_SENTENCE_END_RE = re.compile(r'''[.!?…]+(?:["'»”’)\]]+)?(?=\s|$)''', re.UNICODE)
+# A failed maximal terminator run cannot contain a successful suffix: every
+# suffix has the same following quote/bracket run and whitespace/end test.
+# Do not retry at every character of a long non-boundary punctuation run.
+_SENTENCE_END_RE = re.compile(r'''(?<![.!?…])[.!?…]+(?:["'»”’)\]]+)?(?=\s|$)''', re.UNICODE)
 
 
 @dataclass(frozen=True, slots=True)

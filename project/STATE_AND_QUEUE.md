@@ -1,20 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 690
+STATE_REVISION: 691
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #750 merged at 8f88d409; four source-bound positional inventories independently reconciled; browser comparison candidate.
+LAST_RESULT: #751 merged at 94009f6c; exact-main Pages workflow 47846450457 succeeded. New offline modern Russian candidate preflight.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-FOUR-WORK-DASH-READER
-ISSUE: #41 / #43 / #109 (diagnostic follow-up)
-STATUS: PR_CANDIDATE; separate static branch Reader diagnostic
-BRANCH: scrip-four-work-dash-reader
-BASE: 8f88d409f8beb4f883188084989a31e5723bafec
+UNIT_ID: SCRIP-GVELESIANI-RAINBOW-PREFLIGHT
+STATUS: PR_CANDIDATE; offline source-free candidate preflight
+BRANCH: scrip-gvelesiani-rainbow-preflight
+BASE: 94009f6ccfb51a7b5e398cffdf9735a30072495b
 
-ACCEPTANCE: exact reviewed aggregate counts and archive digests from #748–#750; all four native rates and separate displayed-word sensitivity; accessible no-JS desktop/mobile/download, exact public readback after merge. No classifier, corpus or parity change.
+ACCEPTANCE: exact-pin local HTML preflight, synthetic positive/negative controls and separate collapsed/layout identities; actual source replay and third-party rights still held. No admission or parity change.
 
 ## Next user-visible milestone and compact queue
 
@@ -22,7 +21,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Browser dash comparison | Later exact-head acceptance; 4 works, all position buckets, native and separate sensitivity, JSON and Chromium | Review and exact live publication pending |
+| P2 | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |

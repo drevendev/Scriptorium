@@ -55,3 +55,32 @@ class DashReaderTests(unittest.TestCase):
         self.assertNotIn("<script",page)
         self.assertIn("M2: 0/5",page)
         self.assertIn('href="./dash-comparison.html"',(ROOT/"index.html").read_text())
+
+    def test_complete_csv_projection(self):
+        import csv
+        import io
+
+        # Preserve numeric lexemes from the reviewed JSON, not rounded floats.
+        source = (ROOT / "assets/four-work-dash-diagnostic.json").read_text(encoding="utf-8")
+        d = json.loads(source, parse_float=str, parse_int=str)
+        common = ["status","source_text_included","corpus_admission","m2_parity_admissible","fantlab_input_identity","normalization_profile","punctuation_profile","position_policy","unit"]
+        fields = ["id","title","author","scope","body_sha256","characters_including_spaces","word_count","counted_dash_total","paragraph_leading","between_alnum","whitespace_adjacent","other","excluded_lexical_ascii_hyphens"]
+        groups = {"fantlab":["url","analysis_date","word_count","dash_per_1000_words"],"native":["words","all","nonleading","all_signed_gap","nonleading_signed_gap","all_absolute_gap","nonleading_absolute_gap"],"displayed_word_sensitivity":["words","all","nonleading","all_signed_gap","nonleading_signed_gap","all_absolute_gap","nonleading_absolute_gap"],"evidence":["pr","run","id","head","zip_sha256","member","member_sha256"]}
+        header = ["schema_version", "source_schema_version", *common, *fields]
+        header += [f"{group}_{key}" for group, keys in groups.items() for key in keys]
+        self.assertEqual(len(header), len(set(header)))
+        def cell(value):
+            return str(value).lower() if isinstance(value, bool) else str(value)
+        rows = [header]
+        for w in d["works"]:
+            row = ["scriptorium-four-work-dash-csv-v1", d["schema_version"]]
+            row += [cell(d[key]) for key in common]
+            row += [cell(w[key]) for key in fields]
+            row += [cell(w[group][key]) for group, keys in groups.items() for key in keys]
+            rows.append(row)
+        expected = io.StringIO(newline="")
+        csv.writer(expected, quoting=csv.QUOTE_ALL, lineterminator="\n").writerows(rows)
+        actual = (ROOT / "assets/four-work-dash-diagnostic.csv").read_bytes()
+        self.assertEqual(actual, expected.getvalue().encode("utf-8"))
+        self.assertEqual(len(rows), 5)
+        self.assertIn('href="./assets/four-work-dash-diagnostic.csv" download', (ROOT / "dash-comparison.html").read_text(encoding="utf-8"))

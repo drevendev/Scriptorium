@@ -32,6 +32,10 @@ async function inspectDash(page,origin,evidence,tag){
     const [download]=await Promise.all([reader.waitForEvent("download"),link.click()]);
     assert.equal(download.suggestedFilename(),"four-work-dash-diagnostic.json");
     assert.deepEqual(fs.readFileSync(await download.path()),bytes);
+    const csvLink=reader.locator('a[download][href="./assets/four-work-dash-diagnostic.csv"]');
+    const [csvDownload]=await Promise.all([reader.waitForEvent("download"),csvLink.click()]);
+    assert.equal(csvDownload.suggestedFilename(),"four-work-dash-diagnostic.csv");
+    assert.deepEqual(fs.readFileSync(await csvDownload.path()),fs.readFileSync(path.resolve(__dirname,"../assets/four-work-dash-diagnostic.csv")));
   } finally {await fresh.close();}
 }
 module.exports={inspectDash};

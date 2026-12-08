@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 694
+STATE_REVISION: 695
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-08
-LAST_RESULT: #754 merged at b5fa1f43; punctuation scanner performance candidate (no metric changes).
+LAST_RESULT: #755 merged at c45f5d2d; sentence scanner worst-case performance candidate (no metric changes).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PUNCTUATION-SCAN-FASTPATH
-STATUS: PR_CANDIDATE; equivalent punctuation-v2 scan optimization
-BRANCH: scrip-punctuation-scan-fastpath
-BASE: b5fa1f43ba44a624a3201dbab3920ec2e728f811
+UNIT_ID: SCRIP-SENTENCE-RUN-LINEAR
+STATUS: PR_CANDIDATE; equivalent text-v1 sentence scan optimization
+BRANCH: scrip-sentence-run-linear
+BASE: c45f5d2dfbe1fb160092f4663efee6a0f759f057
 
-ACCEPTANCE: exact prior scanner counts on exhaustive compound and seeded Unicode inputs, long synthetic inputs, existing Reader and benchmark regressions. Local isolated differential benchmark only; full exact-head CI and later review required. No profile/schema or frozen evidence change.
+ACCEPTANCE: exact prior sentence spans and offsets on exhaustive and seeded Unicode inputs, long failed and successful punctuation runs, existing Reader and benchmark regressions. Local exact-module differential tests passed; full exact-head CI and later review required. No profile/schema or frozen evidence change.
 
 ## Next user-visible milestone and compact queue
 

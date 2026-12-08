@@ -18,7 +18,7 @@ from .text import TextSpan, normalize_text
 
 DIALOGUE_DIAGNOSTIC_VERSION: Final = "scriptorium-dialogue-policy-diagnostic-v1"
 
-_INTERNAL_SEPARATOR_RE: Final = re.compile(r"\s+[—–-]\s+")
+_INTERNAL_SEPARATOR_RE: Final = re.compile(r"(?<!\s)\s+[—–-]\s+")
 _SPEECH_BOUNDARY_CONTEXTS: Final = frozenset(
     {
         "comma",

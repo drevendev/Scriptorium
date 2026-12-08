@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 696
+STATE_REVISION: 697
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-08
-LAST_RESULT: #756 merged at c170a8d0; dialogue separator worst-case performance candidate (no metric changes).
+LAST_RESULT: #757 merged at 53faa09f; separate Dog-Colored Road offline preflight candidate (no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DIALOGUE-SEPARATOR-LINEAR
-STATUS: PR_CANDIDATE; equivalent dialogue-v1 separator scan optimization
-BRANCH: scrip-dialogue-separator-linear
-BASE: c170a8d026d2c2cdd54fe14930e3e2ffe5c08173
+UNIT_ID: SCRIP-GVELESIANI-DOG-PREFLIGHT
+STATUS: PR_CANDIDATE; separate modern Russian source candidate
+BRANCH: scrip-gvelesiani-dog-preflight
+BASE: 53faa09f343f9ce73fc38d41f1175fc07affe7c8
 
-ACCEPTANCE: exact separator spans, author remarks and policy diagnostic outputs on exhaustive and seeded Unicode inputs; long failed and successful whitespace runs; existing Reader and frozen benchmark regressions. Four local exact-module regression methods passed. Full exact-head CI and later review required. No profile/schema or frozen evidence change. The guard addresses separator scanning only, not all diagnostic complexity.
+ACCEPTANCE: distinct edition, exact raw and collapsed-body pins, unique ordered prologue/epilogue/composition-date/license/certificate controls, no source output, separate layout and author-only/rights holds. Three focused Python 3.13.5 synthetic tests pass; actual authorized HTML replay NOT_RUN (local DNS). Full CI and later review required; no corpus or parity promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P2 | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
+| P2 held | Modern Russian Dog-Colored Road candidate | After this preflight is reviewed, verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
+| P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |
 | P1 | #723 Pallada opening boundary and remaining print anchors | After merged #728 unresolved prefix, require new exact scan/layer evidence for character-level diagnosis; verify both imprints, junction, retrospective and closing leaves before body qualification | Local DNS/DjVuLibre unavailable; public thumbnails accessible only for sampled pages; no whole-page body assumption |

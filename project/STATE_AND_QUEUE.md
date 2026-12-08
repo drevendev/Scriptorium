@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 695
+STATE_REVISION: 696
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-08
-LAST_RESULT: #755 merged at c45f5d2d; sentence scanner worst-case performance candidate (no metric changes).
+LAST_RESULT: #756 merged at c170a8d0; dialogue separator worst-case performance candidate (no metric changes).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-SENTENCE-RUN-LINEAR
-STATUS: PR_CANDIDATE; equivalent text-v1 sentence scan optimization
-BRANCH: scrip-sentence-run-linear
-BASE: c45f5d2dfbe1fb160092f4663efee6a0f759f057
+UNIT_ID: SCRIP-DIALOGUE-SEPARATOR-LINEAR
+STATUS: PR_CANDIDATE; equivalent dialogue-v1 separator scan optimization
+BRANCH: scrip-dialogue-separator-linear
+BASE: c170a8d026d2c2cdd54fe14930e3e2ffe5c08173
 
-ACCEPTANCE: exact prior sentence spans and offsets on exhaustive and seeded Unicode inputs, long failed and successful punctuation runs, existing Reader and benchmark regressions. Local exact-module differential tests passed; full exact-head CI and later review required. No profile/schema or frozen evidence change.
+ACCEPTANCE: exact separator spans, author remarks and policy diagnostic outputs on exhaustive and seeded Unicode inputs; long failed and successful whitespace runs; existing Reader and frozen benchmark regressions. Four local exact-module regression methods passed. Full exact-head CI and later review required. No profile/schema or frozen evidence change. The guard addresses separator scanning only, not all diagnostic complexity.
 
 ## Next user-visible milestone and compact queue
 

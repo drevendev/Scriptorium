@@ -148,6 +148,7 @@ jobs:
           cp assets/bely-tolstoy-windows-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-windows-diagnostic.json
           cp assets/grin-windows-diagnostic.json build/branch-root-preview/assets/grin-windows-diagnostic.json
           cp assets/four-work-window-dispersion.json build/branch-root-preview/assets/four-work-window-dispersion.json
+          cp assets/four-work-window-dispersion.csv build/branch-root-preview/assets/four-work-window-dispersion.csv
           cp assets/bely-tolstoy-lexical-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           cp assets/grin-lexical-diagnostic.csv build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           cp assets/lexical-pairs.csv build/branch-root-preview/assets/lexical-pairs.csv
@@ -173,6 +174,7 @@ jobs:
           test -s build/branch-root-preview/assets/bely-tolstoy-windows-diagnostic.json
           test -s build/branch-root-preview/assets/grin-windows-diagnostic.json
           test -s build/branch-root-preview/assets/four-work-window-dispersion.json
+          test -s build/branch-root-preview/assets/four-work-window-dispersion.csv
           test -s build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           test -s build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           test -s build/branch-root-preview/assets/lexical-pairs.csv
@@ -204,6 +206,7 @@ jobs:
           cmp assets/bely-tolstoy-windows-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-windows-diagnostic.json
           cmp assets/grin-windows-diagnostic.json build/branch-root-preview/assets/grin-windows-diagnostic.json
           cmp assets/four-work-window-dispersion.json build/branch-root-preview/assets/four-work-window-dispersion.json
+          cmp assets/four-work-window-dispersion.csv build/branch-root-preview/assets/four-work-window-dispersion.csv
           cmp assets/bely-tolstoy-lexical-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-lexical-diagnostic.json
           cmp assets/grin-lexical-diagnostic.csv build/branch-root-preview/assets/grin-lexical-diagnostic.csv
           cmp assets/lexical-pairs.csv build/branch-root-preview/assets/lexical-pairs.csv

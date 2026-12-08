@@ -69,6 +69,21 @@ async function inspectContiguous(page,origin,root){
   assert.deepEqual(fs.readFileSync(await download.path()),bytes);
   assert.equal(await download.failure(),null);
   assert.equal(page.url(),url);
+  const csvRelative="assets/four-work-window-dispersion.csv";
+  const csvBytes=fs.readFileSync(path.join(root,csvRelative));
+  const csvResponse=await page.request.get(origin+"/"+csvRelative);
+  assert.equal(csvResponse.status(),200);
+  assert.deepEqual(await csvResponse.body(),csvBytes);
+  const csvLink=dispersion.locator('a[download][href="./'+csvRelative+'"]');
+  await csvLink.focus();
+  assert.ok(await csvLink.evaluate(e=>document.activeElement===e));
+  const csvPending=page.waitForEvent("download");
+  await csvLink.press("Enter");
+  const csvDownload=await csvPending;
+  assert.equal(csvDownload.suggestedFilename(),path.basename(csvRelative));
+  assert.deepEqual(fs.readFileSync(await csvDownload.path()),csvBytes);
+  assert.equal(await csvDownload.failure(),null);
+  assert.equal(page.url(),url);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 }
 module.exports={inspectContiguous};

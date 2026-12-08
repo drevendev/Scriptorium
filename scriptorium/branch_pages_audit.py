@@ -40,6 +40,8 @@ REQUIRED_ASSETS = (
     "assets/bely-tolstoy-richness-diagnostic.json",
     "assets/bely-tolstoy-windows-diagnostic.json",
     "assets/grin-windows-diagnostic.json",
+    "assets/four-work-window-dispersion.json",
+    "assets/four-work-window-dispersion.csv",
     "assets/bely-tolstoy-lexical-diagnostic.json",
     "assets/grin-lexical-diagnostic.csv",
     "assets/lexical-pairs.csv",

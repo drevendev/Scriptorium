@@ -54,7 +54,7 @@
 
 **[Robinson Crusoe: two Russian editions →](https://drevendev.github.io/Scriptorium/robinson-pair.html)** — 29 fields (22 jointly numeric), five labelled charts and the exact source-free JSON from accepted #664. The 150-Page Trusov assembly is inferred, not a collated complete body; unequal narrative coverage, orthography, chronology and intermediary language prevent translator-effect inference. No corpus or M2 promotion.
 
-**[Dash positions in four Russian works →](https://drevendev.github.io/Scriptorium/dash-comparison.html)** — source-bound counts, native rates, separate displayed-word sensitivity and exact aggregate JSON from #748–#750. Diagnostic only: unknown FantLab input, no classifier tuning or M2 promotion.
+**[Dash positions in four Russian works →](https://drevendev.github.io/Scriptorium/dash-comparison.html)** — source-bound counts, native rates, separate displayed-word sensitivity and exact aggregate JSON from #748–#750. [Download the complete four-work CSV](https://drevendev.github.io/Scriptorium/assets/four-work-dash-diagnostic.csv) (UTF-8, four rows, explicit native and displayed-word denominators, signed/absolute gaps, body and CI identities). Import numeric columns as text to preserve the published decimals. Diagnostic only: unknown FantLab input, no classifier tuning or M2 promotion.
 
 **[Klim Samgin: 29-field diagnostic →](https://drevendev.github.io/Scriptorium/klim-samgin.html)** — separately from the 11-edition comparison catalogue, 24 measured fields, 23 numeric comparisons with FantLab and exact JSON from accepted #718. The four-part inferred reconstruction is not a collated print edition or source-matched parity benchmark.
 

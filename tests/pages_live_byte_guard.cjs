@@ -28,6 +28,7 @@ const PUBLISHED = Object.freeze([
   "assets/bely-tolstoy-windows-diagnostic.json",
   "assets/grin-windows-diagnostic.json",
   "assets/four-work-window-dispersion.json",
+  "assets/four-work-window-dispersion.csv",
   "assets/bely-tolstoy-lexical-diagnostic.json",
   "assets/grin-lexical-diagnostic.csv",
   "assets/lexical-pairs.csv",
@@ -109,6 +110,7 @@ async function selfTest() {
       ["assets/bely-tolstoy-richness-diagnostic.json", '{"status":"DIAGNOSTIC_ONLY","source_pr":704}'],
       ["assets/grin-windows-diagnostic.json", '{"status":"DIAGNOSTIC_ONLY","source_pr":708}'],
       ["assets/four-work-window-dispersion.json", '{"status":"DIAGNOSTIC_ONLY","source_pr":739}'],
+      ["assets/four-work-window-dispersion.csv", "id,window_count,population_sd_distinct_forms\nexample,1,0\n"],
       ["assets/grin-lexical-diagnostic.csv", "section,field,value,unit\naggregate,type_jaccard_percent,23.187552,percent\n"],
       ["assets/lexical-pairs.csv", "pair,section,field,value,unit,status\n"],
     ]) {

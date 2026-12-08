@@ -46,6 +46,7 @@ REQUIRED_ASSETS = (
     "assets/robinson-pair.json",
     "assets/klim-samgin-diagnostic.json",
     "assets/four-work-dash-diagnostic.json",
+    "assets/four-work-dash-diagnostic.csv",
     "voice/holdout-three.csv",
 )
 

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 691
+STATE_REVISION: 692
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-07
-LAST_RESULT: #751 merged at 94009f6c; exact-main Pages workflow 47846450457 succeeded. New offline modern Russian candidate preflight.
+LAST_COMMITTED_RUN_AT: 2026-12-08
+LAST_RESULT: #752 merged at c0659854; exact-main Pages workflow 47981540993 and Reader package 47981541061 succeeded. Four-work dash CSV candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-GVELESIANI-RAINBOW-PREFLIGHT
-STATUS: PR_CANDIDATE; offline source-free candidate preflight
-BRANCH: scrip-gvelesiani-rainbow-preflight
-BASE: 94009f6ccfb51a7b5e398cffdf9735a30072495b
+UNIT_ID: SCRIP-DASH-CSV
+STATUS: PR_CANDIDATE; source-free spreadsheet export
+BRANCH: scrip-four-work-dash-csv
+BASE: c06598546fc5296872156f75b54c80f40ec0ffce
 
-ACCEPTANCE: exact-pin local HTML preflight, synthetic positive/negative controls and separate collapsed/layout identities; actual source replay and third-party rights still held. No admission or parity change.
+ACCEPTANCE: exact four-row CSV projection of reviewed #751 JSON, both denominators, explicit limits and CI identities; browser download, branch staging and live-byte guard. Independent later review and exact-head CI required.
 
 ## Next user-visible milestone and compact queue
 

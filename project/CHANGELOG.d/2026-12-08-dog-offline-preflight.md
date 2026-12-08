@@ -1,0 +1,3 @@
+# Separate modern Russian Dog-Colored Road preflight
+
+The public reader now exposes the work-specific license and certificate as well as the prologue and epilogue. Add a distinct offline exact-pin checker, with unique ordered boundary/footer controls, source-free output and explicit layout/author-only/rights holds. Reuse the unchanged Rainbow HTML surface parser. Three synthetic tests pass locally on Python 3.13.5; actual HTML replay NOT_RUN because local DNS failed. No new measured work, public data, parity or analyzer policy changes. Prior #757 merged; no same-run acceptance of this candidate.

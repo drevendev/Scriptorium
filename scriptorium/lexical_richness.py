@@ -128,7 +128,7 @@ def main(argv=None) -> int:
     parser.add_argument("left", type=Path)
     parser.add_argument("right", type=Path)
     parser.add_argument("--sample-size", type=int, action="append")
-    parser.add_argument("--format", choices=("json", "markdown", "csv"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -139,6 +139,10 @@ def main(argv=None) -> int:
             output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         elif args.format == "csv":
             output = render_csv(report)
+        elif args.format == "html":
+            from .lexical_richness_html import render_html
+
+            output = render_html(report)
         else:
             output = render_markdown(report)
         if args.output is None:

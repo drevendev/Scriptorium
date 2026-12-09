@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 698
+STATE_REVISION: 699
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #758 merged at 20cd5c47; private equal-token richness CSV candidate (no new measurement).
+LAST_RESULT: #759 merged at 9642232c and post-merge public readback passed; private equal-token richness HTML candidate (no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PRIVATE-RICHNESS-CSV-562
-STATUS: PR_CANDIDATE; private Reader export
-BRANCH: scrip-private-richness-csv-562
-BASE: 20cd5c470c43a1803e1bb01421ab0bed48c8dcab
+UNIT_ID: SCRIP-PRIVATE-RICHNESS-HTML-562
+STATUS: PR_CANDIDATE; private Reader presentation
+BRANCH: scrip-private-richness-html-562
+BASE: 9642232cd79fdc25f7367a0235b2e8d9f4e17b35
 
-ACCEPTANCE: deterministic private CSV, one row per sample size, six-decimal metrics, blank missing cells, explicit status, profile and normalized witness evidence; no source forms or paths, no overwrite. Local isolated renderer: 16 synthetic cases PASS; full checkout unavailable (DNS), integrated CI and later exact-head acceptance required. JSON/Markdown defaults, public data, corpus and parity unchanged.
+ACCEPTANCE: deterministic standalone HTML with paired meters and accessible table values at each sample size, explicit missingness, provenance and private-use limits; create-only. Local isolated renderer structure and Chromium at 320/390/1440px with synthetic aggregate fixture passed, desktop/mobile screenshots inspected; full checkout unavailable (DNS), actual CLI integration and later exact-head acceptance required. JSON/Markdown/CSV and public data, corpus and parity unchanged.
 
 ## Next user-visible milestone and compact queue
 

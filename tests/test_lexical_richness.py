@@ -132,3 +132,24 @@ class LexicalRichnessTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main(args + ["--output", str(output)])
             self.assertEqual(output.read_bytes(), original)
+
+    def test_csv_stdout_is_byte_exact_under_text_translation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, output = (root / name for name in ("left.txt", "right.txt", "report.csv"))
+            left.write_text("Кот кот", encoding="utf-8")
+            right.write_text("Кот пёс", encoding="utf-8")
+            args = [str(left), str(right), "--sample-size", "2", "--format", "csv"]
+            self.assertEqual(main(args + ["--output", str(output)]), 0)
+            expected = output.read_bytes()
+            for encoding in ("utf-8", "cp1251", "ascii"):
+                for newline in ("\r\n", "\n"):
+                    with self.subTest(encoding=encoding, newline=newline):
+                        with io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline=newline) as stream:
+                            with contextlib.redirect_stdout(stream):
+                                self.assertEqual(main(args), 0)
+                            stream.flush()
+                            self.assertEqual(stream.buffer.getvalue(), expected)
+            with contextlib.redirect_stdout(io.StringIO()) as capture:
+                self.assertEqual(main(args), 0)
+            self.assertEqual(capture.getvalue().encode("utf-8"), expected)

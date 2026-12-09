@@ -142,7 +142,12 @@ def main(argv=None) -> int:
         else:
             output = render_markdown(report)
         if args.output is None:
-            print(output, end="")
+            if args.format == "csv":
+                from .csv_safety import write_csv_stdout
+
+                write_csv_stdout(output)
+            else:
+                print(output, end="")
         else:
             _write_new(args.output, output)
     except FileExistsError:

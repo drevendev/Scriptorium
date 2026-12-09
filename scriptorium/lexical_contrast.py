@@ -95,16 +95,19 @@ def _witness(text: str, edition: str, original: str | None, language: str,
 
 
 def _js_bits(a: Counter[str], b: Counter[str], na: int, nb: int,
-             words: set[str]) -> float:
-    contributions = []
-    for word in sorted(words):
-        p, q = a[word] / na, b[word] / nb
-        m = (p + q) / 2
-        if p:
-            contributions.append(p * math.log2(p / m) / 2)
-        if q:
-            contributions.append(q * math.log2(q / m) / 2)
-    return round(max(0.0, math.fsum(contributions)), 6)
+             words: list[str]) -> float:
+    # The caller supplies the sorted, unique pooled vocabulary. Preserve the
+    # original per-word p-then-q contribution order without a float list.
+    def contributions():
+        for word in words:
+            p, q = a[word] / na, b[word] / nb
+            m = (p + q) / 2
+            if p:
+                yield p * math.log2(p / m) / 2
+            if q:
+                yield q * math.log2(q / m) / 2
+
+    return round(max(0.0, math.fsum(contributions())), 6)
 
 
 def build_lexical_contrast(
@@ -158,25 +161,32 @@ def build_lexical_contrast(
         status = ("IDENTICAL_NORMALIZED_TEXT" if
                   left["normalized_sha256"] == right["normalized_sha256"]
                   else "COMPARABLE")
-        vocabulary = set(a) | set(b)
+        # Build one ordered union directly from the existing counters.
+        # Avoid materializing two sets, their union, and repeated sorted copies.
+        vocabulary = list(a)
+        vocabulary.extend(word for word in b if word not in a)
+        vocabulary.sort()
         # Overlap includes rare surface forms excluded from dominance only.
-        shared_forms = len(a.keys() & b.keys())
+        shared_forms = len(a) + len(b) - len(vocabulary)
         left_only_forms = len(a) - shared_forms
         right_only_forms = len(b) - shared_forms
         type_jaccard = round(100 * shared_forms / len(vocabulary), 6)
         # The unsmoothed probability mass shared by both word-frequency
         # distributions, including forms excluded from dominance reporting.
         token_overlap = round(100 * min(1.0, math.fsum(
-            min(a[word] / na, b[word] / nb) for word in sorted(vocabulary)
+            min(a[word] / na, b[word] / nb) for word in vocabulary
         )), 6)
-        eligible = [w for w in vocabulary if a[w] + b[w] >= MIN_POOLED_OCCURRENCES]
+        eligible_count = 0
         left_favored = right_favored = balanced = 0
         left_favored_tokens = right_favored_tokens = 0
         # The *same* pooled vocabulary and Jeffreys pseudocount define both
         # denominators. No per-word value or dictionary key leaves this scope.
         da = na + PSEUDOCOUNT * len(vocabulary)
         db = nb + PSEUDOCOUNT * len(vocabulary)
-        for word in eligible:
+        for word in vocabulary:
+            if a[word] + b[word] < MIN_POOLED_OCCURRENCES:
+                continue
+            eligible_count += 1
             ratio_word = ((a[word] + PSEUDOCOUNT) / da) / (
                 (b[word] + PSEUDOCOUNT) / db
             )
@@ -189,8 +199,8 @@ def build_lexical_contrast(
             else:
                 balanced += 1
         stats = {
-            "eligible_form_count": len(eligible),
-            "excluded_rare_form_count": len(vocabulary) - len(eligible),
+            "eligible_form_count": eligible_count,
+            "excluded_rare_form_count": len(vocabulary) - eligible_count,
             "shared_form_count": shared_forms,
             "left_only_form_count": left_only_forms,
             "right_only_form_count": right_only_forms,

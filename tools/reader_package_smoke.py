@@ -76,6 +76,35 @@ def main():
         assert "| Population SD (forms per window) | 0.4 | 0.0 |" in run(*window_args, "--dispersion").stdout
         run(*window_args, "--dispersion", "--format", "html", "--output", root / "windows-dispersion.html")
         assert "Population SD (forms per window)</th><td>0.4</td><td>0.0</td>" in (root / "windows-dispersion.html").read_text(encoding="utf-8")
+        # Exercise the new installed command, and preserve the original module entry.
+        assert "lexical-richness" in run("--help").stdout
+        assert "--sample-size" in run("lexical-richness", "--help").stdout
+        rich_left, rich_right = root / "rich-left.txt", root / "rich-right.txt"
+        rich_left.write_text("PRIVATEWORD PRIVATEWORD", encoding="utf-8")
+        rich_right.write_text("OTHERWORD THIRDWORD FOURTHWORD", encoding="utf-8")
+        rich_args = (rich_left, rich_right, "--sample-size", "2", "--sample-size", "3", "--sample-size", "4")
+        for kind in ("markdown", "json", "csv", "html"):
+            named, legacy = root / f"richness.{kind}", root / f"legacy.{kind}"
+            run("lexical-richness", *rich_args, "--format", kind, "--output", named)
+            subprocess.run([sys.executable, "-I", "-m", "scriptorium.lexical_richness",
+                            *map(str, rich_args), "--format", kind, "--output", str(legacy)],
+                           check=True, capture_output=True, timeout=60)
+            assert named.read_bytes() == legacy.read_bytes()
+            for private in (b"PRIVATEWORD", b"OTHERWORD", b"THIRDWORD", b"FOURTHWORD", b"rich-left.txt", b"rich-right.txt"):
+                assert private not in named.read_bytes()
+        richness = json.loads((root / "richness.json").read_text(encoding="utf-8"))
+        assert richness["rows"][0]["right_minus_left_expected_forms"] == 1
+        assert richness["rows"][1]["left_expected_distinct_forms"] is None
+        assert richness["rows"][1]["right_expected_distinct_forms"] == 3
+        assert richness["rows"][2]["right_minus_left_expected_forms"] is None
+        assert not richness["public_release_ready"]
+        target = root / "richness.html"
+        original = target.read_bytes()
+        refused = subprocess.run([sys.executable, "-I", "-m", "scriptorium", "lexical-richness",
+                                  *map(str, rich_args), "--format", "html", "--output", str(target)],
+                                 capture_output=True, timeout=60)
+        assert refused.returncode == 2 and target.read_bytes() == original
+        assert original.count(b"<meter ") == 3 and b"Not measured" in original
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

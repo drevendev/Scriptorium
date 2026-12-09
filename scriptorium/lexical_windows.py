@@ -218,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="also compare each mean with a same-size random-position expectation")
     parser.add_argument("--dispersion", action="store_true",
                         help="include population standard deviation of complete-window counts")
-    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
     args = parser.parse_args(argv)
     if not 1 <= args.window_size <= 100000:
@@ -231,6 +231,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.format == "html":
             from .lexical_windows_html import render_html
             rendered = render_html(report)
+        elif args.format == "csv":
+            from .lexical_windows_csv import render_csv
+            rendered = render_csv(report)
         else:
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else render_markdown(report))

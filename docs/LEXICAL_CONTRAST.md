@@ -386,6 +386,7 @@ expectation 1.6 in both inputs, contiguous means 1.2 and 2.0, and deviations
 scriptorium lexical-windows left.txt right.txt
 scriptorium lexical-windows left.txt right.txt --window-size 1000 --format json --output windows.json
 scriptorium lexical-windows left.txt right.txt --window-size 1000 --format html --output windows.html
+scriptorium lexical-windows left.txt right.txt --window-size 1000 --random-baseline --dispersion --format csv --output windows.csv
 ```
 
 This private command uses the same `scriptorium-contiguous-lexical-windows-v1`
@@ -409,7 +410,7 @@ remain unverified for admission and publication.
 
 Both inputs must be local UTF-8 regular files (no symlinks), within the existing
 32 MiB per-input analysis limit. The optional output path is create-only;
-otherwise the report goes to standard output. JSON, Markdown and standalone HTML include
+otherwise the report goes to standard output. CSV uses a fixed UTF-8 header and two rows (left/right), with pair metadata repeated; optional dispersion and random-baseline columns stay empty when not requested, and random_baseline_status is NOT_REQUESTED. Missing observations are empty, measured zero is numeric, and profiles, hashes and privacy boundaries accompany the values. Import hash and exact integer moment columns as text to avoid spreadsheet rounding. JSON, Markdown, CSV and standalone HTML include
 aggregates and normalized hashes, not manuscript prose. Open the HTML locally
 in a browser: it shows both means on a shared zero-to-window-size scale, all
 nine observations, the signed difference and input/profile evidence. Missing

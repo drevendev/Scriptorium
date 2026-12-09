@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 699
+STATE_REVISION: 700
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #759 merged at 9642232c and post-merge public readback passed; private equal-token richness HTML candidate (no new measurement).
+LAST_RESULT: #760 merged at 9070e4d6; expose the existing equal-token richness module through the installed Reader command (candidate, no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PRIVATE-RICHNESS-HTML-562
-STATUS: PR_CANDIDATE; private Reader presentation
-BRANCH: scrip-private-richness-html-562
-BASE: 9642232cd79fdc25f7367a0235b2e8d9f4e17b35
+UNIT_ID: SCRIP-RICHNESS-INSTALLED-562
+STATUS: PR_CANDIDATE; installed Reader entry
+BRANCH: scrip-richness-installed-562
+BASE: 9070e4d686ed36c424394ee3ef72ae2d9df2d7b1
 
-ACCEPTANCE: deterministic standalone HTML with paired meters and accessible table values at each sample size, explicit missingness, provenance and private-use limits; create-only. Local isolated renderer structure and Chromium at 320/390/1440px with synthetic aggregate fixture passed, desktop/mobile screenshots inspected; full checkout unavailable (DNS), actual CLI integration and later exact-head acceptance required. JSON/Markdown/CSV and public data, corpus and parity unchanged.
+ACCEPTANCE: discoverable lexical-richness command delegates to the existing module; installed-wheel smoke exercises all four formats, byte equality with the old module entry, insufficient-token states, privacy and create-only refusal. Isolated exact-base CLI dispatch checks passed; installed-wheel and later exact-head acceptance pending. No new calculation, Pages data, corpus or parity change.
 
 ## Next user-visible milestone and compact queue
 

@@ -1,0 +1,6 @@
+# Identical-text lexical support validation
+
+- Refs #562. A stored report with identical normalized digests could claim a larger pooled vocabulary than either text in legacy v1, or two eligible forms among five tokens per text (each eligible form requires at least three tokens per text). A nonempty token count could also claim zero distinct forms in an unavailable comparison.
+- Require identical support and the necessary per-text lower bound ceil(threshold / 2) × eligible + rare, plus consistent nonempty token/type counts. Retain the existing all-rare upper bound, all provenance controls and historical optional fields. No builder arithmetic or valid output changes.
+- Python 3.13.5, retained artifact 16292790394 internal checksums pass; base validator blob 01bb3d7b56545a84e76195d3f874c0e071a1b822 and builder blob a10bf2a998304439588b178e8c38318abb62c953 match exact master. Four local regression methods pass, with current and legacy positive controls and negative cases across four output formats and direct HTML. Independently rendered 256 seeded pairs × two report variants × four formats; 2,048 outputs identical (length-framed SHA-256 2903c444d360210739396450c1b5b445406632acb03dcc4a4ea746525b083333).
+- Full checkout and hosted suite not run locally; later exact-head acceptance required. No source text, public data, corpus or parity changes.

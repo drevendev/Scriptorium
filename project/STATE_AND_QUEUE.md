@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 701
+STATE_REVISION: 702
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #761 merged at 6ba11d09; stream aggregate-only lexical analysis without changing token identity or reports (candidate, no new measurement).
+LAST_RESULT: #762 merged at d21b3bd1 and post-merge Pages/Reader verified; compact high-diversity lexical contrast pool (candidate, no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-AGGREGATE-LEXEME-STREAM-562
-STATUS: PR_CANDIDATE; aggregate-only memory improvement
-BRANCH: scrip-aggregate-lexeme-stream-562
-BASE: 6ba11d0950043bbcf8c4656f853b496da4efb363
+UNIT_ID: SCRIP-COMPACT-CONTRAST-POOL-562
+STATUS: PR_CANDIDATE; reduce high-diversity contrast allocations
+BRANCH: scrip-compact-contrast-pool-562
+BASE: d21b3bd1c26ae8fd34cca1fe442efe73eed48495
 
-ACCEPTANCE: preserve public tuple APIs, v1 token offsets/lexical identity, dictionary-window results and all aggregate report values; consume a lazy shared token stream in dictionary-free vocabulary, private richness and contrast. Exact-base module hashes checked against the previously retained wheel. Local 165-input comparison across seven result surfaces was byte-identical; three new regression tests passed. Full CI and later exact-head acceptance pending. No profile, corpus, Pages data or parity change.
+ACCEPTANCE: preserve exact v1 aggregate calculations, deterministic sorted contribution order, source-free outputs and missingness. Local exact-base wheel comparison: 256 synthetic pairs across four formats byte-identical, three additional 45,000-form-per-input controls byte-identical; three regression methods passed. Full hosted CI and later acceptance pending. No profile, corpus, Pages data or parity change.
 
 ## Next user-visible milestone and compact queue
 

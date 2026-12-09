@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 700
+STATE_REVISION: 701
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #760 merged at 9070e4d6; expose the existing equal-token richness module through the installed Reader command (candidate, no new measurement).
+LAST_RESULT: #761 merged at 6ba11d09; stream aggregate-only lexical analysis without changing token identity or reports (candidate, no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-RICHNESS-INSTALLED-562
-STATUS: PR_CANDIDATE; installed Reader entry
-BRANCH: scrip-richness-installed-562
-BASE: 9070e4d686ed36c424394ee3ef72ae2d9df2d7b1
+UNIT_ID: SCRIP-AGGREGATE-LEXEME-STREAM-562
+STATUS: PR_CANDIDATE; aggregate-only memory improvement
+BRANCH: scrip-aggregate-lexeme-stream-562
+BASE: 6ba11d0950043bbcf8c4656f853b496da4efb363
 
-ACCEPTANCE: discoverable lexical-richness command delegates to the existing module; installed-wheel smoke exercises all four formats, byte equality with the old module entry, insufficient-token states, privacy and create-only refusal. Isolated exact-base CLI dispatch checks passed; installed-wheel and later exact-head acceptance pending. No new calculation, Pages data, corpus or parity change.
+ACCEPTANCE: preserve public tuple APIs, v1 token offsets/lexical identity, dictionary-window results and all aggregate report values; consume a lazy shared token stream in dictionary-free vocabulary, private richness and contrast. Exact-base module hashes checked against the previously retained wheel. Local 165-input comparison across seven result surfaces was byte-identical; three new regression tests passed. Full CI and later exact-head acceptance pending. No profile, corpus, Pages data or parity change.
 
 ## Next user-visible milestone and compact queue
 

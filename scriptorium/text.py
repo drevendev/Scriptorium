@@ -6,6 +6,7 @@ versioned candidate, not a claim that FantLab uses the same rules.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 import re
 import unicodedata
@@ -53,8 +54,13 @@ def word_tokens(text: str) -> tuple[TextSpan, ...]:
     tokens.
     """
 
+    return tuple(_iter_word_tokens(text))
+
+
+def _iter_word_tokens(text: str) -> Iterator[TextSpan]:
+    """Share the v1 tokenizer without retaining all spans for aggregate callers."""
     normalized = normalize_text(text)
-    return tuple(
+    return (
         TextSpan(match.group(0), match.start(), match.end())
         for match in _WORD_RE.finditer(normalized)
     )

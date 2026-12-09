@@ -91,7 +91,7 @@ def _validate_witness(witness: dict[str, object]) -> None:
     if any(type(witness[key]) is not int or witness[key] < 0 for key in counts):
         raise ValueError("invalid lexical witness counts")
     chars, tokens, forms = (witness[key] for key in counts)
-    if forms > tokens or tokens > chars:
+    if forms > tokens or tokens > chars or bool(forms) != bool(tokens):
         raise ValueError("inconsistent lexical witness counts")
     if (type(witness["meets_300000_character_floor"]) is not bool or
             witness["meets_300000_character_floor"] !=
@@ -346,6 +346,14 @@ def render_lexical_contrast_csv(report: dict[str, object]) -> str:
                 total < minimum or
                 (eligible == 0 and total > (threshold - 1) * rare)):
             raise ValueError("inconsistent lexical pooled occurrence counts")
+        # Identical normalized text implies identical support and doubled
+        # pooled frequencies, even in v1 reports without overlap fields.
+        if status == "IDENTICAL_NORMALIZED_TEXT":
+            per_text_threshold = (threshold + 1) // 2
+            tokens = left["word_tokens"]
+            if (union != left_forms or
+                    tokens < per_text_threshold * eligible + rare):
+                raise ValueError("inconsistent identical-text lexical support")
         # Disjoint nonempty empirical distributions have exactly one bit of
         # Jensen-Shannon divergence and zero shared probability mass. Do not
         # enforce the converse: rounded values can conceal tiny shared mass.

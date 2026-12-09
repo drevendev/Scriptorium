@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 from collections import Counter
 from hashlib import sha256
 import json
@@ -98,6 +100,27 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_csv(report: dict) -> str:
+    """Export freshly computed aggregate rows; missing numeric values stay empty."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    witness_fields = ("normalized_sha256", "characters_including_spaces", "word_tokens",
+                      "distinct_forms", "meets_300000_character_floor")
+    metadata_fields = ("profile", "compatibility_status", "normalization_profile",
+                       "vocabulary_profile", "sampling", "corpus_admission",
+                       "public_release_ready", "metadata_verified", "scientific_boundary")
+    metrics = ("left_expected_distinct_forms", "right_expected_distinct_forms",
+               "right_minus_left_expected_forms")
+    writer.writerow(["sample_word_tokens", *metrics, "status", *metadata_fields,
+                     *(f"{side}_{field}" for side in ("left", "right") for field in witness_fields)])
+    for row in report["rows"]:
+        writer.writerow([row["sample_word_tokens"],
+                         *("" if row[key] is None else f"{row[key]:.6f}" for key in metrics),
+                         row["status"], *(report[key] for key in metadata_fields),
+                         *(report[side][field] for side in ("left", "right") for field in witness_fields)])
+    return output.getvalue()
+
+
 def main(argv=None) -> int:
     from .analyze import MAX_ANALYSIS_BYTES, LocalInputError, _read_bounded_regular_file, _write_new
 
@@ -105,17 +128,26 @@ def main(argv=None) -> int:
     parser.add_argument("left", type=Path)
     parser.add_argument("right", type=Path)
     parser.add_argument("--sample-size", type=int, action="append")
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         texts = [_read_bounded_regular_file(p, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
                  for p in (args.left, args.right)]
         report = build_report(*texts, sizes=args.sample_size or DEFAULT_SIZES)
-        output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                  if args.format == "json" else render_markdown(report))
+        if args.format == "json":
+            output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        elif args.format == "csv":
+            output = render_csv(report)
+        else:
+            output = render_markdown(report)
         if args.output is None:
-            print(output, end="")
+            if args.format == "csv":
+                from .csv_safety import write_csv_stdout
+
+                write_csv_stdout(output)
+            else:
+                print(output, end="")
         else:
             _write_new(args.output, output)
     except FileExistsError:

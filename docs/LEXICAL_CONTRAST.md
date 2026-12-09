@@ -262,7 +262,10 @@ installed module:
 ```console
 python -m scriptorium.lexical_richness left.txt right.txt
 python -m scriptorium.lexical_richness left.txt right.txt --sample-size 500 --sample-size 5000 --format json --output richness.json
+python -m scriptorium.lexical_richness left.txt right.txt --sample-size 1000 --format csv --output richness.csv
 ```
+
+The CSV is a deterministic UTF-8 table, one row per requested sample size, with six-decimal numeric values, explicit status, profile and whole-text hash/count evidence on each row. Empty numeric cells mean unavailable, not zero. It contains no manuscript text, word forms or input paths. The same create-only output policy and private descriptive limits apply; the CSV is not a corpus admission or a statistical confidence report.
 
 Profile: `scriptorium-lexical-rarefaction-v1`, separate from the existing
 lexical-contrast report and FantLab metrics. Default sample sizes are 100,

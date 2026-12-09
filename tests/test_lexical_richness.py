@@ -1,4 +1,5 @@
 import contextlib
+import csv
 import io
 import itertools
 import json
@@ -7,7 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scriptorium.lexical_richness import build_report, expected_distinct, main, render_markdown
+from scriptorium.lexical_richness import build_report, expected_distinct, main, render_csv, render_markdown
 
 
 class LexicalRichnessTests(unittest.TestCase):
@@ -81,3 +82,74 @@ class LexicalRichnessTests(unittest.TestCase):
             right.write_bytes(b"\xff")
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 main([str(left), str(right)])
+
+    def test_csv_projection_preserves_missingness_and_identity(self):
+        report = build_report("SECRETWORD SECRETWORD", "PRIVATEWORD DIFFERENTWORD", (3, 1, 2))
+        output = render_csv(report)
+        rows = list(csv.DictReader(io.StringIO(output)))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual([row["sample_word_tokens"] for row in rows], ["1", "2", "3"])
+        self.assertEqual(rows[0]["right_minus_left_expected_forms"], "0.000000")
+        self.assertEqual(rows[1]["right_minus_left_expected_forms"], "1.000000")
+        for key in ("left_expected_distinct_forms", "right_expected_distinct_forms",
+                    "right_minus_left_expected_forms"):
+            self.assertEqual(rows[2][key], "")
+        self.assertEqual(rows[2]["status"], "INSUFFICIENT_TOKENS")
+        for row in rows:
+            self.assertEqual(row["profile"], report["profile"])
+            self.assertEqual(row["sampling"], report["sampling"])
+            self.assertEqual(row["left_normalized_sha256"], report["left"]["normalized_sha256"])
+            self.assertEqual(row["right_normalized_sha256"], report["right"]["normalized_sha256"])
+            self.assertEqual(row["corpus_admission"], "NOT_VERIFIED")
+            self.assertEqual(row["public_release_ready"], "False")
+            self.assertEqual(row["left_meets_300000_character_floor"], "False")
+        self.assertNotIn("SECRETWORD", output)
+        self.assertNotIn("PRIVATEWORD", output)
+        self.assertEqual(output, render_csv(report))
+        self.assertNotIn("\r", output)
+        row, = csv.DictReader(io.StringIO(render_csv(build_report("", "один два", (2,)))))
+        self.assertEqual(row["left_expected_distinct_forms"], "")
+        self.assertEqual(row["right_expected_distinct_forms"], "2.000000")
+        self.assertEqual(row["right_minus_left_expected_forms"], "")
+
+    def test_csv_cli_create_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, output = (root / name for name in ("left.txt", "right.txt", "report.csv"))
+            left.write_text("SECRETWORD SECRETWORD", encoding="utf-8")
+            right.write_text("PRIVATEWORD DIFFERENTWORD", encoding="utf-8")
+            args = [str(left), str(right), "--sample-size", "2", "--format", "csv"]
+            with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                self.assertEqual(main(args), 0)
+            self.assertEqual(main(args + ["--output", str(output)]), 0)
+            original = output.read_bytes()
+            self.assertEqual(original, stdout.getvalue().encode("utf-8"))
+            row, = csv.DictReader(io.StringIO(stdout.getvalue()))
+            self.assertEqual(row["right_minus_left_expected_forms"], "1.000000")
+            self.assertNotIn(b"SECRETWORD", original)
+            self.assertNotIn(b"PRIVATEWORD", original)
+            self.assertNotIn(str(root).encode(), original)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(args + ["--output", str(output)])
+            self.assertEqual(output.read_bytes(), original)
+
+    def test_csv_stdout_is_byte_exact_under_text_translation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, output = (root / name for name in ("left.txt", "right.txt", "report.csv"))
+            left.write_text("Кот кот", encoding="utf-8")
+            right.write_text("Кот пёс", encoding="utf-8")
+            args = [str(left), str(right), "--sample-size", "2", "--format", "csv"]
+            self.assertEqual(main(args + ["--output", str(output)]), 0)
+            expected = output.read_bytes()
+            for encoding in ("utf-8", "cp1251", "ascii"):
+                for newline in ("\r\n", "\n"):
+                    with self.subTest(encoding=encoding, newline=newline):
+                        with io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline=newline) as stream:
+                            with contextlib.redirect_stdout(stream):
+                                self.assertEqual(main(args), 0)
+                            stream.flush()
+                            self.assertEqual(stream.buffer.getvalue(), expected)
+            with contextlib.redirect_stdout(io.StringIO()) as capture:
+                self.assertEqual(main(args), 0)
+            self.assertEqual(capture.getvalue().encode("utf-8"), expected)

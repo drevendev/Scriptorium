@@ -257,13 +257,14 @@ No external package-registry release or new reuse license is implied.
 
 Raw distinct-form totals generally increase with text length. To compare the
 expected number of observed surface forms at the same token count, use the
-installed module:
+installed Reader command (the original `python -m scriptorium.lexical_richness`
+entry remains equivalent):
 
 ```console
-python -m scriptorium.lexical_richness left.txt right.txt
-python -m scriptorium.lexical_richness left.txt right.txt --sample-size 500 --sample-size 5000 --format json --output richness.json
-python -m scriptorium.lexical_richness left.txt right.txt --sample-size 1000 --format csv --output richness.csv
-python -m scriptorium.lexical_richness left.txt right.txt --sample-size 1000 --format html --output richness.html
+scriptorium lexical-richness left.txt right.txt
+scriptorium lexical-richness left.txt right.txt --sample-size 500 --sample-size 5000 --format json --output richness.json
+scriptorium lexical-richness left.txt right.txt --sample-size 1000 --format csv --output richness.csv
+scriptorium lexical-richness left.txt right.txt --sample-size 1000 --format html --output richness.html
 ```
 
 The CSV is a deterministic UTF-8 table, one row per requested sample size, with six-decimal numeric values, explicit status, profile and whole-text hash/count evidence on each row. Empty numeric cells mean unavailable, not zero. It contains no manuscript text, word forms or input paths. The same create-only output policy and private descriptive limits apply; the CSV is not a corpus admission or a statistical confidence report.

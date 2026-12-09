@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 703
+STATE_REVISION: 704
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #763 merged at fc7914e0; post-merge Pages/Reader push workflows succeeded. Reject impossible support in stored lexical reports (candidate).
+LAST_RESULT: #764 merged at 4618d6f7; private contiguous-window CSV export candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-IDENTICAL-SUPPORT-562
-STATUS: PR_CANDIDATE; reject impossible identical-text support and token counts
-BRANCH: scrip-lexical-identical-support-562
-BASE: fc7914e07522ca424db87452fa399e270af55ee2
+UNIT_ID: SCRIP-PRIVATE-WINDOW-CSV-562
+STATUS: PR_CANDIDATE; private contiguous-window CSV export
+BRANCH: scrip-private-window-csv-562
+BASE: 4618d6f7bd950da04fb6db23d160de2653577eb7
 
-ACCEPTANCE: preserve valid v1 report bytes and reject impossible support for identical normalized digests, doubled-frequency rarity, and positive token counts with zero forms. Four local regression methods passed on an exact-base wheel; 2,048 rendered outputs identical (current and legacy). Full hosted CI and later acceptance pending. No computation, corpus, Pages data or parity change.
+ACCEPTANCE: stable two-row CSV with exact aggregate values, profile/identity and optional baseline/dispersion evidence; distinguish unavailable from zero, preserve create-only private output and existing formats. Two local regression methods passed on wheel modules matching the exact base Git blobs. Full hosted CI and later acceptance pending. No computation, corpus, Pages data or parity change.
 
 ## Next user-visible milestone and compact queue
 

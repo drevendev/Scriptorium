@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  batch       Explicit UTF-8 manifest -> private JSON/HTML reports and index")
         print("  compare     Two private JSON reports, --texts or --epubs -> HTML/JSON/CSV/Markdown")
         print("  distinctives Two private UTF-8 texts or --report saved.json -> source-free lexical contrast")
-        print("  lexical-windows  Two private UTF-8 texts -> contiguous lexical richness (Markdown/JSON/HTML; --random-baseline)")
+        print("  lexical-windows  Two private UTF-8 texts -> contiguous lexical richness (Markdown/JSON/CSV/HTML; --random-baseline)")
         print("  lexical-richness  Two private UTF-8 texts -> equal-token expected forms (Markdown/JSON/CSV/HTML)")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
         print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")

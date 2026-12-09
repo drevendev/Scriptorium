@@ -49,7 +49,7 @@ def expected_distinct(frequencies, sample_size: int) -> float | None:
 def build_report(left: str, right: str, sizes=DEFAULT_SIZES) -> dict:
     from .analyze import MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS
     from .text import NORMALIZATION_PROFILE, normalize_text
-    from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes
+    from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes
 
     sizes = tuple(sizes)
     if not sizes or any(type(m) is not int or not 1 <= m <= MAX_SAMPLE_SIZE for m in sizes):
@@ -61,7 +61,7 @@ def build_report(left: str, right: str, sizes=DEFAULT_SIZES) -> dict:
         if type(text) is not str or len(text.encode("utf-8")) > MAX_ANALYSIS_BYTES:
             raise ValueError("input must be bounded UTF-8 text")
         normalized = normalize_text(text)
-        counts = Counter(vocabulary_lexemes(normalized))
+        counts = Counter(_iter_vocabulary_lexemes(normalized))
         return ({"normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
                  "characters_including_spaces": len(normalized),
                  "word_tokens": sum(counts.values()), "distinct_forms": len(counts),

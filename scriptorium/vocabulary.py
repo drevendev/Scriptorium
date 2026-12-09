@@ -15,7 +15,7 @@ import json
 from typing import Final
 from unicodedata import normalize as normalize_unicode
 
-from .text import normalize_text, word_tokens
+from .text import _iter_word_tokens
 
 
 VOCABULARY_PROFILE: Final = "scriptorium-vocabulary-v1"
@@ -38,8 +38,12 @@ def normalize_lexeme(word: str) -> str:
 def vocabulary_lexemes(text: str) -> tuple[str, ...]:
     """Return normalized lexical identities in text order."""
 
-    normalized = normalize_text(text)
-    return tuple(normalize_lexeme(token.text) for token in word_tokens(normalized))
+    return tuple(_iter_vocabulary_lexemes(text))
+
+
+def _iter_vocabulary_lexemes(text: str) -> Iterator[str]:
+    """Yield the same lexical identities without materializing token spans or forms."""
+    return (normalize_lexeme(token.text) for token in _iter_word_tokens(text))
 
 
 def _iter_dictionary_words(words: Iterable[str]) -> Iterator[str]:
@@ -195,14 +199,14 @@ def analyze_vocabulary(
             "lexeme_count": len(dictionary),
         }
 
-    lexemes = vocabulary_lexemes(text)
-    unique = frozenset(lexemes)
-
     if dictionary is None:
+        unique = frozenset(_iter_vocabulary_lexemes(text))
         active_dictionary = None
         active_nondictionary = None
         uasz = {size: None for size in UASZ_WINDOW_SIZES}
     else:
+        lexemes = vocabulary_lexemes(text)
+        unique = frozenset(lexemes)
         active_dictionary = len(unique & dictionary)
         active_nondictionary = len(unique - dictionary)
         uasz = {

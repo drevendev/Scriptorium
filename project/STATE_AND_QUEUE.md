@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 704
+STATE_REVISION: 705
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #764 merged at 4618d6f7; private contiguous-window CSV export candidate.
+LAST_RESULT: #765 merged at e048f8e5; desktop Reader introduction alignment candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PRIVATE-WINDOW-CSV-562
-STATUS: PR_CANDIDATE; private contiguous-window CSV export
-BRANCH: scrip-private-window-csv-562
-BASE: 4618d6f7bd950da04fb6db23d160de2653577eb7
+UNIT_ID: SCRIP-READER-HERO-TOP
+STATUS: PR_CANDIDATE; desktop introduction alignment
+BRANCH: scrip-reader-hero-top-alignment
+BASE: e048f8e5eafc22526ab6fff71623ed4a49cb7ab6
 
-ACCEPTANCE: stable two-row CSV with exact aggregate values, profile/identity and optional baseline/dispersion evidence; distinguish unavailable from zero, preserve create-only private output and existing formats. Two local regression methods passed on wheel modules matching the exact base Git blobs. Full hosted CI and later acceptance pending. No computation, corpus, Pages data or parity change.
+ACCEPTANCE: top-align the desktop introduction with the measured chart; retain mobile stacking, exact chart rows, navigation and print behavior. Exact branch-root preview artifact 16333930553 verified by provider SHA-256, CRC and CSS/index Git blobs. Local CSS structural checks passed; local browser navigation refused (ERR_BLOCKED_BY_ADMINISTRATOR), visual verification and full hosted suite pending. No measured-data, corpus, or parity change.
 
 ## Next user-visible milestone and compact queue
 

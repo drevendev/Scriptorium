@@ -120,6 +120,28 @@ function staticServer() {
   });
 }
 
+// Keep the introduction at the top even as the measured chart grows.
+async function checkHeroAlignment(page, label) {
+  const geometry = await page.evaluate(() => {
+    const copy = document.querySelector(".hero-copy").getBoundingClientRect();
+    const chart = document.querySelector(".hero-visual").getBoundingClientRect();
+    return {
+      stacked: matchMedia("(max-width: 1000px)").matches,
+      copyTop: copy.top, copyBottom: copy.bottom, copyRight: copy.right,
+      chartTop: chart.top, chartLeft: chart.left,
+    };
+  });
+  if (geometry.stacked) {
+    assert.ok(geometry.chartTop >= geometry.copyBottom - 1,
+      label + ": chart follows the introduction on narrow screens");
+  } else {
+    assert.ok(Math.abs(geometry.copyTop - geometry.chartTop) <= 1,
+      label + ": introduction and chart must start together; got " + JSON.stringify(geometry));
+    assert.ok(geometry.copyRight <= geometry.chartLeft + 1,
+      label + ": desktop introduction must not overlap the chart");
+  }
+}
+
 async function inspectHome(page, origin, tag, evidenceDir = output) {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -131,6 +153,7 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.equal(await page.locator("#reader-data-status").getAttribute("data-state"),
     "ready", tag + ": verified snapshot enables controls");
   assert.match(await page.locator("#reader-data-status").innerText(), /11 измеренных редакций/);
+  await checkHeroAlignment(page, tag);
   // The actual Reader table, not a reimplemented filter: unordered words,
   // honest zero-result feedback, and restoration of all frozen Anna rows.
   const metricSearch=page.locator("#search-metric");
@@ -972,6 +995,7 @@ async function main() {
     assert.equal(await noJs.locator("#chart-table-rows tr").count(), 11);
     assert.equal(await noJs.locator("#retry-reader-data").isHidden(), true,
       "No-JavaScript Reader must not show an inert retry control");
+    await checkHeroAlignment(noJs, "no-JS screen");
     await checkChartStripeContrast(noJs, "no-JS screen");
     assert.equal(await noJs.locator('[data-chart="fantlab.dialogue.share_percent"]').isDisabled(), true);
     // The Trusov source-coverage disclosure must print all three pinned Page

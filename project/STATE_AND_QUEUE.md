@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 697
+STATE_REVISION: 698
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-08
-LAST_RESULT: #757 merged at 53faa09f; separate Dog-Colored Road offline preflight candidate (no new measurement).
+LAST_COMMITTED_RUN_AT: 2026-12-09
+LAST_RESULT: #758 merged at 20cd5c47; private equal-token richness CSV candidate (no new measurement).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-GVELESIANI-DOG-PREFLIGHT
-STATUS: PR_CANDIDATE; separate modern Russian source candidate
-BRANCH: scrip-gvelesiani-dog-preflight
-BASE: 53faa09f343f9ce73fc38d41f1175fc07affe7c8
+UNIT_ID: SCRIP-PRIVATE-RICHNESS-CSV-562
+STATUS: PR_CANDIDATE; private Reader export
+BRANCH: scrip-private-richness-csv-562
+BASE: 20cd5c470c43a1803e1bb01421ab0bed48c8dcab
 
-ACCEPTANCE: distinct edition, exact raw and collapsed-body pins, unique ordered prologue/epilogue/composition-date/license/certificate controls, no source output, separate layout and author-only/rights holds. Three focused Python 3.13.5 synthetic tests pass; actual authorized HTML replay NOT_RUN (local DNS). Full CI and later review required; no corpus or parity promotion.
+ACCEPTANCE: deterministic private CSV, one row per sample size, six-decimal metrics, blank missing cells, explicit status, profile and normalized witness evidence; no source forms or paths, no overwrite. Local isolated renderer: 16 synthetic cases PASS; full checkout unavailable (DNS), integrated CI and later exact-head acceptance required. JSON/Markdown defaults, public data, corpus and parity unchanged.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P2 held | Modern Russian Dog-Colored Road candidate | After this preflight is reviewed, verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
+| P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |
 | P1 held | #723 Pallada retrospective | New independent visual evidence for pages 534/535/573 before body cut | #737 merged; no repeat of unchanged title search |

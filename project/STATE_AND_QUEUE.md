@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 702
+STATE_REVISION: 703
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #762 merged at d21b3bd1 and post-merge Pages/Reader verified; compact high-diversity lexical contrast pool (candidate, no new measurement).
+LAST_RESULT: #763 merged at fc7914e0; post-merge Pages/Reader push workflows succeeded. Reject impossible support in stored lexical reports (candidate).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-COMPACT-CONTRAST-POOL-562
-STATUS: PR_CANDIDATE; reduce high-diversity contrast allocations
-BRANCH: scrip-compact-contrast-pool-562
-BASE: d21b3bd1c26ae8fd34cca1fe442efe73eed48495
+UNIT_ID: SCRIP-LEXICAL-IDENTICAL-SUPPORT-562
+STATUS: PR_CANDIDATE; reject impossible identical-text support and token counts
+BRANCH: scrip-lexical-identical-support-562
+BASE: fc7914e07522ca424db87452fa399e270af55ee2
 
-ACCEPTANCE: preserve exact v1 aggregate calculations, deterministic sorted contribution order, source-free outputs and missingness. Local exact-base wheel comparison: 256 synthetic pairs across four formats byte-identical, three additional 45,000-form-per-input controls byte-identical; three regression methods passed. Full hosted CI and later acceptance pending. No profile, corpus, Pages data or parity change.
+ACCEPTANCE: preserve valid v1 report bytes and reject impossible support for identical normalized digests, doubled-frequency rarity, and positive token counts with zero forms. Four local regression methods passed on an exact-base wheel; 2,048 rendered outputs identical (current and legacy). Full hosted CI and later acceptance pending. No computation, corpus, Pages data or parity change.
 
 ## Next user-visible milestone and compact queue
 

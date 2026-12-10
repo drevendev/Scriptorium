@@ -132,4 +132,4 @@ async function inspectRobinson(page,origin,screenshots,tag){
   await inspectDownload(page,expected,tag+": after lexical downloads and table focus");
   if(freshErrors.length)throw new AggregateError(freshErrors,"Fresh Reader paths failed");
 }
-module.exports={inspectRobinson};
+module.exports={inspectRobinson,settleGeometry};

@@ -1,7 +1,10 @@
 """Regression for the published, no-JavaScript 29-metric reader guide."""
 from __future__ import annotations
 
+import csv
+from decimal import Decimal
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
 import unittest
@@ -59,6 +62,81 @@ class PublishedMetricGuideTests(unittest.TestCase):
         self.assertIn("Расширение Scriptorium", page)
         self.assertNotIn("<script", page.lower())
         self.assertTrue(all(h and not h.startswith(("javascript:", "data:")) for h in parser.links))
+
+    def test_metric_guide_coverage_matches_public_snapshot_and_csv(self):
+        page = (ROOT / "metrics.html").read_text(encoding="utf-8")
+        snapshot = json.loads((ROOT / "assets/evidence-snapshot.json").read_text(encoding="utf-8"))
+        books = [b for b in snapshot["books"] if b["text_status"] == "measured"]
+        keys = {b["key"] for b in books}
+        self.assertEqual(len(keys), len(books))
+        statuses = {}
+        for book in books:
+            for metric in book["metrics"]:
+                key = (book["key"], metric["id"])
+                self.assertIn(metric["id"], METRIC_LABELS)
+                self.assertNotIn(key, statuses)
+                status = metric["status"]
+                self.assertIn(status, {"measured", "not_run", "unavailable"})
+                if status == "measured":
+                    self.assertIsNotNone(metric["actual"])
+                    self.assertTrue(Decimal(str(metric["actual"])).is_finite())
+                else:
+                    self.assertIsNone(metric["actual"])
+                statuses[key] = status
+
+        csv_statuses = {}
+        with (ROOT / "assets/scriptorium-ru-measured-metrics.csv").open(
+            encoding="utf-8-sig", newline=""
+        ) as stream:
+            for row in csv.DictReader(stream):
+                key = (row["book_key"], row["metric_id"])
+                self.assertNotIn(key, csv_statuses)
+                csv_statuses[key] = row["actual_status"]
+                if row["actual_status"] == "measured":
+                    self.assertTrue(Decimal(row["actual"]).is_finite())
+                else:
+                    self.assertEqual(row["actual"], "")
+        self.assertEqual(statuses, csv_statuses)
+
+        total = [0, 0, 0, 0]
+        self.assertEqual(page.count('class="metric-coverage"'), len(METRIC_LABELS))
+        expected = {}
+        for metric in METRIC_LABELS:
+            values = [statuses.get((key, metric), "absent") for key in keys]
+            counts = [values.count(s) for s in ("measured", "not_run", "unavailable", "absent")]
+            total = [a + b for a, b in zip(total, counts)]
+            measured, not_run, unavailable, absent = counts
+            expected[metric] = (
+                f'<code>{metric}</code><span class="metric-coverage">'
+                f'<strong>Числа: {measured}/{len(keys)}</strong>'
+                f'<span>NOT_RUN: {not_run} · недоступно: {unavailable} · нет записи: {absent}</span>'
+                '</span></th>'
+            )
+
+        def verify_rows(markup):
+            for metric, fragment in expected.items():
+                with self.subTest(metric=metric):
+                    row = re.search(r'<tr id="metric-' + re.escape(metric) + r'"[^>]*>.*?</tr>',
+                                    markup, flags=re.DOTALL)
+                    if row is None or row.group(0).count(fragment) != 1:
+                        return False
+            return True
+
+        self.assertTrue(verify_rows(page))
+        # A missing dictionary observation is not a measured zero.
+        missing = expected["fantlab.vocabulary.active_dictionary"]
+        self.assertIn("Числа: 0/", missing)
+        self.assertFalse(verify_rows(page.replace(missing, missing.replace("Числа: 0/", "Числа: 1/"), 1)))
+        # Missing rows cannot disappear from the denominator.
+        self.assertEqual(sum(total), len(keys) * len(METRIC_LABELS))
+        self.assertEqual(total[0], snapshot["counts"]["numeric_total"])
+        self.assertEqual(total[1] + total[2], snapshot["counts"]["unavailable_total"])
+        self.assertIn(
+            f"{len(keys)} измеренных редакций × {len(METRIC_LABELS)} определений = "
+            f"{sum(total)} возможных наблюдений. Числа: {total[0]}; NOT_RUN: {total[1]}; "
+            f"недоступно: {total[2]}; нет записи: {total[3]}.",
+            page,
+        )
 
     def test_metric_deep_links_land_on_focusable_rows_without_tab_stops(self):
         """Each no-JS fragment can receive focus but is not a new Tab stop."""

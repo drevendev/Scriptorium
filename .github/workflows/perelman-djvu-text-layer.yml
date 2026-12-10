@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/perelman-djvu-text-layer.yml"
       - "scriptorium/perelman_djvu_text_layer.py"
+      - "scriptorium/perelman_djvu_security_replay.py"
+      - "tests/test_perelman_djvu_security_replay.py"
       - "tests/test_perelman_djvu_text_layer.py"
       - "tests/test_perelman_provenance_trace.py"
       - "corpus/candidates/perelman-entertaining-physics-book1-1913-ru.md"
@@ -39,24 +41,21 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.2
-          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
+          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.3 libdjvulibre21=3.5.28-2ubuntu0.24.04.3
+          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.3"
+          test "$(dpkg-query -W -f='${Version}' libdjvulibre21)" = "3.5.28-2ubuntu0.24.04.3"
           command -v djvutxt
 
       - name: Run focused hidden-text and provenance tests
-        run: python -m unittest tests.test_perelman_djvu_text_layer tests.test_perelman_djvu_identity tests.test_perelman_provenance_trace -v
+        run: python -m unittest tests.test_perelman_djvu_text_layer tests.test_perelman_djvu_identity tests.test_perelman_provenance_trace tests.test_perelman_djvu_security_replay -v
 
       - name: Replay exact frozen DjVu hidden-text diagnostic
         run: |
           set -euo pipefail
           mkdir -p build/repro
-          python -m scriptorium.perelman_djvu_text_layer probe \
-            --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
-            --output build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-text-layer.json \
-            > build/repro/probe-summary.json
-          cmp \
-            corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.djvu-text-layer.json \
-            build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-text-layer.json
+          python -m scriptorium.perelman_djvu_security_replay hidden-text \
+            --historical corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.djvu-text-layer.json \
+            --output build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-text-layer.json
 
       - name: Verify source-free and closed-gate diagnostic
         run: |

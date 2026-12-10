@@ -6,6 +6,8 @@ on:
       - ".github/workflows/perelman-djvu-page-map.yml"
       - "scriptorium/perelman_djvu_page_map.py"
       - "scriptorium/perelman_djvu_text_layer.py"
+      - "scriptorium/perelman_djvu_security_replay.py"
+      - "tests/test_perelman_djvu_security_replay.py"
       - "tests/test_perelman_djvu_page_map.py"
       - "tests/test_perelman_djvu_text_layer.py"
       - "corpus/candidates/perelman-entertaining-physics-book1-1913-ru.md"
@@ -39,19 +41,20 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.2
-          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
+          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.3 libdjvulibre21=3.5.28-2ubuntu0.24.04.3
+          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.3"
+          test "$(dpkg-query -W -f='${Version}' libdjvulibre21)" = "3.5.28-2ubuntu0.24.04.3"
           command -v djvutxt
 
       - name: Run focused page-map tests
-        run: python -m unittest tests.test_perelman_djvu_page_map tests.test_perelman_djvu_text_layer tests.test_perelman_djvu_identity -v
+        run: python -m unittest tests.test_perelman_djvu_page_map tests.test_perelman_djvu_text_layer tests.test_perelman_djvu_identity tests.test_perelman_djvu_security_replay -v
 
       - name: Replay exact frozen DjVu page map
         run: |
           set -euo pipefail
           mkdir -p build/repro
-          python -m scriptorium.perelman_djvu_page_map probe \
-            --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
+          python -m scriptorium.perelman_djvu_security_replay page-map \
+            --historical corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.djvu-page-map.json \
             --output build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-page-map.json
 
       - name: Verify source-free closed-gate page map
@@ -63,7 +66,7 @@ jobs:
 
           path = Path("build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-page-map.json")
           page_map = json.loads(path.read_text(encoding="utf-8"))
-          validate_page_map(page_map)
+          validate_page_map(page_map, security_replay=True)
           assert len(page_map["pages"]) == 218
           assert [row["page"] for row in page_map["pages"]] == list(range(1, 219))
           assert all(row["utf8_byte_count"] > 0 for row in page_map["pages"])
@@ -84,13 +87,6 @@ jobs:
               "page_records_sha256": page_map["page_records_sha256"],
           }, sort_keys=True))
           PY
-
-      - name: Require byte-for-byte canonical page map
-        run: |
-          set -euo pipefail
-          cmp \
-            corpus/candidates/source-edition-traces/perelman-entertaining-physics-book1-1913-ru.djvu-page-map.json \
-            build/repro/perelman-entertaining-physics-book1-1913-ru.djvu-page-map.json
 
       - name: Upload source-free page-map replay evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

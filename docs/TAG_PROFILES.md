@@ -102,6 +102,19 @@ python -m scriptorium.cohort_sensitivity \
   --format html --output /tmp/scriptorium-cohort-weighting.html
 ```
 
+With the installed Reader, no checkout or snapshot path is needed:
+
+```sh
+scriptorium cohort-weighting --format html --output cohort.html
+scriptorium cohort-weighting --format json --output cohort.json
+```
+
+The default reuses the measured-pair snapshot's exact Git blob and profile checks.
+`--snapshot PATH` still accepts an explicitly supplied source-free snapshot under
+the existing diagnostic validation; it does not imply the supplied bytes are the
+bundled snapshot. The original module invocation remains supported. Both formats
+are byte-identical to the explicit invocation on the exact bundled bytes.
+
 The self-contained private report compares both weights in five readable cards,
 shows both exclusion ranges and expands to all individual observations and 65
 exclusion folds using native keyboard-accessible disclosure controls. The exact

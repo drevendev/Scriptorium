@@ -144,12 +144,18 @@ def build_receipt(snapshot, *, snapshot_sha256):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--snapshot", type=Path, required=True)
+    parser.add_argument("--snapshot", type=Path, help="explicit source-free snapshot; defaults to the verified installed snapshot")
     parser.add_argument("--format", choices=("json", "html"), default="json")
     parser.add_argument("--output", type=Path, help="exclusive-create local report destination")
     args = parser.parse_args(argv)
     try:
-        raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
+        if args.snapshot is None:
+            from .measured_pair import _books, packaged_snapshot
+            raw = packaged_snapshot()
+            _books(raw)  # Reuse the installed snapshot's exact Git blob and profile checks.
+            snapshot = json.loads(raw)
+        else:
+            raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
         receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())
         if args.format == "html":
             from .cohort_sensitivity_html import render_built_receipt

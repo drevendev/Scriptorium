@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 705
+STATE_REVISION: 706
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-09
-LAST_RESULT: #765 merged at e048f8e5; desktop Reader introduction alignment candidate.
+LAST_COMMITTED_RUN_AT: 2026-12-10
+LAST_RESULT: #766 merged at 9068c319; scalar token aggregate allocation reduction candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-HERO-TOP
-STATUS: PR_CANDIDATE; desktop introduction alignment
-BRANCH: scrip-reader-hero-top-alignment
-BASE: e048f8e5eafc22526ab6fff71623ed4a49cb7ab6
+UNIT_ID: SCRIP-METRIC-STREAM-TOKEN-AGGREGATES
+STATUS: PR_CANDIDATE; scalar metrics and punctuation token streaming
+BRANCH: scrip-metrics-stream-token-aggregates
+BASE: 9068c3197a777893d0dc62e4039a2f6b190140bb
 
-ACCEPTANCE: top-align the desktop introduction with the measured chart; retain mobile stacking, exact chart rows, navigation and print behavior. Exact branch-root preview artifact 16333930553 verified by provider SHA-256, CRC and CSS/index Git blobs. Local CSS structural checks passed; local browser navigation refused (ERR_BLOCKED_BY_ADMINISTRATOR), visual verification and full hosted suite pending. No measured-data, corpus, or parity change.
+ACCEPTANCE: preserve all 29 fields, exact report bytes, profiles, word offsets and punctuation events; do not retain all word spans for count/length and sparse hyphen offsets. Local package blobs for metrics, text, dialogue and vocabulary match master. Two new tests passed; 486 complete JSON artifacts (243 inputs, with/without dictionary) matched the old implementation byte-for-byte; traced peak on the 100,000-repeated-word fixture fell from 38,931,647 to 3,603,171 bytes. Exact-head full CI and independent later review pending. No new corpus, metric definition, or Pages change.
 
 ## Next user-visible milestone and compact queue
 

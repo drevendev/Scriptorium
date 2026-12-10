@@ -6,6 +6,7 @@ inferred candidates, not a claim that FantLab uses the same segmentation.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Final
 import re
 
@@ -21,8 +22,12 @@ _INTERNAL_SEPARATOR_RE = re.compile(r"(?<!\s)\s+[—–-]\s+")
 def paragraph_spans(text: str) -> tuple[TextSpan, ...]:
     """Return non-blank LF-delimited paragraph/line spans into normalized text."""
 
+    return tuple(_iter_paragraph_spans(text))
+
+
+def _iter_paragraph_spans(text: str) -> Iterator[TextSpan]:
+    """Share the v1 paragraph scanner without collecting spans."""
     normalized = normalize_text(text)
-    spans: list[TextSpan] = []
     start = 0
 
     while True:
@@ -30,13 +35,11 @@ def paragraph_spans(text: str) -> tuple[TextSpan, ...]:
         end = len(normalized) if newline == -1 else newline
         span = _trimmed_span(normalized, start, end)
         if span is not None:
-            spans.append(span)
+            yield span
 
         if newline == -1:
             break
         start = newline + 1
-
-    return tuple(spans)
 
 
 def dialogue_spans(text: str) -> tuple[TextSpan, ...]:
@@ -48,13 +51,13 @@ def dialogue_spans(text: str) -> tuple[TextSpan, ...]:
     not classified as dialogue by this profile.
     """
 
-    return tuple(span for span in paragraph_spans(text) if _is_dialogue(span))
+    return tuple(span for span in _iter_paragraph_spans(text) if _is_dialogue(span))
 
 
 def narration_spans(text: str) -> tuple[TextSpan, ...]:
     """Return paragraph spans not classified as dialogue by the v1 candidate."""
 
-    return tuple(span for span in paragraph_spans(text) if not _is_dialogue(span))
+    return tuple(span for span in _iter_paragraph_spans(text) if not _is_dialogue(span))
 
 
 def author_remark_spans(text: str) -> tuple[TextSpan, ...]:
@@ -69,30 +72,33 @@ def author_remark_spans(text: str) -> tuple[TextSpan, ...]:
     """
 
     normalized = normalize_text(text)
-    remarks: list[TextSpan] = []
+    return tuple(
+        remark
+        for paragraph in _iter_paragraph_spans(normalized)
+        if _is_dialogue(paragraph)
+        for remark in _iter_author_remarks(normalized, paragraph)
+    )
 
-    for paragraph in dialogue_spans(normalized):
-        body_start = paragraph.start + 1
-        while body_start < paragraph.end and normalized[body_start].isspace():
-            body_start += 1
 
-        separators = list(
-            _INTERNAL_SEPARATOR_RE.finditer(normalized, body_start, paragraph.end)
-        )
-        for index, separator in enumerate(separators):
-            if index % 2:
-                continue
+def _iter_author_remarks(normalized: str, paragraph: TextSpan) -> Iterator[TextSpan]:
+    """Yield alternating author spans in one known dialogue paragraph."""
+    body_start = paragraph.start + 1
+    while body_start < paragraph.end and normalized[body_start].isspace():
+        body_start += 1
+
+    segment_start = None
+    for separator in _INTERNAL_SEPARATOR_RE.finditer(normalized, body_start, paragraph.end):
+        if segment_start is None:
             segment_start = separator.end()
-            segment_end = (
-                separators[index + 1].start()
-                if index + 1 < len(separators)
-                else paragraph.end
-            )
-            span = _trimmed_span(normalized, segment_start, segment_end)
+        else:
+            span = _trimmed_span(normalized, segment_start, separator.start())
             if span is not None:
-                remarks.append(span)
-
-    return tuple(remarks)
+                yield span
+            segment_start = None
+    if segment_start is not None:
+        span = _trimmed_span(normalized, segment_start, paragraph.end)
+        if span is not None:
+            yield span
 
 
 def _is_dialogue(span: TextSpan) -> bool:

@@ -14,9 +14,9 @@ from typing import Final
 
 from .dialogue import (
     DIALOGUE_PROFILE,
-    author_remark_spans,
-    dialogue_spans,
-    narration_spans,
+    _is_dialogue,
+    _iter_author_remarks,
+    _iter_paragraph_spans,
 )
 from .text import NORMALIZATION_PROFILE, _iter_sentence_spans, _iter_word_tokens, normalize_text
 from .vocabulary import VOCABULARY_PROFILE, analyze_vocabulary
@@ -170,18 +170,23 @@ def analyze_deterministic_metrics(
         word_characters += len(token.text)
     sentence_characters, sentence_count = _sentence_totals((normalized,))
 
-    narration = narration_spans(normalized)
-    dialogue = dialogue_spans(normalized)
-    author_remarks = author_remark_spans(normalized)
-
-    narration_characters, narration_count = _sentence_totals(span.text for span in narration)
-    dialogue_sentence_characters, dialogue_count = _sentence_totals(span.text for span in dialogue)
-
+    narration_characters = narration_count = 0
+    dialogue_sentence_characters = dialogue_count = 0
+    dialogue_characters = author_remark_characters = 0
+    for paragraph in _iter_paragraph_spans(normalized):
+        characters, count = _sentence_totals((paragraph.text,))
+        if _is_dialogue(paragraph):
+            dialogue_sentence_characters += characters
+            dialogue_count += count
+            dialogue_characters += _non_whitespace_count(paragraph.text)
+            author_remark_characters += sum(
+                _non_whitespace_count(remark.text)
+                for remark in _iter_author_remarks(normalized, paragraph)
+            )
+        else:
+            narration_characters += characters
+            narration_count += count
     non_whitespace_characters = _non_whitespace_count(normalized)
-    dialogue_characters = sum(_non_whitespace_count(span.text) for span in dialogue)
-    author_remark_characters = sum(
-        _non_whitespace_count(span.text) for span in author_remarks
-    )
     vocabulary = analyze_vocabulary(
         normalized,
         dictionary_words=dictionary_words,

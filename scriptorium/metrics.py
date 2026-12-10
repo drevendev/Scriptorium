@@ -18,7 +18,7 @@ from .dialogue import (
     dialogue_spans,
     narration_spans,
 )
-from .text import NORMALIZATION_PROFILE, TextSpan, _iter_word_tokens, normalize_text, sentence_spans
+from .text import NORMALIZATION_PROFILE, _iter_sentence_spans, _iter_word_tokens, normalize_text
 from .vocabulary import VOCABULARY_PROFILE, analyze_vocabulary
 
 
@@ -168,15 +168,14 @@ def analyze_deterministic_metrics(
     for token in _iter_word_tokens(normalized):
         word_count += 1
         word_characters += len(token.text)
-    sentences = sentence_spans(normalized)
-    sentence_count = len(sentences)
+    sentence_characters, sentence_count = _sentence_totals((normalized,))
 
     narration = narration_spans(normalized)
     dialogue = dialogue_spans(normalized)
     author_remarks = author_remark_spans(normalized)
 
-    narration_sentence_lengths = _sentence_lengths(narration)
-    dialogue_sentence_lengths = _sentence_lengths(dialogue)
+    narration_characters, narration_count = _sentence_totals(span.text for span in narration)
+    dialogue_sentence_characters, dialogue_count = _sentence_totals(span.text for span in dialogue)
 
     non_whitespace_characters = _non_whitespace_count(normalized)
     dialogue_characters = sum(_non_whitespace_count(span.text) for span in dialogue)
@@ -200,15 +199,15 @@ def analyze_deterministic_metrics(
             "fantlab.general.mean_word_length_chars",
         ),
         "fantlab.general.mean_sentence_length_chars": _metric(
-            _safe_mean(sum(len(sentence.text) for sentence in sentences), sentence_count),
+            _safe_mean(sentence_characters, sentence_count),
             "fantlab.general.mean_sentence_length_chars",
         ),
         "fantlab.dialogue.mean_narration_sentence_length_chars": _metric(
-            _safe_mean(sum(narration_sentence_lengths), len(narration_sentence_lengths)),
+            _safe_mean(narration_characters, narration_count),
             "fantlab.dialogue.mean_narration_sentence_length_chars",
         ),
         "fantlab.dialogue.mean_dialogue_sentence_length_chars": _metric(
-            _safe_mean(sum(dialogue_sentence_lengths), len(dialogue_sentence_lengths)),
+            _safe_mean(dialogue_sentence_characters, dialogue_count),
             "fantlab.dialogue.mean_dialogue_sentence_length_chars",
         ),
         "fantlab.dialogue.share_percent": _metric(
@@ -309,11 +308,14 @@ def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:
     return frozenset(offsets)
 
 
-def _sentence_lengths(paragraphs: tuple[TextSpan, ...]) -> list[int]:
-    lengths: list[int] = []
-    for paragraph in paragraphs:
-        lengths.extend(len(sentence.text) for sentence in sentence_spans(paragraph.text))
-    return lengths
+def _sentence_totals(texts: Iterable[str]) -> tuple[int, int]:
+    """Return total sentence characters and count without retaining sentence spans."""
+    total = count = 0
+    for text in texts:
+        for sentence in _iter_sentence_spans(text):
+            total += len(sentence.text)
+            count += 1
+    return total, count
 
 
 def _non_whitespace_count(text: str) -> int:

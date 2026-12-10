@@ -78,30 +78,32 @@ def sentence_spans(text: str) -> tuple[TextSpan, ...]:
     sentence-boundary behavior.
     """
 
+    return tuple(_iter_sentence_spans(text))
+
+
+def _iter_sentence_spans(text: str) -> Iterator[TextSpan]:
+    """Share text-v1 sentence segmentation with scalar aggregation callers."""
     normalized = normalize_text(text)
-    spans: list[TextSpan] = []
     cursor = 0
 
     for match in _SENTENCE_END_RE.finditer(normalized):
-        _append_trimmed_span(spans, normalized, cursor, match.end())
+        span = _trimmed_sentence_span(normalized, cursor, match.end())
+        if span is not None:
+            yield span
         cursor = match.end()
 
-    _append_trimmed_span(spans, normalized, cursor, len(normalized))
-    return tuple(spans)
+    span = _trimmed_sentence_span(normalized, cursor, len(normalized))
+    if span is not None:
+        yield span
 
 
-def _append_trimmed_span(
-    spans: list[TextSpan],
-    text: str,
-    start: int,
-    end: int,
-) -> None:
+def _trimmed_sentence_span(text: str, start: int, end: int) -> TextSpan | None:
     segment = text[start:end]
     if not segment.strip():
-        return
+        return None
 
     left_trim = len(segment) - len(segment.lstrip())
     right_trimmed_length = len(segment.rstrip())
     trimmed_start = start + left_trim
     trimmed_end = start + right_trimmed_length
-    spans.append(TextSpan(text[trimmed_start:trimmed_end], trimmed_start, trimmed_end))
+    return TextSpan(text[trimmed_start:trimmed_end], trimmed_start, trimmed_end)

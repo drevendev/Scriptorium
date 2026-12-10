@@ -1,6 +1,6 @@
 # Scriptorium · Literary language reader
 
-**See a book's language, not a made-up quality score.** Scriptorium is an open-source, Russian-first literary analyzer. Compare dialogue, sentence rhythm, vocabulary and punctuation across measured editions — or analyze your own UTF-8 text / EPUB **locally**, without uploading it.
+**See a book's language, not a made-up quality score.** Scriptorium is a Russian-first literary analyzer with a public repository. Compare dialogue, sentence rhythm, vocabulary and punctuation across measured editions — or analyze your own UTF-8 text / EPUB **locally**, without uploading it.
 
 **[Explore the Russian Reader →](https://drevendev.github.io/Scriptorium/)** · [See the real measured Robinson Crusoe translation](https://drevendev.github.io/Scriptorium/?book=shishmareva#measurements) · [Compare two Russian books](https://drevendev.github.io/Scriptorium/?left=anna&right=beketova&pair_metric=fantlab.punctuation.dash.per_1000_words#pairs)
 

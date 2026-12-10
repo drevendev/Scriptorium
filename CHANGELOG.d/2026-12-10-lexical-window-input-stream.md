@@ -1,0 +1,5 @@
+# Stream private contiguous lexical-window input
+
+- Reuse the lazy text-v1 lexical iterator and a bounded rolling deque; retain only whole-input form frequencies and the current window, including short inputs with no complete windows. Reuse frequencies for the optional random-position baseline. Public tuple APIs, dictionary-filtered UASZ candidates, profile IDs and all output formats remain unchanged.
+- Local Python 3.13.5: four new regressions PASS; 8,640 JSON/Markdown/CSV/HTML outputs identical (SHA-256 sequence f231566ef4effd1e016618c52d521bd2ae349aa793e7305f46657df9163ae510); 90 dictionary series/mean oracles identical. Synthetic 100,000-token private report traced peak 8,400,904 -> 1,201,376 bytes; 30,000 unique forms 5,180,516 -> 4,236,847 bytes. Full CI and later review pending; no corpus, profile or Pages change.
+- Allocation peaks are tracemalloc on synthetic fixtures, not RSS or a universal memory bound. Whole-input distinct forms still require memory. #768 confirmed merged; no new dataset or parity claim.

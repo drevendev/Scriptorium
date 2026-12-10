@@ -37,6 +37,20 @@ def main():
         assert data["source"]["raw_sha256"] == hashlib.sha256(raw).hexdigest()
         assert len(list(csv.DictReader(io.StringIO((root / "report.csv").read_text(encoding="utf-8"))))) == 29
 
+        assert "cohort-weighting" in run("--help").stdout
+        for kind in ("json", "html"):
+            named, legacy = root / f"cohort.{kind}", root / f"cohort-legacy.{kind}"
+            run("cohort-weighting", "--format", kind, "--output", named)
+            subprocess.run([sys.executable, "-I", "-m", "scriptorium.cohort_sensitivity",
+                            "--snapshot", str(repo / "scriptorium/data/evidence-snapshot.json"),
+                            "--format", kind, "--output", str(legacy)],
+                           check=True, capture_output=True, timeout=60)
+            assert named.read_bytes() == legacy.read_bytes()
+        cohort = json.loads((root / "cohort.json").read_text(encoding="utf-8"))
+        assert len(cohort["works"]) == 8 and len(cohort["metrics"]) == 5
+        assert not cohort["scientific_boundary"]["public_release_ready"]
+        assert (root / "cohort.html").read_bytes().count(b'<th scope="row">') == 105
+
         assert "lexical-windows" in run("--help").stdout
         left, right = root / "window-left.txt", root / "window-right.txt"
         left.write_text("А А А Б Б Б", encoding="utf-8")

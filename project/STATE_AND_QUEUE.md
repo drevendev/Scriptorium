@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 709
+STATE_REVISION: 710
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-10
-LAST_RESULT: #769 merged at 1d7caf9e; scalar dialogue aggregation streaming candidate.
+LAST_RESULT: #770 merged at 1aee1b96; installed private cohort weighting candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-STREAM-DIALOGUE-AGGREGATES
-STATUS: PR_CANDIDATE; single-pass paragraph and remark aggregation
-BRANCH: scrip-stream-dialogue-aggregates
-BASE: 1d7caf9eacd6b6b672021fd7b6d96e8ccc51a237
+UNIT_ID: SCRIP-TAG-COHORT-WEIGHTING-CLI
+STATUS: PR_CANDIDATE; installed offline access to existing private diagnostic
+BRANCH: scrip-cohort-weighting-cli-563
+BASE: 1aee1b96a52f8e263923d516fd519906e7938d7e
 
-ACCEPTANCE: preserve the four inferred dialogue fields, all 29 metric values and profile IDs, public tuple spans and normalized offsets. Local Python 3.13.5: two new regressions PASS (300 scalar oracle cases); 2,400 complete JSON reports identical across 1,200 synthetic inputs with/without dictionary; ordered public paragraph/dialogue/narration/remark spans identical. Report digest a07fd08815184e23ef0cb5a3415b2b51976817e6ffe3f50f574efb80b755c09b; span digest 8aa372f338d7c32a8f64cb4391d1f6bc5931ce0d4d1142e1de0e0fd42d4643d4. Full-analysis traced peak bytes: 30,000 short paragraphs 13,505,622 -> 1,668,696; one dialogue paragraph with 40,000 separators 9,082,781 -> 485,671. Synthetic tracemalloc, not RSS. Four exact base module blobs matched retained Reader wheel; three candidate code/test blobs match executed files. Full exact-head CI and separate later acceptance pending.
+ACCEPTANCE: expose cohort-weighting (JSON/HTML) without a checkout, reusing verified installed snapshot identity and existing diagnostic renderer, preserve explicit snapshot mode and create-only outputs. Local Python 3.13.5: three regression tests PASS; default output byte-identical to the previous explicit invocation in both formats; six base Git blobs verified from retained wheel. Eight selected original-Russian editions, five metrics, 65 exclusion folds; no new genre labels, corpus, rights clearance or parity. Full hosted suite and later independent acceptance pending.
 
 ## Next user-visible milestone and compact queue
 

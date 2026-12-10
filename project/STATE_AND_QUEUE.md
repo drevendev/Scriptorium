@@ -1,19 +1,20 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 707
+STATE_REVISION: 708
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-10
-LAST_RESULT: #767 merged at 4008d7af; sentence aggregate allocation reduction candidate.
+LAST_RESULT: #768 merged at 5e7ee15a; private contiguous-window input streaming candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-STREAM-SENTENCE-AGGREGATES
-STATUS: PR_CANDIDATE; scalar sentence aggregation
-BRANCH: scrip-metrics-stream-sentences
-BASE: 4008d7aff016ce20193631588f894d97254b213b
+UNIT_ID: SCRIP-LEXICAL-WINDOW-INPUT-STREAM
+STATUS: PR_CANDIDATE; private complete-window input streaming
+BRANCH: scrip-lexical-window-input-stream-562
+BASE: 5e7ee15a899c1993548f56a134cd5d612620b4f8
 
-ACCEPTANCE: preserve text-v1 public sentence spans, offsets, all 29 report fields and profile identities; stream general, narration and dialogue sentence counts/lengths. Local Python 3.13.5: four base module blobs matched the retained wheel, three regression tests passed; 547 span sequences and 1,094 complete JSON reports matched the old implementation by SHA-256. Synthetic 50,000-short-sentence full-analysis allocation peak 20,037,615 -> 1,004,717 bytes (tracemalloc, not RSS). Full exact-head CI and independent later review pending. No new corpus, metric definition, or Pages change.
+ACCEPTANCE: preserve all existing report formats, exact rolling-window counts, dictionary-dependent series/means, missingness and v1 profiles; retain one window plus whole-input frequencies. Local Python 3.13.5: four new regressions PASS; 8,640 JSON/Markdown/CSV/HTML outputs identical (SHA-256 sequence f231566ef4effd1e016618c52d521bd2ae349aa793e7305f46657df9163ae510); 90 dictionary series/mean oracles identical. Synthetic 100,000-token private report traced peak 8,400,904 -> 1,201,376 bytes; 30,000 unique forms 5,180,516 -> 4,236,847 bytes. Full CI and later review pending; no corpus, profile or Pages change.
+
 
 ## Next user-visible milestone and compact queue
 

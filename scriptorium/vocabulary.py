@@ -8,9 +8,10 @@ compatibility evidence.
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Iterable, Iterator, Sequence
 from hashlib import sha256
+from itertools import islice
 import json
 from typing import Final
 from unicodedata import normalize as normalize_unicode
@@ -79,44 +80,38 @@ def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:
 
 
 def _iter_rolling_unique_counts(
-    lexemes: Sequence[str],
+    lexemes: Iterable[str],
     window_size: int,
     *,
     dictionary_lexemes: frozenset[str] | set[str] | None = None,
 ) -> Iterator[int]:
-    """Yield distinct counts for complete step-1 windows; None counts every form."""
+    """Yield distinct counts from one pass, retaining at most one window."""
     if window_size <= 0:
         raise ValueError("window_size must be positive")
-    if len(lexemes) < window_size:
+    if isinstance(lexemes, Sequence) and len(lexemes) < window_size:
+        return
+    stream = iter(lexemes)
+    window = deque(islice(stream, window_size))
+    if len(window) < window_size:
         return
 
     dictionary = dictionary_lexemes
     counts: Counter[str] = Counter()
-    unique_dictionary = 0
+    for lexeme in window:
+        if dictionary is None or lexeme in dictionary:
+            counts[lexeme] += 1
 
-    for lexeme in lexemes[:window_size]:
-        if dictionary is not None and lexeme not in dictionary:
-            continue
-        if counts[lexeme] == 0:
-            unique_dictionary += 1
-        counts[lexeme] += 1
-
-    yield unique_dictionary
-    for start in range(1, len(lexemes) - window_size + 1):
-        outgoing = lexemes[start - 1]
+    yield len(counts)
+    for incoming in stream:
+        outgoing = window.popleft()
         if dictionary is None or outgoing in dictionary:
             counts[outgoing] -= 1
             if counts[outgoing] == 0:
-                unique_dictionary -= 1
                 del counts[outgoing]
-
-        incoming = lexemes[start + window_size - 1]
+        window.append(incoming)
         if dictionary is None or incoming in dictionary:
-            if counts[incoming] == 0:
-                unique_dictionary += 1
             counts[incoming] += 1
-
-        yield unique_dictionary
+        yield len(counts)
 
 
 def _validate_dictionary_window(window_size: int, dictionary_lexemes: frozenset[str] | set[str]) -> None:

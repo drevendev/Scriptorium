@@ -1,10 +1,11 @@
 """Descriptive contiguous-window surface-form richness (not FantLab UASZ)."""
 from __future__ import annotations
 
+from collections import Counter
 from hashlib import sha256
 
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, vocabulary_lexemes, _iter_rolling_unique_counts
+from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes, _iter_rolling_unique_counts
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
@@ -75,11 +76,11 @@ def summarize(lexemes, window_size: int = DEFAULT_WINDOW, *, include_dispersion:
 
 def _random_baseline(lexemes, window_size: int, observed_mean: float | None) -> dict:
     """Compare a complete-window mean to the same-size random-position expectation."""
-    from collections import Counter
     from decimal import Decimal, ROUND_HALF_EVEN, localcontext
     from .lexical_richness import expected_distinct
 
-    expected = expected_distinct(Counter(lexemes).values(), window_size)
+    frequencies = lexemes if isinstance(lexemes, Counter) else Counter(lexemes)
+    expected = expected_distinct(frequencies.values(), window_size)
     if expected is None and observed_mean is None:
         return {"status": "INSUFFICIENT_TOKENS", "expected_distinct_forms": None,
                 "mean_minus_expected_forms": None, "mean_minus_expected_percent": None}
@@ -108,17 +109,23 @@ def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
         if type(text) is not str or len(text.encode("utf-8")) > MAX_ANALYSIS_BYTES:
             raise ValueError("input must be bounded UTF-8 text")
         normalized = normalize_text(text)
-        lexemes = vocabulary_lexemes(normalized)
-        summary = summarize(lexemes, window_size, include_dispersion=include_dispersion)
+        frequencies: Counter[str] = Counter()
+
+        def tracked_lexemes():
+            for lexeme in _iter_vocabulary_lexemes(normalized):
+                frequencies[lexeme] += 1
+                yield lexeme
+
+        summary = summarize(tracked_lexemes(), window_size, include_dispersion=include_dispersion)
         witness = {
             "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
             "characters_including_spaces": len(normalized),
-            "word_tokens": len(lexemes),
-            "distinct_forms": len(set(lexemes)),
+            "word_tokens": frequencies.total(),
+            "distinct_forms": len(frequencies),
             "meets_300000_character_floor": len(normalized) >= REPRESENTATIVE_CHARACTERS,
             "summary": summary,
         }
-        baseline = (_random_baseline(lexemes, window_size, summary["mean_distinct_forms"])
+        baseline = (_random_baseline(frequencies, window_size, summary["mean_distinct_forms"])
                     if include_random_baseline else None)
         return witness, baseline
 

@@ -18,7 +18,7 @@ from .dialogue import (
     dialogue_spans,
     narration_spans,
 )
-from .text import NORMALIZATION_PROFILE, TextSpan, normalize_text, sentence_spans, word_tokens
+from .text import NORMALIZATION_PROFILE, TextSpan, _iter_word_tokens, normalize_text, sentence_spans
 from .vocabulary import VOCABULARY_PROFILE, analyze_vocabulary
 
 
@@ -164,9 +164,11 @@ def analyze_deterministic_metrics(
     """
 
     normalized = normalize_text(text)
-    words = word_tokens(normalized)
+    word_count = word_characters = 0
+    for token in _iter_word_tokens(normalized):
+        word_count += 1
+        word_characters += len(token.text)
     sentences = sentence_spans(normalized)
-    word_count = len(words)
     sentence_count = len(sentences)
 
     narration = narration_spans(normalized)
@@ -194,7 +196,7 @@ def analyze_deterministic_metrics(
             sentence_count, "scriptorium.general.sentences"
         ),
         "fantlab.general.mean_word_length_chars": _metric(
-            _safe_mean(sum(len(token.text) for token in words), word_count),
+            _safe_mean(word_characters, word_count),
             "fantlab.general.mean_word_length_chars",
         ),
         "fantlab.general.mean_sentence_length_chars": _metric(
@@ -300,7 +302,7 @@ def punctuation_counts(text: str) -> dict[str, int]:
 
 def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:
     offsets: set[int] = set()
-    for token in word_tokens(text):
+    for token in _iter_word_tokens(text):
         for relative_index, character in enumerate(token.text):
             if character == "-":
                 offsets.add(token.start + relative_index)

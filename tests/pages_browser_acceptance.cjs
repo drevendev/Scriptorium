@@ -774,6 +774,8 @@ async function inspectLive() {
       "#metric-fantlab.dialogue.share_percent", { waitUntil: "networkidle" });
     assert.equal(glossaryResponse.status(), 200);
     assert.equal(await glossary.locator('tr[id^="metric-"]').count(), 29);
+    assert.equal(await glossary.locator(".metric-coverage").count(), 29);
+    assert.ok(await glossary.locator("#metric-coverage-summary").isVisible());
     await glossary.screenshot({ path: path.join(evidenceDir, "live-metric-glossary.png"),
       fullPage: true, animations: "disabled" });
     const voice = await context.newPage();
@@ -1082,6 +1084,27 @@ async function main() {
     assert.equal(await targets.count(), 29);
     assert.equal(await glossary.locator('[id="metric-fantlab.dialogue.share_percent"]')
       .getAttribute("tabindex"), "-1");
+    assert.equal(await glossary.locator(".metric-coverage").count(), 29);
+    assert.ok(await glossary.locator("#metric-coverage-summary").isVisible());
+    const mobileGlossary = await browser.newPage({
+      javaScriptEnabled: false, viewport: { width: 390, height: 844 },
+    });
+    try {
+      assert.equal((await mobileGlossary.goto(origin + "/metrics.html#metric-fantlab.vocabulary.active_dictionary",
+        { waitUntil: "networkidle" })).status(), 200);
+      assert.equal(await mobileGlossary.locator(".metric-coverage").count(), 29);
+      const dictionaryCoverage = mobileGlossary.locator('[id="metric-fantlab.vocabulary.active_dictionary"] .metric-coverage');
+      assert.ok(await dictionaryCoverage.isVisible());
+      assert.ok((await dictionaryCoverage.innerText()).includes("Числа: 0/"));
+      assert.equal(await mobileGlossary.evaluate(() =>
+        document.documentElement.scrollWidth <= window.innerWidth + 1), true,
+        "glossary scroll must stay inside table regions");
+      await dictionaryCoverage.scrollIntoViewIfNeeded();
+      await mobileGlossary.screenshot({ path: path.join(output, "metric-glossary-mobile-coverage.png"),
+        animations: "disabled" });
+    } finally {
+      await mobileGlossary.close();
+    }
     await glossary.screenshot({ path: path.join(output, "metric-glossary.png"),
       fullPage: true, animations: "disabled" });
 

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 710
+STATE_REVISION: 711
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-10
-LAST_RESULT: #770 merged at 1aee1b96; installed private cohort weighting candidate.
+LAST_RESULT: #771 merged at e502574d; #772 merged at 73abde88; public glossary coverage candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-TAG-COHORT-WEIGHTING-CLI
-STATUS: PR_CANDIDATE; installed offline access to existing private diagnostic
-BRANCH: scrip-cohort-weighting-cli-563
-BASE: 1aee1b96a52f8e263923d516fd519906e7938d7e
+UNIT_ID: SCRIP-SITE-METRIC-GLOSSARY-COVERAGE
+STATUS: PR_CANDIDATE; exact per-definition catalogue coverage without JavaScript
+BRANCH: scrip-reader-glossary-coverage-20261210
+BASE: 73abde8823c3bccfd407078a2e56f373a7ba5773
 
-ACCEPTANCE: expose cohort-weighting (JSON/HTML) without a checkout, reusing verified installed snapshot identity and existing diagnostic renderer, preserve explicit snapshot mode and create-only outputs. Local Python 3.13.5: three regression tests PASS; default output byte-identical to the previous explicit invocation in both formats; six base Git blobs verified from retained wheel. Eight selected original-Russian editions, five metrics, 65 exclusion folds; no new genre labels, corpus, rights clearance or parity. Full hosted suite and later independent acceptance pending.
+ACCEPTANCE: all 29 definition rows distinguish numeric/NOT_RUN/unavailable/absent across the 11 measured editions, reconcile the 319 possible observations against the public snapshot and CSV, preserve fragment links and mobile table scrolling. Connector-side exact source reconciliation: 298 stored rows (249 numeric, 46 NOT_RUN, 3 unavailable), 21 absent. Local checkout DNS unavailable; full CI, real browser inspection and independent later-run acceptance pending. #771 and #772 are merged; no private cohort publication, source rights promotion or M2 change.
 
 ## Next user-visible milestone and compact queue
 

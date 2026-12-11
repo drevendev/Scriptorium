@@ -166,6 +166,48 @@ def mean_unique_dictionary_words(
     )) / window_count
 
 
+def _dictionary_vocabulary_summary(
+    lexemes: Iterable[str],
+    dictionary: frozenset[str],
+    window_sizes: tuple[int, ...],
+) -> tuple[int, int, dict[int, float | None]]:
+    """Sum complete-window membership via gaps, retaining distinct forms only.
+
+    For each observed dictionary form, a gap of g tokens without that form
+    contributes max(0, g - w + 1) absent windows of width w. The prefix,
+    internal gaps and suffix partition all windows not containing the form.
+    Subtract their counts from the total possible form/window memberships.
+    All arithmetic is integer until the same final division as the v1 mean.
+    """
+    last_seen: dict[str, int] = {}
+    other: set[str] = set()
+    absent = dict.fromkeys(window_sizes, 0)
+    minimum = min(window_sizes)
+    token_count = 0
+
+    def record_gap(gap: int) -> None:
+        if gap >= minimum:
+            for size in window_sizes:
+                if gap >= size:
+                    absent[size] += gap - size + 1
+
+    for token_count, lexeme in enumerate(lexemes, 1):
+        if lexeme in dictionary:
+            record_gap(token_count - last_seen.get(lexeme, 0) - 1)
+            last_seen[lexeme] = token_count
+        else:
+            other.add(lexeme)
+    for position in last_seen.values():
+        record_gap(token_count - position)
+
+    active = len(last_seen)
+    means = {}
+    for size in window_sizes:
+        count = token_count - size + 1
+        means[size] = (active * count - absent[size]) / count if count > 0 else None
+    return active, len(other), means
+
+
 def analyze_vocabulary(
     text: str,
     *,
@@ -195,24 +237,20 @@ def analyze_vocabulary(
         }
 
     if dictionary is None:
-        unique = frozenset(_iter_vocabulary_lexemes(text))
+        unique_count = len(frozenset(_iter_vocabulary_lexemes(text)))
         active_dictionary = None
         active_nondictionary = None
         uasz = {size: None for size in UASZ_WINDOW_SIZES}
     else:
-        lexemes = vocabulary_lexemes(text)
-        unique = frozenset(lexemes)
-        active_dictionary = len(unique & dictionary)
-        active_nondictionary = len(unique - dictionary)
-        uasz = {
-            size: mean_unique_dictionary_words(lexemes, size, dictionary)
-            for size in UASZ_WINDOW_SIZES
-        }
+        active_dictionary, active_nondictionary, uasz = _dictionary_vocabulary_summary(
+            _iter_vocabulary_lexemes(text), dictionary, UASZ_WINDOW_SIZES
+        )
+        unique_count = active_dictionary + active_nondictionary
 
     return {
         "profile": VOCABULARY_PROFILE,
         "dictionary_dependency": dependency,
-        "unique_words": len(unique),
+        "unique_words": unique_count,
         "active_dictionary": active_dictionary,
         "active_nondictionary": active_nondictionary,
         "uasz_3000": uasz[3000],

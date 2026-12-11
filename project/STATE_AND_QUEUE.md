@@ -1,27 +1,27 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 716
+STATE_REVISION: 717
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #777 merged at 50fe0f21; exact-main Reader 48739389239 and Pages 48739389220 succeeded. Offline pair availability candidate.
+LAST_RESULT: #778 merged at 1a973977; exact-main Reader 48767828105 and Pages 48767828110 succeeded. Single-pass dictionary vocabulary candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-OFFLINE-PAIR-AVAILABILITY
+UNIT_ID: SCRIP-METRIC-DICTIONARY-GAP-UASZ
 STATUS: PR_CANDIDATE
-BRANCH: measured-pair-availability-20261211
-BASE: 50fe0f2124e1b7b7cff7d684c1257fd5c90c8f4d
+BRANCH: dictionary-gap-uasz-20261211
+BASE: 1a9739775fa7cc83084474867431f1ca9df68c90
 
-ACCEPTANCE: installed measured-pair Markdown and HTML show the same four numeric availability states as #776 and separately count defined deltas. All 110 ordered pairs plus explicit zero/missing regression passed locally against the exact-main SHA-256-verified wheel; JSON/CSV implementation unchanged. Hosted suite, visual acceptance and later merge pending. #777 merged; no change to scientific gates.
+ACCEPTANCE: dictionary-aware scalar vocabulary analysis retains only distinct forms and last positions; exact integer gap complements yield unchanged 3000/10000/100000 complete-window means. Local 8744 exhaustive token/dictionary combinations, 33 production-length/dictionary controls and a one-pass Unicode integration regression passed against an independent set oracle and existing rolling reference. Hosted suite and separate later acceptance pending. #778 merged; no change to scientific gates.
 
 ## Next user-visible milestone and compact queue
 
-Milestone: make reviewed measured-work comparisons useful in the browser as well as the installed Reader; then extend source-backed coverage with modernist fiction and nonfiction.
+Milestone: extend source-backed numerical coverage and keep book-length dictionary-enabled local analysis practical; retain the reviewed browser and installed Reader comparisons. Diversify with modernist fiction and nonfiction.
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Offline pair availability acceptance | Exact-head installed Reader tests and HTML/Markdown evidence; later qualifying merge | Local Git DNS unavailable; verified wheel used |
+| P1 | Dictionary gap UASZ acceptance | Exact-head tests, unchanged scalar/dictionary provenance; later qualifying merge | Local Git DNS unavailable; exact modules hash-verified |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

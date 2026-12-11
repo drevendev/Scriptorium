@@ -372,6 +372,27 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
     assert.equal(m.left_actual,exactReport.metrics[i].left_actual);
     assert.equal(m.left_status,exactReport.metrics[i].left_status);
   }
+  for (const format of ["csv","md"]) {
+    const [download]=await Promise.all([page.waitForEvent("download"),fullPair.locator("#complete-pair-"+format).click()]);
+    assert.equal(download.suggestedFilename(),"scriptorium-complete-pair-anna-beketova-expanded."+format);
+    const content=fs.readFileSync(await download.path(),"utf8");
+    assert.ok(content.includes("54.084061972695196"));
+    assert.ok(content.includes("b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac"));
+    if(format==="csv") {
+      assert.equal(content.trimEnd().split("\r\n").length,30);
+      assert.ok(content.includes('"NOT_RUN"'));
+    } else {
+      const rows=content.split("| Метрика (ID) |")[1].trimEnd().split("\n").slice(2);
+      assert.equal(rows.length,29);
+      expandedReport.metrics.forEach((m,i)=>{
+        const cells=rows[i].slice(2,-2).split(" | ");
+        assert.equal(cells[1].replace(/\\_/g,"_"),m.left_actual??m.left_status);
+        assert.equal(cells[2].replace(/\\_/g,"_"),m.right_actual??m.right_status);
+        assert.equal(cells[3],m.delta_right_minus_left??(m.delta_unit?"— (нет совместного измерения)":"— (не предусмотрена)"));
+      });
+    }
+  }
+  assert.ok(await expanded.evaluate(node=>node.getBoundingClientRect().height>=44));
   await expansionStatus.screenshot({path:path.join(evidenceDir,tag+"-expanded-pair-status.png"),animations:"disabled"});
   await expanded.click();
   assert.equal(await expanded.getAttribute("aria-pressed"),"false");

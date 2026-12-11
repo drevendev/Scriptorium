@@ -18,7 +18,23 @@ async function inspect(page, url, label, expected) {
   page.on("request", r => {if (r.url() !== url) unexpected.push(r.url());});
   await page.goto(url, {waitUntil:"load"});
   assert.match(await page.title(), /Scriptorium/);
-  assert.match(await page.locator(".note").innerText(), /DIAGNOSTIC_ONLY.*M2: 0\/5/);
+  const boundary = page.locator("#scientific-boundary");
+  assert.equal(await boundary.count(), 1);
+  assert.match(await boundary.innerText(), /DIAGNOSTIC_ONLY.*M2: 0\/5/);
+  const counts = {both:0, left:0, right:0, neither:0, deltas:0};
+  for (const row of expected.rows) {
+    const left = row.left_status === "MEASURED";
+    const right = row.right_status === "MEASURED";
+    counts[left && right ? "both" : left ? "left" : right ? "right" : "neither"]++;
+    if (row.delta_right_minus_left !== null) counts.deltas++;
+  }
+  const availability = page.locator("#metric-availability");
+  assert.equal(await availability.count(), 1);
+  assert.ok(await availability.isVisible());
+  assert.equal(await availability.innerText(),
+    `Из ${expected.rows.length} показателей: в обоих изданиях — ${counts.both}; ` +
+    `только в левом — ${counts.left}; только в правом — ${counts.right}; ` +
+    `ни в одном — ${counts.neither}. Числовых разностей — ${counts.deltas}.`);
   assert.equal(await page.locator("tbody tr").count(), 29);
   const rows = await page.locator("tbody tr").evaluateAll(ns => ns.map(n => ({
     field:n.dataset.field, cells:Array.from(n.querySelectorAll("td[data-side]"), c => ({
@@ -124,7 +140,7 @@ async function main() {
         await inspect(page,pathToFileURL(report).href,label,expected);
       } finally {await page.close();}
     }
-    console.log("Standalone measured-pair Chromium PASS: 87 exact cells, six meters, native keyboard, desktop/mobile/320px/A4, no external requests.");
+    console.log("Standalone measured-pair Chromium PASS: 87 exact cells, numeric availability, six meters, native keyboard, desktop/mobile/320px/A4, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

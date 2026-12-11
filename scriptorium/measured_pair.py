@@ -227,7 +227,7 @@ small{display:block;color:#465251}
 </style></head><body><main>
 <p class="eyebrow">Scriptorium · Измеренные произведения</p>
 <h1>Сравнение двух изданий</h1>
-<div class="note"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
+<div class="note" id="scientific-boundary"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
 <p>Сохранённые описательные измерения, не новый анализ книг. Различия изданий,
 переводов и содержания не позволяют судить об авторстве, качестве или эффекте переводчика.</p></div>
 <h2>Выбранные издания</h2><div class="cards">''']
@@ -272,7 +272,7 @@ small{display:block;color:#465251}
                          f'min="0" max="{upper}" value="{e(value)}">{e(value)} {e(unit)}</meter>')
         parts.append(f'<p class="delta">Правое − левое: {e(delta_text(row))}</p></article>')
     parts.append('''</div><h2 id="exact-title">Все измерения</h2>
-<p class="note">''' + e(_availability_summary(report)) + '''</p>
+<p class="note" id="metric-availability">''' + e(_availability_summary(report)) + '''</p>
 <p id="scroll-note">На узком экране таблицу можно прокручивать горизонтально.
 ABSENT — нет записи; NOT_RUN — не выполнено; UNAVAILABLE — недоступно.
 Ни одно из них не является нулём. Разности долей — в процентных пунктах;

@@ -7,7 +7,7 @@ reproduced parity.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from hashlib import sha256
 import re
 from typing import Final
@@ -293,24 +293,31 @@ def punctuation_counts(text: str) -> dict[str, int]:
 
     normalized = normalize_text(text)
     lexical_ascii_hyphens = (
-        _token_internal_ascii_hyphen_offsets(normalized) if "-" in normalized else frozenset()
+        _iter_token_internal_ascii_hyphen_offsets(normalized) if "-" in normalized else iter(())
     )
+    next_lexical_hyphen = next(lexical_ascii_hyphens, None)
     counts = {key: 0 for key in PUNCTUATION_KEYS}
+    # Both scanners visit normalized offsets in order. A lexical ASCII hyphen
+    # is always a singleton punctuation match, never part of a compound event.
     for match in _PUNCTUATION_RE.finditer(normalized):
         token = match.group(0)
-        if token == "-" and match.start() in lexical_ascii_hyphens:
+        if token == "-" and match.start() == next_lexical_hyphen:
+            next_lexical_hyphen = next(lexical_ascii_hyphens, None)
             continue
         counts[_PUNCTUATION_EVENTS[token]] += 1
     return counts
 
 
-def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:
-    offsets: set[int] = set()
+def _iter_token_internal_ascii_hyphen_offsets(text: str) -> Iterator[int]:
+    """Yield lexical ASCII hyphens in normalized text order."""
     for token in _iter_word_tokens(text):
         for relative_index, character in enumerate(token.text):
             if character == "-":
-                offsets.add(token.start + relative_index)
-    return frozenset(offsets)
+                yield token.start + relative_index
+
+
+def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:
+    return frozenset(_iter_token_internal_ascii_hyphen_offsets(text))
 
 
 def _sentence_totals(texts: Iterable[str]) -> tuple[int, int]:

@@ -278,12 +278,17 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.equal(await fullPair.locator("tbody th a").count(),29);
   // Search only the complete table; shared-only, charts, URL and full downloads remain independent.
   const fullSearch=fullPair.locator("#complete-pair-search");
+  const pairAvailabilityText="10 из 29 совместно измерены; только слева 13, только справа 1, ни в одной книге 5. Разность рассчитана для 7 показателей";
+  assert.ok((await fullPair.locator("#complete-pair-status").innerText()).includes(pairAvailabilityText));
+  await fullPair.locator("#complete-pair-status").screenshot({
+    path:path.join(evidenceDir,tag+"-complete-pair-availability.png"),animations:"disabled"});
   const beforeSearchUrl=page.url();
   const beforeSearchChart=await page.locator("#paired-graphic").innerText();
   await fullSearch.fill("1000 ЗАПЯТЫЕ");
   assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
   assert.equal(await fullPair.locator("[data-complete-metric]").getAttribute("data-complete-metric"),"fantlab.punctuation.comma.per_1000_words");
   assert.match(await fullPair.locator("#complete-pair-status").innerText(),/Показано 1 из 29/);
+  assert.ok((await fullPair.locator("#complete-pair-status").innerText()).includes(pairAvailabilityText));
   assert.equal(await page.locator("#pair-rows tr").count(),9);
   assert.equal(await page.locator("#paired-graphic").innerText(),beforeSearchChart);
   assert.equal(page.url(),beforeSearchUrl);
@@ -292,6 +297,7 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await page.locator("#pair-only-shared").check();
   assert.equal(await fullPair.locator("[data-complete-metric]").count(),0);
   assert.match(await fullPair.locator("tbody").innerText(),/Ничего не найдено/);
+  assert.ok((await fullPair.locator("#complete-pair-status").innerText()).includes(pairAvailabilityText));
   await fullSearch.fill("запятые 1000");
   assert.equal(await fullPair.locator("[data-complete-metric]").count(),1);
   let exactReport;

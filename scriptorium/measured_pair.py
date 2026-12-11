@@ -112,6 +112,26 @@ def build_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
     }
 
 
+def _availability_summary(report: dict) -> str:
+    """Describe numeric coverage, not comparability or scientific confidence."""
+    both = left_only = right_only = neither = deltas = 0
+    for row in report["rows"]:
+        left = row["left_value"] is not None
+        right = row["right_value"] is not None
+        if left and right:
+            both += 1
+        elif left:
+            left_only += 1
+        elif right:
+            right_only += 1
+        else:
+            neither += 1
+        deltas += row["delta_right_minus_left"] is not None
+    return (f"Из {len(report['rows'])} показателей: в обоих изданиях — {both}; "
+            f"только в левом — {left_only}; только в правом — {right_only}; "
+            f"ни в одном — {neither}. Числовых разностей — {deltas}.")
+
+
 def render_markdown(report: dict) -> str:
     lines = ["# Scriptorium — сравнение измеренных изданий", "",
              "Описательные измерения, не рейтинг качества, не эффект автора или переводчика.",
@@ -126,6 +146,7 @@ def render_markdown(report: dict) -> str:
                   f"- Издание: `{b['edition_id']}`; SHA-256: `{b['source_sha256']}`.",
                   f"- [Источник измерений]({b['evidence_url']})", ""]
     lines += [f"Снимок: `{SNAPSHOT_BLOB}`.", "",
+              _availability_summary(report), "",
               "| Показатель | Единица | Левое | Правое | Разность (единица) |",
               "| --- | --- | ---: | ---: | ---: |"]
     for row in report["rows"]:
@@ -206,7 +227,7 @@ small{display:block;color:#465251}
 </style></head><body><main>
 <p class="eyebrow">Scriptorium · Измеренные произведения</p>
 <h1>Сравнение двух изданий</h1>
-<div class="note"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
+<div class="note" id="scientific-boundary"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
 <p>Сохранённые описательные измерения, не новый анализ книг. Различия изданий,
 переводов и содержания не позволяют судить об авторстве, качестве или эффекте переводчика.</p></div>
 <h2>Выбранные издания</h2><div class="cards">''']
@@ -251,6 +272,7 @@ small{display:block;color:#465251}
                          f'min="0" max="{upper}" value="{e(value)}">{e(value)} {e(unit)}</meter>')
         parts.append(f'<p class="delta">Правое − левое: {e(delta_text(row))}</p></article>')
     parts.append('''</div><h2 id="exact-title">Все измерения</h2>
+<p class="note" id="metric-availability">''' + e(_availability_summary(report)) + '''</p>
 <p id="scroll-note">На узком экране таблицу можно прокручивать горизонтально.
 ABSENT — нет записи; NOT_RUN — не выполнено; UNAVAILABLE — недоступно.
 Ни одно из них не является нулём. Разности долей — в процентных пунктах;

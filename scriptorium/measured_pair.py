@@ -4,18 +4,19 @@ from __future__ import annotations
 import argparse
 from decimal import Decimal, ROUND_CEILING, localcontext
 from html import escape
-from hashlib import sha1
 from importlib.resources import files
 import json
 from pathlib import Path
 
 from .analyze import _write_new
 from .metric_catalog import build_catalog
+from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .measured_pair_csv import render_csv
 from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
 SNAPSHOT_BLOB = "a84986fd72ad616006b8ce179d1653e5ecf13729"
+EXPANDED_SNAPSHOT_BLOB = "4ff1e99393af186764cf8927c64e2a9ecbb04196"
 DELTA_UNITS = {
     "percent": "percentage points",
     "characters/word": "characters/word",
@@ -37,8 +38,8 @@ def packaged_snapshot() -> bytes:
 
 
 def _books(raw: bytes) -> dict:
-    digest = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
-    if digest != SNAPSHOT_BLOB:
+    digest = git_blob(raw)
+    if digest not in (SNAPSHOT_BLOB, EXPANDED_SNAPSHOT_BLOB):
         raise ValueError("installed measured snapshot digest mismatch")
     snapshot = json.loads(raw, parse_float=Decimal)
     if (snapshot["schema"] != "scriptorium-ru-reader-v2"
@@ -103,7 +104,7 @@ def build_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
             "delta_right_minus_left": delta, "delta_unit": delta_unit,
         })
     return {
-        "schema": SCHEMA, "snapshot_git_blob_sha1": SNAPSHOT_BLOB,
+        "schema": SCHEMA, "snapshot_git_blob_sha1": git_blob(raw),
         "metric_contract_id": catalog["metric_contract_id"],
         "profiles": dict(PROFILES), "scientific_boundary": BOUNDARY,
         "value_encoding": "exact decimal strings from retained JSON; null means missing",
@@ -145,7 +146,7 @@ def render_markdown(report: dict) -> str:
         lines += [f"**{label}: {b['display_author']} — {b['display_title']}** ({name})",
                   f"- Издание: `{b['edition_id']}`; SHA-256: `{b['source_sha256']}`.",
                   f"- [Источник измерений]({b['evidence_url']})", ""]
-    lines += [f"Снимок: `{SNAPSHOT_BLOB}`.", "",
+    lines += [f"Снимок: `{report['snapshot_git_blob_sha1']}`.", "",
               _availability_summary(report), "",
               "| Показатель | Единица | Левое | Правое | Разность (единица) |",
               "| --- | --- | ---: | ---: | ---: |"]
@@ -320,12 +321,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Compare two installed measured Russian editions offline.")
     parser.add_argument("left", nargs="?")
     parser.add_argument("right", nargs="?")
+    parser.add_argument("--expanded-beketova", action="store_true",
+                        help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
-        raw = packaged_snapshot()
+        raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:
             if args.left is not None or args.right is not None:
                 parser.error("--list cannot be combined with edition keys")

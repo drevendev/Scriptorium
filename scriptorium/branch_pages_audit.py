@@ -22,6 +22,7 @@ PAGES = (
     "lexical-pairs.html",
     "robinson-pair.html",
     "klim-samgin.html",
+    "beketova-complete.html",
     "dash-comparison.html",
     "voice/index.html",
 )
@@ -47,6 +48,8 @@ REQUIRED_ASSETS = (
     "assets/lexical-pairs.csv",
     "assets/robinson-pair.json",
     "assets/klim-samgin-diagnostic.json",
+    "assets/beketova-complete-diagnostic.json",
+    "assets/beketova-complete-diagnostic.csv",
     "assets/four-work-dash-diagnostic.json",
     "assets/four-work-dash-diagnostic.csv",
     "voice/holdout-three.csv",

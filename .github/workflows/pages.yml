@@ -10,6 +10,7 @@ on:
       - "lexical-pairs.html"
       - "robinson-pair.html"
       - "klim-samgin.html"
+      - "beketova-complete.html"
       - "dash-comparison.html"
       - "metrics.html"
       - "assets/**"
@@ -34,6 +35,7 @@ on:
       - "lexical-pairs.html"
       - "robinson-pair.html"
       - "klim-samgin.html"
+      - "beketova-complete.html"
       - "dash-comparison.html"
       - "metrics.html"
       - "assets/**"
@@ -129,6 +131,9 @@ jobs:
           cp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cp robinson-pair.html build/branch-root-preview/robinson-pair.html
           cp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cp beketova-complete.html build/branch-root-preview/beketova-complete.html
+          cp assets/beketova-complete-diagnostic.json build/branch-root-preview/assets/beketova-complete-diagnostic.json
+          cp assets/beketova-complete-diagnostic.csv build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           cp dash-comparison.html build/branch-root-preview/dash-comparison.html
           cp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cp assets/four-work-dash-diagnostic.csv build/branch-root-preview/assets/four-work-dash-diagnostic.csv
@@ -158,6 +163,9 @@ jobs:
           cp voice/index.html build/branch-root-preview/voice/index.html
           cp voice/holdout-three.csv build/branch-root-preview/voice/holdout-three.csv
           test -s build/branch-root-preview/index.html
+          test -s build/branch-root-preview/beketova-complete.html
+          test -s build/branch-root-preview/assets/beketova-complete-diagnostic.json
+          test -s build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           test -s build/branch-root-preview/word-density.html
           test -s build/branch-root-preview/n-uncertainty.html
           test -s build/branch-root-preview/lexical-grin.html
@@ -191,6 +199,9 @@ jobs:
           cmp lexical-pairs.html build/branch-root-preview/lexical-pairs.html
           cmp robinson-pair.html build/branch-root-preview/robinson-pair.html
           cmp klim-samgin.html build/branch-root-preview/klim-samgin.html
+          cmp beketova-complete.html build/branch-root-preview/beketova-complete.html
+          cmp assets/beketova-complete-diagnostic.json build/branch-root-preview/assets/beketova-complete-diagnostic.json
+          cmp assets/beketova-complete-diagnostic.csv build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           cmp dash-comparison.html build/branch-root-preview/dash-comparison.html
           cmp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cmp assets/four-work-dash-diagnostic.csv build/branch-root-preview/assets/four-work-dash-diagnostic.csv

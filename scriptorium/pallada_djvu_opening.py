@@ -110,18 +110,18 @@ def main():
     import json
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    from .pallada_djvu_inventory import (CARRIERS, PACKAGE_VERSION, InventoryRefused,
-                                         download, verify_carrier, run_tool)
+    from .pallada_djvu_inventory import (CARRIERS, InventoryRefused, inspect_carrier,
+                                         download, verify_carrier, run_tool, require_cli_package_version)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-version", required=True)
+    parser.add_argument("--security-replay", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--scan-localization", action="store_true")
     modes.add_argument("--opening-divergence", action="store_true")
     args = parser.parse_args()
     try:
-        if args.package_version != PACKAGE_VERSION:
-            raise InventoryRefused("TOOL_VERSION_MISMATCH")
+        require_cli_package_version(args.package_version, security_replay=args.security_replay)
         with TemporaryDirectory(prefix="pallada-opening-") as directory:
             path = Path(directory) / "carrier.djvu"
             carrier = CARRIERS[6]
@@ -130,6 +130,8 @@ def main():
                 raise InventoryRefused("SHA256_MISMATCH")
             if run_tool(["djvused", str(path), "-e", "n"]).strip() != b"406":
                 raise InventoryRefused("PAGE_COUNT_MISMATCH")
+            if args.security_replay:
+                inspect_carrier(path, carrier, package_version=args.package_version, security_replay=True)
             pages = {p: run_tool(["djvutxt", f"--page={p}", str(path)])
                      for p in (11, 12, 13)}
             if args.opening_divergence:
@@ -139,6 +141,8 @@ def main():
             else:
                 receipt = diagnose_scan(pages) if args.scan_localization else diagnose(pages)
         receipt["extractor_version"] = args.package_version
+        if args.security_replay:
+            receipt["security_inventory_verified"] = True
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2)
             handle.write("\n")

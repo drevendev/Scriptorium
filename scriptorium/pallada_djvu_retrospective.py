@@ -150,16 +150,16 @@ def main():
     import json
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    from .pallada_djvu_inventory import (CARRIERS, PACKAGE_VERSION, InventoryRefused,
-                                         download, verify_carrier, run_tool)
+    from .pallada_djvu_inventory import (CARRIERS, InventoryRefused, inspect_carrier,
+                                         download, verify_carrier, run_tool, require_cli_package_version)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-version", required=True)
+    parser.add_argument("--security-replay", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--title-distance-output", type=Path)
     args = parser.parse_args()
     try:
-        if args.package_version != PACKAGE_VERSION:
-            raise InventoryRefused("TOOL_VERSION_MISMATCH")
+        require_cli_package_version(args.package_version, security_replay=args.security_replay)
         with TemporaryDirectory(prefix="pallada-retrospective-") as directory:
             path = Path(directory) / "carrier.djvu"
             carrier = CARRIERS[7]
@@ -168,16 +168,22 @@ def main():
                 raise InventoryRefused("SHA256_MISMATCH")
             if run_tool(["djvused", str(path), "-e", "n"]).strip() != b"576":
                 raise InventoryRefused("PAGE_COUNT_MISMATCH")
+            if args.security_replay:
+                inspect_carrier(path, carrier, package_version=args.package_version, security_replay=True)
             pages = {p: run_tool(["djvutxt", f"--page={p}", str(path)]) for p in PAGES}
             receipt = diagnose(pages)
             title_receipt = diagnose_title_distance(pages) if args.title_distance_output else None
         receipt["extractor_version"] = args.package_version
+        if args.security_replay:
+            receipt["security_inventory_verified"] = True
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, sort_keys=True, indent=2)
             handle.write("\n")
         if title_receipt is not None:
             title_receipt["carrier_sha256"] = CARRIER_SHA256
             title_receipt["extractor_version"] = args.package_version
+            if args.security_replay:
+                title_receipt["security_inventory_verified"] = True
             with args.title_distance_output.open("x", encoding="utf-8") as handle:
                 json.dump(title_receipt, handle, sort_keys=True, indent=2)
                 handle.write("\n")

@@ -9,6 +9,8 @@ on:
       - "scriptorium/pallada_opening_divergence.py"
       - "tests/test_pallada_opening_divergence.py"
       - "scriptorium/pallada_djvu_inventory.py"
+      - "scriptorium/pallada_djvu_scopes.py"
+      - "tests/test_pallada_djvu_security_replay.py"
       - "scriptorium/perelman_djvu_identity.py"
       - "tests/test_pallada_djvu_inventory.py"
   workflow_dispatch:
@@ -34,15 +36,14 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run source-free regression tests
-        run: python -m unittest tests.test_pallada_djvu_opening tests.test_pallada_opening_divergence -v
+        run: python -m unittest tests.test_pallada_djvu_opening tests.test_pallada_opening_divergence tests.test_pallada_djvu_security_replay -v
       - name: Install exact DjVuLibre package
         run: |
           set -euo pipefail
-          if [ "$(dpkg-query -W -f='${Version}' djvulibre-bin 2>/dev/null || true)" != "3.5.28-2ubuntu0.24.04.2" ]; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.2
-          fi
-          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.3 libdjvulibre21=3.5.28-2ubuntu0.24.04.3
+          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.3"
+          test "$(dpkg-query -W -f='${Version}' libdjvulibre21)" = "3.5.28-2ubuntu0.24.04.3"
           command -v djvused
           command -v djvutxt
       - name: Verify carrier and classify bounded opening divergence on pages 11–13
@@ -51,6 +52,7 @@ jobs:
           mkdir -p build/repro
           python -m scriptorium.pallada_djvu_opening \
             --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
+            --security-replay \
             --opening-divergence \
             --output "build/repro/pallada-opening-divergence.json"
       - name: Upload source-free inventory only

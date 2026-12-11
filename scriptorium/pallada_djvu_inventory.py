@@ -18,6 +18,7 @@ from urllib.request import Request, urlopen
 from .perelman_djvu_identity import compute_identity, USER_AGENT, CHUNK_SIZE
 
 PACKAGE_VERSION = "3.5.28-2ubuntu0.24.04.2"
+SECURITY_REPLAY_PACKAGE_VERSION = "3.5.28-2ubuntu0.24.04.3"
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 
 
@@ -44,6 +45,33 @@ CARRIERS = {
 
 class InventoryRefused(ValueError):
     """Fixed diagnostic codes only; never include extractor or source payloads."""
+
+
+def require_cli_package_version(package_version: str, *, security_replay: bool) -> None:
+    expected = SECURITY_REPLAY_PACKAGE_VERSION if security_replay else PACKAGE_VERSION
+    if package_version != expected:
+        raise InventoryRefused("TOOL_VERSION_MISMATCH")
+    if security_replay:
+        for package in ("djvulibre-bin", "libdjvulibre21"):
+            try:
+                result = subprocess.run(["dpkg-query", "-W", "-f=${Version}", package],
+                                        capture_output=True, check=False, timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                raise InventoryRefused("PACKAGE_QUERY_FAILED") from None
+            if result.returncode or result.stderr or result.stdout != expected.encode("ascii"):
+                raise InventoryRefused("TOOL_VERSION_MISMATCH")
+
+
+def verify_security_inventory(receipt: dict[str, object], volume: int) -> None:
+    """Bind every field, including length-framed output bytes, to the accepted v1 digest."""
+    from .pallada_djvu_scopes import PINS
+
+    if receipt["volume"] != volume or receipt["extractor"]["version"] != SECURITY_REPLAY_PACKAGE_VERSION:
+        raise InventoryRefused("SECURITY_REPLAY_IDENTITY_MISMATCH")
+    projection = {**receipt, "extractor": {**receipt["extractor"], "version": PACKAGE_VERSION}}
+    historical = (json.dumps(projection, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    if sha256(historical).hexdigest() != PINS[volume][2]:
+        raise InventoryRefused("SECURITY_REPLAY_INVENTORY_MISMATCH")
 
 
 def download(carrier: Carrier, path: Path) -> None:
@@ -89,8 +117,8 @@ def run_tool(command: list[str]) -> bytes:
 
 
 def inspect_carrier(path: Path, carrier: Carrier, *, package_version: str,
-                    run=run_tool) -> dict[str, object]:
-    if package_version != PACKAGE_VERSION:
+                    run=run_tool, security_replay: bool = False) -> dict[str, object]:
+    if package_version != (SECURITY_REPLAY_PACKAGE_VERSION if security_replay else PACKAGE_VERSION):
         raise InventoryRefused("TOOL_VERSION_MISMATCH")
     identity = verify_carrier(path, carrier)
     raw_count = run(["djvused", str(path), "-e", "n"]).strip()
@@ -117,7 +145,7 @@ def inspect_carrier(path: Path, carrier: Carrier, *, package_version: str,
             "codepoints": len(decoded),
             "nonwhitespace_codepoints": sum(not char.isspace() for char in decoded),
         })
-    return {
+    receipt = {
         "schema": "scriptorium-pallada-1912-djvu-inventory-v1",
         "candidate_id": "goncharov-frigate-pallada-1912-ru",
         "volume": carrier.volume,
@@ -143,19 +171,26 @@ def inspect_carrier(path: Path, carrier: Carrier, *, package_version: str,
         "binary_bytes_committed": False,
     }
 
+    if security_replay:
+        verify_security_inventory(receipt, carrier.volume)
+    return receipt
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--volume", type=int, choices=tuple(CARRIERS), required=True)
     parser.add_argument("--package-version", required=True)
+    parser.add_argument("--security-replay", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     carrier = CARRIERS[args.volume]
     try:
+        require_cli_package_version(args.package_version, security_replay=args.security_replay)
         with TemporaryDirectory(prefix="scriptorium-pallada-") as directory:
             path = Path(directory) / "carrier.djvu"
             download(carrier, path)
-            receipt = inspect_carrier(path, carrier, package_version=args.package_version)
+            receipt = inspect_carrier(path, carrier, package_version=args.package_version,
+                                      security_replay=args.security_replay)
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(receipt, handle, ensure_ascii=False, sort_keys=True, indent=2)
             handle.write("\n")

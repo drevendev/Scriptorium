@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/pallada-djvu-inventory.yml"
       - "scriptorium/pallada_djvu_inventory.py"
+      - "scriptorium/pallada_djvu_scopes.py"
+      - "tests/test_pallada_djvu_security_replay.py"
       - "scriptorium/perelman_djvu_identity.py"
       - "tests/test_pallada_djvu_inventory.py"
   workflow_dispatch:
@@ -30,15 +32,14 @@ jobs:
         with:
           python-version: "3.13"
       - name: Run source-free regression tests
-        run: python -m unittest tests.test_pallada_djvu_inventory -v
+        run: python -m unittest tests.test_pallada_djvu_inventory tests.test_pallada_djvu_security_replay -v
       - name: Install exact DjVuLibre package
         run: |
           set -euo pipefail
-          if [ "$(dpkg-query -W -f='${Version}' djvulibre-bin 2>/dev/null || true)" != "3.5.28-2ubuntu0.24.04.2" ]; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.2
-          fi
-          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.2"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends djvulibre-bin=3.5.28-2ubuntu0.24.04.3 libdjvulibre21=3.5.28-2ubuntu0.24.04.3
+          test "$(dpkg-query -W -f='${Version}' djvulibre-bin)" = "3.5.28-2ubuntu0.24.04.3"
+          test "$(dpkg-query -W -f='${Version}' libdjvulibre21)" = "3.5.28-2ubuntu0.24.04.3"
           command -v djvused
           command -v djvutxt
       - name: Verify carrier and inspect all physical pages
@@ -48,6 +49,7 @@ jobs:
           python -m scriptorium.pallada_djvu_inventory \
             --volume "${{ matrix.volume }}" \
             --package-version "$(dpkg-query -W -f='${Version}' djvulibre-bin)" \
+            --security-replay \
             --output "build/repro/pallada-vol-${{ matrix.volume }}.json"
       - name: Upload source-free inventory only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

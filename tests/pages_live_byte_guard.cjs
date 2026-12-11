@@ -37,6 +37,7 @@ const PUBLISHED = Object.freeze([
   "assets/lexical-pairs.csv",
   "assets/n-uncertainty-road-summary.json",
   "assets/scriptorium-ru-measured-metrics.csv",
+  "assets/scriptorium-ru-expanded-metrics.csv",
   "assets/trusov-1775-interior-metrics.csv",
   "voice/index.html",
   "voice/holdout-three.csv",

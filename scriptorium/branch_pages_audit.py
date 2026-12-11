@@ -32,6 +32,7 @@ REQUIRED_ASSETS = (
     "assets/evidence-snapshot.json",
     "assets/voice-preview.json",
     "assets/scriptorium-ru-measured-metrics.csv",
+    "assets/scriptorium-ru-expanded-metrics.csv",
     "assets/n-uncertainty-anna.json",
     "assets/n-uncertainty-resurrection-summary.json",
     "assets/n-uncertainty-grin-summary.json",

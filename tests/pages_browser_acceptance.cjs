@@ -1151,6 +1151,11 @@ async function main() {
       try {
         await report.bringToFront();
         assert.equal((await report.goto(origin + "/#translations", {waitUntil:"networkidle"})).status(), 200);
+        const csvLink = report.locator("#library-expanded-csv");
+        const [expandedDownload] = await Promise.all([report.waitForEvent("download"), csvLink.click()]);
+        assert.equal(expandedDownload.suggestedFilename(), "scriptorium-ru-expanded-metrics.csv");
+        assert.deepEqual(fs.readFileSync(await expandedDownload.path()),fs.readFileSync(path.join(root,"assets/scriptorium-ru-expanded-metrics.csv")));
+        await csvLink.screenshot({path:path.join(output,"expanded-catalog-csv-" + width + ".png"),animations:"disabled"});
         await report.locator('a[href="./beketova-complete.html"]').click();
         assert.match(report.url(), /beketova-complete\.html$/);
         const receipt = JSON.parse(fs.readFileSync(path.join(root,"assets/beketova-complete-diagnostic.json"), "utf8"));

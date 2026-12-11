@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 720
+STATE_REVISION: 721
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #781 merged at e84d7cc0; exact-main Reader 48829790565 and Pages 48829790525 succeeded. Hosted job 150140763284 reports LIVE_VERIFIED exact master bytes on 33 public routes. Opt-in expanded offline comparison candidate.
+LAST_RESULT: #782 merged at 2b5dd852; exact-main Reader 48862135409 and Pages 48862135228 succeeded. Expanded branch-root catalogue CSV candidate; historical interactive data preserved.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BEKETOVA-EXPANDED-OFFLINE
+UNIT_ID: SCRIP-BEKETOVA-EXPANDED-CATALOG-CSV
 STATUS: PR_CANDIDATE
-BRANCH: beketova-expanded-reader-20261211
-BASE: e84d7cc0896f7bc990a967c7b10ab2da83f94b94
+BRANCH: beketova-expanded-catalog-csv-20261211
+BASE: 2b5dd852008d2e0abebd2663973a4cb5645860fa
 
-ACCEPTANCE: opt-in installed measured-pair --expanded-beketova, derived snapshot Git-blob SHA-1 4ff1e99393af186764cf8927c64e2a9ecbb04196 from exact historical snapshot and #781 receipt. Preserve default report and voice/tag snapshots. Local exact-main wheel overlay tests passed all 110 ordered pairs, receipt values, refusal controls and legacy/default behavior; hosted CI and installed-wheel acceptance pending.
+ACCEPTANCE: exact expanded CSV Git blob 8dd37baec9489195613a4e9617c4d73a0c734a54; 316 fields / 262 numeric / 54 missing, 287 other rows retained, all values/statuses agree with #782 snapshot, two input tamper controls refuse. Later exact-head hosted tests and native no-JS desktop/mobile downloads, then live byte readback; no same-wake merge.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Beketova expanded offline comparisons | Later exact-head CI and installed-wheel acceptance for opt-in 24 numeric / 5 NOT_RUN snapshot | Do not merge in authoring wake |
-| P1 | Beketova shared web catalogue/export | Reuse exact expanded evidence with browser and static export tests, preserve historical compact and voice/tag snapshots | Separate web migration; current complete report is already live |
+| P1 | Beketova expanded static catalogue CSV | Later exact-head replay, native downloads and separate public byte readback | #782 merged; preserve default interactive and voice/tag snapshots |
+| P1 | Beketova shared interactive catalogue/comparisons | Versioned expanded evidence with browser interaction and export tests, preserve historical compact and voice/tag snapshots | Separate interactive migration |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

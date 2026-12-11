@@ -1837,12 +1837,25 @@
     const haystack=fold(metric.id+" "+metric.label+" "+metric.unit+" "+completeUnitLabels[metric.unit]);
     return terms.every(term=>haystack.includes(term));
   }
+  // Partition all registered fields once; a measured zero is not missing.
+  function completePairAvailability(rows) {
+    const counts={both:0,leftOnly:0,rightOnly:0,neither:0,deltas:0};
+    for (const row of rows) {
+      const left=row.left.value!==null,right=row.right.value!==null;
+      if (left&&right) counts.both++;
+      else if (left) counts.leftOnly++;
+      else if (right) counts.rightOnly++;
+      else counts.neither++;
+      if (row.delta!==null) counts.deltas++;
+    }
+    return counts;
+  }
   function renderCompletePair(a,b) {
     const details=el("complete-pair"),body=el("complete-pair-rows");
     for(const id of ["complete-pair-json","complete-pair-csv","complete-pair-md"]) el(id).disabled=!a||!b;
     if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
     const rows=completePairRows(completeSnapshot,a.key,b.key);
-    const shared=rows.filter(m=>m.left.value!==null&&m.right.value!==null).length;
+    const availability=completePairAvailability(rows);
     const query=el("complete-pair-search").value;
     const visible=rows.filter(m=>completePairMatchesQuery(m,query)&&
       (!pairOnlyShared.checked||(m.left.value!==null&&m.right.value!==null)));
@@ -1866,9 +1879,11 @@
     }
     body.replaceChildren(fragment);
     el("complete-pair-caption").textContent=a.display_title+" → "+b.display_title+" · реестр 29 определений";
-    el("complete-pair-status").textContent=shared+" из 29 совместно измерены; пропуски: слева "+
-      rows.filter(m=>m.left.value===null).length+", справа "+rows.filter(m=>m.right.value===null).length+
-      ". Показано "+visible.length+" из 29."+
+    el("complete-pair-status").textContent=availability.both+" из 29 совместно измерены; только слева "+
+      availability.leftOnly+", только справа "+availability.rightOnly+
+      ", ни в одной книге "+availability.neither+". Разность рассчитана для "+
+      availability.deltas+" показателей; для абсолютных количеств и оконных показателей разность не предусмотрена. "+
+      "Показано "+visible.length+" из 29."+
       (pairOnlyShared.checked?" Неполные строки скрыты.":"")+
       (query.trim()?" Поиск влияет только на эту таблицу.":"");
     details.hidden=false;

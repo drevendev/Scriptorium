@@ -290,9 +290,9 @@ const csvText=new Function(source.slice(csvStart,csvEnd)+"\nreturn csvText;")();
 const markdownCellStart=source.indexOf("  function markdownCell(value) {");
 const markdownCellEnd=source.indexOf("  function serializePairMarkdown(report, coverage)",markdownCellStart);
 const markdownCell=new Function(source.slice(markdownCellStart,markdownCellEnd)+"\nreturn markdownCell;")();
-const {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown}=
+const {parseCompleteSnapshot,completePairRows,completeDelta,completePairAvailability,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown}=
   new Function("document","el","insertText","appendMetricDefinition","pairOnlyShared","raw","data","csvText","markdownCell",
-    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown};"
+    source.slice(fullStart,fullEnd)+"\nconst completeSnapshot=parseCompleteSnapshot(raw,data);\nreturn {parseCompleteSnapshot,completePairRows,completeDelta,completePairAvailability,renderCompletePair,buildCompletePairExport,serializeCompletePairCsv,serializeCompletePairMarkdown};"
   )(document,el,insertText,appendMetricDefinition,slots["pair-only-shared"],raw,data,csvText,markdownCell);
 const snapshot=parseCompleteSnapshot(raw,data);
 const declaredIds=new Set(books.flatMap(b=>b.metrics.map(m=>m.id)));
@@ -303,6 +303,17 @@ for (const left of books) for (const right of books) {
   assert.equal(rows.length,29);
   assert.deepEqual(new Set(rows.map(m=>m.id)),declaredIds);
   const reverse=completePairRows(snapshot,right.key,left.key);
+  const expected={both:0,leftOnly:0,rightOnly:0,neither:0,deltas:0};
+  for(const id of declaredIds){
+    const l=lookup(left,id)?.actual!=null,r=lookup(right,id)?.actual!=null;
+    expected[l?(r?"both":"leftOnly"):(r?"rightOnly":"neither")]++;
+    if(l&&r&&rows.find(m=>m.id===id).deltaUnit)expected.deltas++;
+  }
+  assert.deepEqual(completePairAvailability(rows),expected);
+  assert.deepEqual(completePairAvailability(reverse),{
+    ...expected,leftOnly:expected.rightOnly,rightOnly:expected.leftOnly
+  });
+  assert.equal(expected.both+expected.leftOnly+expected.rightOnly+expected.neither,29);
   rows.forEach((m,i)=>{
     for (const [side,book] of [["left",left],["right",right]]) {
       const row=lookup(book,m.id);
@@ -317,6 +328,13 @@ for (const left of books) for (const right of books) {
   });
 }
 assert.equal(completeCount,3190);
+assert.deepEqual(completePairAvailability([
+  {left:{value:"0"},right:{value:"0"},delta:"0"},
+  {left:{value:"0"},right:{value:null},delta:null},
+  {left:{value:null},right:{value:"0"},delta:null},
+  {left:{value:null},right:{value:null},delta:null},
+  {left:{value:"5"},right:{value:"7"},delta:null},
+]),{both:2,leftOnly:1,rightOnly:1,neither:1,deltas:1});
 assert.equal(completeDelta("1.000000000000000001","1.000000000000000002"),"0.000000000000000001");
 assert.equal(completeDelta("1e-3","0.0020"),"0.0010");
 assert.equal(completeDelta("0.00","0"),"0.00");

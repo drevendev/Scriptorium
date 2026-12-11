@@ -1144,6 +1144,36 @@ async function main() {
     await glossary.screenshot({ path: path.join(output, "metric-glossary.png"),
       fullPage: true, animations: "disabled" });
 
+    // Separate complete Beketova report: real no-JS navigation and exact downloads.
+    for (const width of [1440, 390]) {
+      const report = await browser.newPage({javaScriptEnabled:false,
+        reducedMotion:"reduce", viewport:{width,height:844}, acceptDownloads:true});
+      try {
+        await report.bringToFront();
+        assert.equal((await report.goto(origin + "/#translations", {waitUntil:"networkidle"})).status(), 200);
+        await report.locator('a[href="./beketova-complete.html"]').click();
+        assert.match(report.url(), /beketova-complete\.html$/);
+        const receipt = JSON.parse(fs.readFileSync(path.join(root,"assets/beketova-complete-diagnostic.json"), "utf8"));
+        assert.equal(await report.locator("tbody tr[data-metric]").count(),29);
+        for (const metric of receipt.metrics) {
+          const row = report.locator('tr[data-metric="' + metric.metric_id + '"]');
+          assert.equal(await row.locator('[data-field="status"]').innerText(),metric.measurement_status);
+          const value = await row.locator('[data-field="actual"]').innerText();
+          if (metric.value === null) assert.equal(value,"—");
+          else assert.equal(Number(value),metric.value);
+        }
+        assert.ok(await report.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+        for (const p of ["assets/beketova-complete-diagnostic.json","assets/beketova-complete-diagnostic.csv"]) {
+          const [download] = await Promise.all([report.waitForEvent("download"),
+            report.locator('a[href="./' + p + '"]').click()]);
+          assert.equal(download.suggestedFilename(),path.basename(p));
+          assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(root,p)));
+        }
+        await report.screenshot({path:path.join(output,"beketova-complete-" + width + ".png"),
+          fullPage:true,animations:"disabled"});
+      } finally { await report.close(); }
+    }
+
     const voice = await browser.newPage();
     const voiceResponse = await voice.goto(origin + "/voice/", { waitUntil: "networkidle" });
     assert.equal(voiceResponse.status(), 200);

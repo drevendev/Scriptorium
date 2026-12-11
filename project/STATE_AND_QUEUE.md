@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 718
+STATE_REVISION: 719
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #779 merged at 4083ec58; exact-main Reader 48785641701 and Pages 48785641713 succeeded. Beketova complete source-free receipt candidate.
+LAST_RESULT: #780 merged at ae34d926; exact-main Reader 48807511433 and Pages 48807511330 succeeded. Complete Beketova receipt independently verified; separate branch Reader projection candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BEKETOVA-COMPLETE-METRICS
+UNIT_ID: SCRIP-BEKETOVA-COMPLETE-READER
 STATUS: PR_CANDIDATE
-BRANCH: beketova-complete-metrics-20261211
-BASE: 4083ec5836dfc8fb26f65bfcedb87433fd343ff7
+BRANCH: beketova-complete-reader-20261211
+BASE: ae34d926d0795de361682a0bc9479cfaddfe3b76
 
-ACCEPTANCE: obtain all 29 registered fields from a single exact Beketova replay; preserve byte-identical 11-field canonical showcase and separate complete receipt, 24 numeric / 5 dictionary NOT_RUN expected. Local two independent fixture/negative tests passed on exact-main wheel modules; real replay and separate acceptance pending. No new corpus admission or parity.
+ACCEPTANCE: exact reviewed #780 artifact 16529155302 (JSON SHA-256 c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69); linked branch-root report, 29 exact rows, 24 numeric / 5 NOT_RUN, separate CSV and same-scale dialogue chart. Legacy snapshot, compact receipt and comparisons unchanged. Later exact-head browser/CI acceptance and live-byte readback required; no new corpus or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Beketova complete numeric receipt | Exact frozen body replay, legacy byte comparison, independently reviewed 29 fields and 5 dictionary nulls; later merge | Hosted source replay pending; no public promotion until independently accepted |
-| P1 | Beketova Reader numeric expansion | After accepted complete receipt, publish 13 additional measured values, align catalogue/export and offline snapshots; preserve old evidence | Complete receipt acceptance and browser checks |
+| P1 | Beketova complete report | Separate branch-root route, exact JSON and CSV, all 29 fields and chart, linked from translations | Later exact-head browser/CI acceptance and live verification |
+| P1 | Beketova shared catalogue expansion | Align shared catalogue/export and offline snapshots to the accepted 24 numeric / 5 NOT_RUN receipt; preserve historical compact evidence and snapshot-dependent voice reports | Separate snapshot/derived-contract migration and acceptance; dedicated complete report is independent |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

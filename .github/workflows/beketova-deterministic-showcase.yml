@@ -43,7 +43,8 @@ jobs:
           python -m scriptorium.beketova_showcase \
             --revision-manifest corpus/candidates/source-edition-traces/verne-children-captain-grant-beketova-ru.revision.json \
             --body-manifest corpus/candidates/source-edition-traces/verne-children-captain-grant-beketova-ru.body.json \
-            --output /tmp/verne-children-captain-grant-beketova-ru.showcase.observed.json
+            --output /tmp/verne-children-captain-grant-beketova-ru.showcase.observed.json \
+            --complete-output /tmp/verne-children-captain-grant-beketova-ru.complete.observed.json
       - name: Compare committed showcase when present
         run: |
           if test -f corpus/candidates/diagnostics/verne-children-captain-grant-beketova-ru.json; then
@@ -73,6 +74,24 @@ jobs:
           assert data['gates']['m2_weight'] == 0
           assert len(data['metrics']) == 11
           print('showcase_metrics', len(data['metrics']))
+          from scriptorium.beketova_showcase import COMPLETE_SHOWCASE_VERSION, _compact_projection
+          from scriptorium.metrics import METRIC_DEFINITIONS
+          complete = json.loads(Path('/tmp/verne-children-captain-grant-beketova-ru.complete.observed.json').read_text(encoding='utf-8'))
+          assert complete['showcase_version'] == COMPLETE_SHOWCASE_VERSION
+          assert _compact_projection(complete) == data
+          rows = complete['metrics']
+          assert len(rows) == 29 and {row['metric_id'] for row in rows} == set(METRIC_DEFINITIONS)
+          missing = {row['metric_id'] for row in rows if row['value'] is None}
+          assert missing == {'fantlab.vocabulary.' + key for key in
+                             ('active_dictionary', 'active_nondictionary', 'uasz_3000', 'uasz_10000', 'uasz_100000')}
+          for row in rows:
+              assert set(row) == {'metric_id', 'value', 'unit', 'compatibility_status', 'measurement_status'}
+              assert row['measurement_status'] == ('NOT_RUN' if row['value'] is None else 'measured')
+              unit, _, status = METRIC_DEFINITIONS[row['metric_id']]
+              assert row['unit'] == unit and row['compatibility_status'] == status
+          assert complete['scriptorium']['vocabulary_dictionary_dependency'] is None
+          assert complete['source_text_committed'] is False
+          print('complete_showcase_metrics', len(rows), 'measured', len(rows)-len(missing), 'NOT_RUN', len(missing))
           PY
       - name: Print source-free showcase for bootstrap capture
         run: cat /tmp/verne-children-captain-grant-beketova-ru.showcase.observed.json
@@ -80,4 +99,9 @@ jobs:
         with:
           name: beketova-deterministic-showcase-source-free
           path: /tmp/verne-children-captain-grant-beketova-ru.showcase.observed.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: beketova-complete-showcase-source-free
+          path: /tmp/verne-children-captain-grant-beketova-ru.complete.observed.json
           if-no-files-found: error

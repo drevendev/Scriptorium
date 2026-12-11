@@ -15,12 +15,20 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from .beketova_body import CANDIDATE_ID, TITLE, REVISION_ID, extract_literary_body, validate_body_manifest
-from .metrics import analyze_deterministic_metrics
+from .metrics import METRIC_DEFINITIONS, analyze_deterministic_metrics
 from .single_page_body import fetch_pinned_wikitext
 from .single_page_revision import validate_manifest as validate_revision_manifest
 from .text import normalize_text
 
 SHOWCASE_VERSION = "scriptorium-beketova-deterministic-showcase-v1"
+COMPLETE_SHOWCASE_VERSION = "scriptorium-beketova-complete-showcase-v1"
+_DICTIONARY_METRICS = frozenset({
+    "fantlab.vocabulary.active_dictionary",
+    "fantlab.vocabulary.active_nondictionary",
+    "fantlab.vocabulary.uasz_3000",
+    "fantlab.vocabulary.uasz_10000",
+    "fantlab.vocabulary.uasz_100000",
+})
 FROZEN_BODY_CHARACTERS = 1_095_467
 FROZEN_BODY_SHA256 = "4931eba535a4ef3989ac905d895258f00db57029e488d98511db50a7ce4d1161"
 
@@ -102,6 +110,7 @@ def build_showcase(
     *,
     body_loader: Callable[[Mapping[str, object]], str] | None = None,
     enforce_canonical_body: bool = True,
+    complete: bool = False,
 ) -> dict[str, object]:
     """Return a compact source-free deterministic analysis of the frozen work."""
 
@@ -118,27 +127,31 @@ def build_showcase(
         raise ValueError("deterministic metric artifact missing metrics")
 
     rows: list[dict[str, object]] = []
-    for metric_id in SHOWCASE_METRICS:
+    for metric_id in sorted(METRIC_DEFINITIONS) if complete else SHOWCASE_METRICS:
         row = metrics.get(metric_id)
         if not isinstance(row, Mapping):
             raise ValueError(f"deterministic metric missing: {metric_id}")
         value = row.get("value")
-        if value is None:
+        if complete and metric_id in _DICTIONARY_METRICS:
+            if value is not None:
+                raise ValueError(f"dictionary-free showcase unexpectedly measured: {metric_id}")
+        elif value is None:
             raise ValueError(f"showcase metric unexpectedly null: {metric_id}")
-        rows.append(
-            {
-                "metric_id": metric_id,
-                "value": value,
-                "unit": row.get("unit"),
-                "compatibility_status": row.get("compatibility_status"),
-            }
-        )
+        result_row = {
+            "metric_id": metric_id,
+            "value": value,
+            "unit": row.get("unit"),
+            "compatibility_status": row.get("compatibility_status"),
+        }
+        if complete:
+            result_row["measurement_status"] = "NOT_RUN" if value is None else "measured"
+        rows.append(result_row)
 
     body_identity = body_manifest["literary_body_identity"]
     source_revision = body_manifest["source_revision"]
     assert isinstance(body_identity, Mapping) and isinstance(source_revision, Mapping)
     return {
-        "showcase_version": SHOWCASE_VERSION,
+        "showcase_version": COMPLETE_SHOWCASE_VERSION if complete else SHOWCASE_VERSION,
         "candidate_id": CANDIDATE_ID,
         "translation_identity": "Alexandra A. Beketova Russian translation",
         "source_text_committed": False,
@@ -174,14 +187,37 @@ def build_showcase(
     }
 
 
+def _compact_projection(artifact: dict[str, object]) -> dict[str, object]:
+    """Project a freshly built complete receipt onto the unchanged v1 surface."""
+    rows = {row["metric_id"]: row for row in artifact["metrics"]}
+    return {
+        **artifact,
+        "showcase_version": SHOWCASE_VERSION,
+        "metrics": [
+            {key: value for key, value in rows[metric_id].items() if key != "measurement_status"}
+            for metric_id in SHOWCASE_METRICS
+        ],
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Replay Beketova Captain Grant and emit a source-free deterministic showcase.")
     parser.add_argument("--revision-manifest", type=Path, required=True)
     parser.add_argument("--body-manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--complete-output", type=Path, help="Optional separate 29-field source-free receipt")
     args = parser.parse_args(argv)
+    if args.complete_output is not None and args.complete_output.resolve() == args.output.resolve():
+        parser.error("compact and complete outputs must be distinct")
 
-    artifact = build_showcase(_load_json(args.revision_manifest), _load_json(args.body_manifest))
+    artifact = build_showcase(
+        _load_json(args.revision_manifest), _load_json(args.body_manifest),
+        complete=args.complete_output is not None,
+    )
+    if args.complete_output is not None:
+        args.complete_output.parent.mkdir(parents=True, exist_ok=True)
+        args.complete_output.write_text(json.dumps(artifact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        artifact = _compact_projection(artifact)
     text = json.dumps(artifact, ensure_ascii=False, indent=2) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(text, encoding="utf-8")

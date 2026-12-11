@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 717
+STATE_REVISION: 718
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #778 merged at 1a973977; exact-main Reader 48767828105 and Pages 48767828110 succeeded. Single-pass dictionary vocabulary candidate.
+LAST_RESULT: #779 merged at 4083ec58; exact-main Reader 48785641701 and Pages 48785641713 succeeded. Beketova complete source-free receipt candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-DICTIONARY-GAP-UASZ
+UNIT_ID: SCRIP-BEKETOVA-COMPLETE-METRICS
 STATUS: PR_CANDIDATE
-BRANCH: dictionary-gap-uasz-20261211
-BASE: 1a9739775fa7cc83084474867431f1ca9df68c90
+BRANCH: beketova-complete-metrics-20261211
+BASE: 4083ec5836dfc8fb26f65bfcedb87433fd343ff7
 
-ACCEPTANCE: dictionary-aware scalar vocabulary analysis retains only distinct forms and last positions; exact integer gap complements yield unchanged 3000/10000/100000 complete-window means. Local 8744 exhaustive token/dictionary combinations, 33 production-length/dictionary controls and a one-pass Unicode integration regression passed against an independent set oracle and existing rolling reference. Hosted suite and separate later acceptance pending. #778 merged; no change to scientific gates.
+ACCEPTANCE: obtain all 29 registered fields from a single exact Beketova replay; preserve byte-identical 11-field canonical showcase and separate complete receipt, 24 numeric / 5 dictionary NOT_RUN expected. Local two independent fixture/negative tests passed on exact-main wheel modules; real replay and separate acceptance pending. No new corpus admission or parity.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Dictionary gap UASZ acceptance | Exact-head tests, unchanged scalar/dictionary provenance; later qualifying merge | Local Git DNS unavailable; exact modules hash-verified |
+| P1 | Beketova complete numeric receipt | Exact frozen body replay, legacy byte comparison, independently reviewed 29 fields and 5 dictionary nulls; later merge | Hosted source replay pending; no public promotion until independently accepted |
+| P1 | Beketova Reader numeric expansion | After accepted complete receipt, publish 13 additional measured values, align catalogue/export and offline snapshots; preserve old evidence | Complete receipt acceptance and browser checks |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

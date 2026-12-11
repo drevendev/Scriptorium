@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 712
+STATE_REVISION: 713
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-10
-LAST_RESULT: #771 merged at e502574d; #772 merged at 73abde88; public glossary coverage candidate; repair mobile no-JS acceptance.
+LAST_COMMITTED_RUN_AT: 2026-12-11
+LAST_RESULT: #773 and #774 merged; post-merge Reader and Pages green at 77321006; Pallada DjVu security replay candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-SITE-METRIC-GLOSSARY-COVERAGE
-STATUS: PR_CANDIDATE; exact per-definition catalogue coverage without JavaScript
-BRANCH: scrip-reader-glossary-coverage-20261210
-BASE: 73abde8823c3bccfd407078a2e56f373a7ba5773
+UNIT_ID: SCRIP-PALLADA-DJVU-SECURITY-REPLAY
+STATUS: PR_CANDIDATE
+BRANCH: corpus-pallada-djvu-security-replay-20261211
+BASE: 7732100686037cf384761f99b40e70d4b01490bc
 
-ACCEPTANCE: all 29 definition rows distinguish numeric/NOT_RUN/unavailable/absent across the 11 measured editions, reconcile the 319 possible observations against the public snapshot and CSV, preserve fragment links and mobile table scrolling. Connector-side exact source reconciliation: 298 stored rows (249 numeric, 46 NOT_RUN, 3 unavailable), 21 absent. Initial head 6a041c60: Reader 2,043 + 19 EPUB tests passed; Pages job 149460847889 failed at mobile no-JS stability/scroll action. Candidate now uses native geometry polling for default and reduced motion and verifies fully visible counts. Local checkout DNS unavailable; fresh full CI, real browser inspection and independent later-run acceptance pending. Separate Perelman DjVu jobs 149460852550/149460851402 failed before source extraction (APT exit 100: .2 binary vs .3 library); resolve version pins separately. #771 and #772 are merged; no private cohort publication, source rights promotion or M2 change.
+ACCEPTANCE: both exact carriers (406 + 576 pages) replay with DjVuLibre .3 binary/library; canonical historical inventory digest must match after projecting only the version string. Opening and retrospective probes require this complete inventory check before sampled extraction. Historical .2 records and default validation unchanged. Local 2 synthetic regression methods PASS; actual extraction and full CI pending. No body selection, print/rights qualification or parity. #773 LIVE_VERIFIED by prior hosted acceptance; #774 merged at 77321006; post-merge Reader 48684977137 and Pages 48684977105 succeeded. Independent Perelman PDF PR #670 remains separate.
 
 ## Next user-visible milestone and compact queue
 

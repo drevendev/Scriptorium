@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 714
+STATE_REVISION: 715
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #775 merged at 6a1b7a3b; post-merge Reader 48701226455 and Pages 48701226412 succeeded. Complete-pair coverage partition candidate.
+LAST_RESULT: #776 merged at 8f701610; exact-main Reader 48716781020 and Pages 48716781015 succeeded. Dense lexical-hyphen streaming candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-COMPLETE-PAIR-PARTITION
+UNIT_ID: SCRIP-METRIC-HYPHEN-STREAM
 STATUS: PR_CANDIDATE
-BRANCH: reader-complete-pair-partition-20261211
-BASE: 6a1b7a3bf0debe719bf6a6a51d07c87b6ec86fbe
+BRANCH: metrics-stream-lexical-hyphens-20261211
+BASE: 8f701610d0235234f0492815e15448994b6ff912
 
-ACCEPTANCE: for all 29 registered fields distinguish both measured, only left, only right and neither, plus the number of defined numeric deltas. Counts stay independent of search and shared-only filtering; actual zero is measured. All 110 ordered pairs verified against the pinned snapshot in the isolated JS runtime; hosted full suite and browser acceptance pending. #775 merged; scientific and publication gates unchanged. Open PDF PR #670 remains separate.
+ACCEPTANCE: preserve punctuation-v2 and all complete metrics artifacts; stream token-internal ASCII hyphen offsets in punctuation counting rather than retain the complete set. Two local regression methods PASS; 38,452 punctuation results and 970 complete JSON artifacts match exact base. Dense synthetic allocation regression passes. Hosted full suite and later independent acceptance pending. #776 merged; source and scientific gates unchanged. Open PDF PR #670 remains separate.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,6 +21,7 @@ Milestone: make reviewed measured-work comparisons useful in the browser as well
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
+| P1 | Dense lexical-hyphen streaming acceptance | Exact-head CI, existing punctuation oracle and dense memory regression; later qualifying merge | No scientific change; local Git DNS unavailable, wheel modules hash-verified |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 721
+STATE_REVISION: 722
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-11
-LAST_RESULT: #782 merged at 2b5dd852; exact-main Reader 48862135409 and Pages 48862135228 succeeded. Expanded branch-root catalogue CSV candidate; historical interactive data preserved.
+LAST_COMMITTED_RUN_AT: 2026-12-12
+LAST_RESULT: #783 merged at 5baf8e77; exact-main Pages 48883141194 build and public probe succeeded (native deploy skipped). Candidate: opt-in expanded full web pair; compact catalogue preserved.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BEKETOVA-EXPANDED-CATALOG-CSV
+UNIT_ID: SCRIP-BEKETOVA-EXPANDED-WEB-PAIR
 STATUS: PR_CANDIDATE
-BRANCH: beketova-expanded-catalog-csv-20261211
-BASE: 2b5dd852008d2e0abebd2663973a4cb5645860fa
+BRANCH: beketova-expanded-web-pair-20261212
+BASE: 5baf8e778aa84d59fd209d734c044fc0fab9afbb
 
-ACCEPTANCE: exact expanded CSV Git blob 8dd37baec9489195613a4e9617c4d73a0c734a54; 316 fields / 262 numeric / 54 missing, 287 other rows retained, all values/statuses agree with #782 snapshot, two input tamper controls refuse. Later exact-head hosted tests and native no-JS desktop/mobile downloads, then live byte readback; no same-wake merge.
+ACCEPTANCE: opt-in complete pair uses the pinned #781 SHA-256 receipt, 24 measured / 5 NOT_RUN, preserves historical 11 observations and all other editions, rejects changed receipt without losing historical mode, produces exact source-bound exports. Hosted desktop/mobile and later separate acceptance; no same-wake merge.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Beketova expanded static catalogue CSV | Later exact-head replay, native downloads and separate public byte readback | #782 merged; preserve default interactive and voice/tag snapshots |
+| P1 | Beketova expanded full web pair | Later exact-head browser checks, exact exports, tamper refusal, historical restoration and live readback | #783 merged; preserve compact catalogue and voice/tag snapshots |
 | P1 | Beketova shared interactive catalogue/comparisons | Versioned expanded evidence with browser interaction and export tests, preserve historical compact and voice/tag snapshots | Separate interactive migration |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

@@ -1691,6 +1691,96 @@
     }
     return result;
   }
+
+  // The expanded complete pair is an explicit view, not a change to the compact
+  // catalogue, historical exports, or voice/tag snapshots. Validate the exact
+  // reviewed receipt before exposing any new observation.
+  function expandedCompletePairProjection(raw, legacy, book) {
+    const receipt=JSON.parse(raw);
+    const literal=JSON.parse(raw.replace(/("(?:\\.|[^"\\])*")|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+      (token,stringToken)=>stringToken===undefined?JSON.stringify(token):token));
+    if (!book || book.key!=="beketova" || receipt.candidate_id!==book.candidate_id ||
+        receipt.body_identity?.raw_sha256!==book.source_sha256 ||
+        receipt.source_revision?.revision_id!==5304880 ||
+        book.edition_id!=="ru-beketova-wikisource-oldid-5304880" ||
+        !["metrics","normalization","dialogue","vocabulary","punctuation"].every(
+          p=>receipt.scriptorium?.profiles?.[p]===book.profiles?.[p]) ||
+        !Array.isArray(receipt.metrics) || receipt.metrics.length!==29)
+      throw Error("Несовместимая редакция или профиль");
+    const observations=new Map();
+    const definitions=new Map(completeMetricDefinitions.map(m=>[m.id,m]));
+    for (const [i,row] of receipt.metrics.entries()) {
+      const id=row.metric_id, def=definitions.get(id), source=literal.metrics[i];
+      if (!def || observations.has(id) || row.unit!==def.unit ||
+          row.compatibility_status!==(id==="scriptorium.general.sentences"?"extension":"inferred"))
+        throw Error("Несовместимая метрика");
+      if (row.measurement_status==="NOT_RUN" && row.value===null && source.value===null) {
+        observations.set(id,{status:"NOT_RUN",value:null});
+      } else if (row.measurement_status==="measured" && isNumeric(row.value) &&
+                 row.value>=0 && Number(source.value)===row.value) {
+        const {coefficient,scale}=completeDecimalParts(source.value);
+        observations.set(id,{status:"MEASURED",value:completeDecimalText(coefficient,scale)});
+      } else throw Error("Некорректное наблюдение");
+    }
+    const previous=legacy.get("beketova");
+    if (!previous || previous.size!==11 || observations.size!==29 ||
+        [...observations.values()].filter(x=>x.status==="MEASURED").length!==24 ||
+        [...previous].some(([id,old])=>{
+          const fresh=observations.get(id);
+          return !fresh || fresh.status!==old.status ||
+            completeDelta(old.value,fresh.value).replace(/^0(?:\.0+)?$/,"0")!=="0";
+        }))
+      throw Error("Подмена исходных измерений");
+    const snapshot=new Map(legacy);
+    snapshot.set("beketova",observations);
+    return {snapshot,book:{...book,source_revision_id:5304880,
+      blob_sha1:"b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac",
+      evidence_url:"https://github.com/drevendev/Scriptorium/blob/e84d7cc0896f7bc990a967c7b10ab2da83f94b94/assets/beketova-complete-diagnostic.json"}};
+  }
+
+  let expandedCompletePair=null, useExpandedCompletePair=false;
+  async function toggleExpandedCompletePair() {
+    const button=el("complete-pair-expanded"), status=el("complete-pair-expanded-status");
+    if (button.disabled) return;
+    if (useExpandedCompletePair) {
+      useExpandedCompletePair=false;
+    } else {
+      button.disabled=true;
+      status.textContent="Проверяем расширенные измерения…";
+      try {
+        if (!expandedCompletePair) {
+          const response=await fetch("./assets/beketova-complete-diagnostic.json",
+            {cache:"no-store",credentials:"omit"});
+          if (!response.ok) throw Error("HTTP");
+          const bytes=await response.arrayBuffer();
+          const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))]
+            .map(x=>x.toString(16).padStart(2,"0")).join("");
+          if (digest!=="c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69")
+            throw Error("Digest mismatch");
+          expandedCompletePair=expandedCompletePairProjection(
+            new TextDecoder("utf-8",{fatal:true}).decode(bytes),completeSnapshot,getBook("beketova"));
+        }
+        useExpandedCompletePair=true;
+      } catch (_) {
+        status.textContent="Расширенные данные недоступны или не прошли проверку. Историческая таблица сохранена; повторите попытку.";
+        button.disabled=false;
+        return;
+      }
+      button.disabled=false;
+    }
+    button.setAttribute("aria-pressed",String(useExpandedCompletePair));
+    status.textContent=useExpandedCompletePair?
+      "Расширенная таблица: 24 измерения Бекетовой, 5 NOT_RUN. Краткие графики и ссылки остаются историческими.":
+      "Историческая таблица: 11 измерений Бекетовой.";
+    updatePair();
+  }
+  function activeCompleteSnapshot() {
+    return useExpandedCompletePair?expandedCompletePair.snapshot:completeSnapshot;
+  }
+  function activeCompleteBook(key) {
+    return useExpandedCompletePair&&key==="beketova"?expandedCompletePair.book:getBook(key);
+  }
+
   function completePairRows(snapshot,left,right) {
     const a=snapshot.get(left),b=snapshot.get(right);
     if (!a||!b||left===right) throw Error("Выберите две разные измеренные редакции");
@@ -1816,7 +1906,7 @@
     ].join("\n");
   }
   function downloadCompletePair(format) {
-    const report=buildCompletePairExport(completeSnapshot,getBook(leftSelect.value),getBook(rightSelect.value));
+    const report=buildCompletePairExport(activeCompleteSnapshot(),activeCompleteBook(leftSelect.value),activeCompleteBook(rightSelect.value));
     if(!report)return;
     if(!["csv","json","md"].includes(format))throw Error("Неизвестный формат сравнения");
     const csv=format==="csv",markdown=format==="md";
@@ -1825,7 +1915,8 @@
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-complete-pair-"+report.left.key+"-"+report.right.key+"."+format;
+    link.download="scriptorium-complete-pair-"+report.left.key+"-"+report.right.key+
+      (useExpandedCompletePair&&(report.left.key==="beketova"||report.right.key==="beketova")?"-expanded":"")+"."+format;
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -1854,7 +1945,7 @@
     const details=el("complete-pair"),body=el("complete-pair-rows");
     for(const id of ["complete-pair-json","complete-pair-csv","complete-pair-md"]) el(id).disabled=!a||!b;
     if (!a||!b) {details.hidden=true;body.replaceChildren();return;}
-    const rows=completePairRows(completeSnapshot,a.key,b.key);
+    const rows=completePairRows(activeCompleteSnapshot(),a.key,b.key);
     const availability=completePairAvailability(rows);
     const query=el("complete-pair-search").value;
     const visible=rows.filter(m=>completePairMatchesQuery(m,query)&&
@@ -2412,6 +2503,8 @@
       pairExportButton.addEventListener("click",exportPair);
       pairCsvButton.addEventListener("click",exportPairCsv);
       pairMarkdownButton.addEventListener("click",exportPairMarkdown);
+      el("complete-pair-expanded").disabled=false;
+      el("complete-pair-expanded").addEventListener("click",toggleExpandedCompletePair);
       el("complete-pair-search").disabled=false;
       el("complete-pair-search").addEventListener("input",updatePair);
       el("complete-pair-json").addEventListener("click",()=>downloadCompletePair("json"));

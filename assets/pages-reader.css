@@ -556,6 +556,11 @@ footer a { color:#ffdaa3; }
 .complete-pair td { overflow-wrap:anywhere; }
 .complete-pair th small { display:block; font-size:.75rem; }
 .complete-pair-search { max-width:32rem; margin:.75rem 0; min-width:0; }
+.expanded-pair-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin:.5rem 0; }
+.expanded-pair-controls button { min-height:44px; padding:.55rem .8rem; border:1px solid var(--green); border-radius:5px; background:var(--wash); color:var(--green-deep); font-weight:700; }
+.expanded-pair-controls button[aria-pressed="true"] { background:var(--green-deep); color:white; }
+.expanded-pair-controls button:disabled { opacity:.6; }
+@media print { .expanded-pair-controls button { display:none !important; } }
 @media print { .complete-pair-search { display:none !important; } }
 @media print {
  .complete-pair table { min-width:0; width:100%; table-layout:fixed; font-size:9pt; }

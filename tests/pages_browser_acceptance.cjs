@@ -338,6 +338,66 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await fullSearch.fill("");
   await fullPair.locator(".evidence-actions").screenshot({
     path: path.join(evidenceDir, tag + "-complete-pair-downloads.png"), animations: "disabled" });
+
+  // Expansion is optional and fail-closed; an altered response never replaces the historical view.
+  await fullSearch.fill("");
+  await page.locator("#pair-only-shared").uncheck();
+  const expanded=fullPair.locator("#complete-pair-expanded");
+  const expansionStatus=fullPair.locator("#complete-pair-expanded-status");
+  const receiptRoute="**/assets/beketova-complete-diagnostic.json";
+  await page.route(receiptRoute, route=>route.fulfill({status:200,contentType:"application/json",body:"{}"}));
+  await expanded.click();
+  await page.waitForFunction(()=>document.querySelector("#complete-pair-expanded-status").textContent.includes("не прошли проверку"));
+  assert.equal(await expanded.getAttribute("aria-pressed"),"false");
+  assert.ok((await fullPair.locator("#complete-pair-status").innerText()).includes(pairAvailabilityText));
+  await page.unroute(receiptRoute);
+  await expanded.click();
+  await page.waitForFunction(()=>document.querySelector("#complete-pair-expanded").getAttribute("aria-pressed")==="true");
+  assert.equal(await fullPair.locator("[data-complete-metric]").count(),29);
+  assert.match(await fullPair.locator("#complete-pair-status").innerText(),/23 из 29 совместно измерены/);
+  const expandedRow=id=>fullPair.locator('[data-complete-metric="'+id+'"] td').nth(1);
+  assert.equal(await expandedRow("fantlab.dialogue.mean_dialogue_sentence_length_chars").innerText(),"54.084061972695196");
+  assert.match(await expandedRow("fantlab.punctuation.triple_exclamation.per_1000_words").innerText(),/^0(?:\.0+)?$/);
+  assert.equal(await expandedRow("fantlab.vocabulary.uasz_3000").innerText(),"NOT_RUN");
+  assert.equal(await page.locator("#paired-graphic").innerText(),beforeSearchChart);
+  assert.equal(page.url(),beforeSearchUrl);
+  const [newDownload]=await Promise.all([page.waitForEvent("download"),fullPair.locator("#complete-pair-json").click()]);
+  assert.equal(newDownload.suggestedFilename(),"scriptorium-complete-pair-anna-beketova-expanded.json");
+  const expandedReport=JSON.parse(fs.readFileSync(await newDownload.path(),"utf8"));
+  assert.equal(expandedReport.right.evidence_blob_sha1,"b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac");
+  assert.equal(expandedReport.metrics.filter(m=>m.right_status==="MEASURED").length,24);
+  assert.equal(expandedReport.metrics.filter(m=>m.right_status==="NOT_RUN").length,5);
+  assert.equal(expandedReport.metrics.filter(m=>m.right_status==="ABSENT").length,0);
+  for(const [i,m] of expandedReport.metrics.entries()) {
+    assert.equal(m.left_actual,exactReport.metrics[i].left_actual);
+    assert.equal(m.left_status,exactReport.metrics[i].left_status);
+  }
+  for (const format of ["csv","md"]) {
+    const [download]=await Promise.all([page.waitForEvent("download"),fullPair.locator("#complete-pair-"+format).click()]);
+    assert.equal(download.suggestedFilename(),"scriptorium-complete-pair-anna-beketova-expanded."+format);
+    const content=fs.readFileSync(await download.path(),"utf8");
+    assert.ok(content.includes("54.084061972695196"));
+    assert.ok(content.includes("b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac"));
+    if(format==="csv") {
+      assert.equal(content.trimEnd().split("\r\n").length,30);
+      assert.ok(content.includes('"NOT_RUN"'));
+    } else {
+      const rows=content.split("| Метрика (ID) |")[1].trimEnd().split("\n").slice(2);
+      assert.equal(rows.length,29);
+      expandedReport.metrics.forEach((m,i)=>{
+        const cells=rows[i].slice(2,-2).split(" | ");
+        assert.equal(cells[1].replace(/\\_/g,"_"),m.left_actual??m.left_status);
+        assert.equal(cells[2].replace(/\\_/g,"_"),m.right_actual??m.right_status);
+        assert.equal(cells[3],m.delta_right_minus_left??(m.delta_unit?"— (нет совместного измерения)":"— (не предусмотрена)"));
+      });
+    }
+  }
+  assert.ok(await expanded.evaluate(node=>node.getBoundingClientRect().height>=44));
+  await expansionStatus.screenshot({path:path.join(evidenceDir,tag+"-expanded-pair-status.png"),animations:"disabled"});
+  await expanded.click();
+  assert.equal(await expanded.getAttribute("aria-pressed"),"false");
+  assert.ok((await fullPair.locator("#complete-pair-status").innerText()).includes(pairAvailabilityText));
+  await page.locator("#pair-only-shared").check();
   await fullPair.locator("summary").click();
   assert.equal(await page.locator("#pair-rows tr").count(), 7);
   assert.equal(await fullPair.locator("tbody tr").count(),10);

@@ -28,6 +28,7 @@ from .perelman_djvu_identity import (
 from .perelman_djvu_text_layer import (
     EXPECTED_CARRIER_SHA256,
     EXPECTED_PACKAGE_VERSION,
+    SECURITY_REPLAY_PACKAGE_VERSION,
     TOOL_NAME,
     TOOL_PACKAGE,
     _download_verified_djvu,
@@ -57,10 +58,10 @@ def _page_record(page: int, payload: bytes) -> dict[str, object]:
     }
 
 
-def build_page_map(page_outputs: Sequence[bytes], *, package_version: str) -> dict[str, object]:
+def build_page_map(page_outputs: Sequence[bytes], *, package_version: str, security_replay: bool = False) -> dict[str, object]:
     if len(page_outputs) != EXPECTED_PROVIDER_PAGE_COUNT:
         raise ValueError("Perelman DjVu page-output count does not match frozen carrier")
-    if package_version != EXPECTED_PACKAGE_VERSION:
+    if package_version != (SECURITY_REPLAY_PACKAGE_VERSION if security_replay else EXPECTED_PACKAGE_VERSION):
         raise ValueError("Perelman DjVu page-map package version drift")
 
     pages = [_page_record(index + 1, payload) for index, payload in enumerate(page_outputs)]
@@ -97,7 +98,7 @@ def build_page_map(page_outputs: Sequence[bytes], *, package_version: str) -> di
         "diagnostic_ready": False,
         "m2_parity_admissible": False,
     }
-    validate_page_map(result)
+    validate_page_map(result, security_replay=security_replay)
     return result
 
 
@@ -110,7 +111,7 @@ def _validate_digest(value: object, *, name: str) -> None:
         raise ValueError(f"Perelman DjVu page-map {name} is not hexadecimal") from exc
 
 
-def validate_page_map(page_map: Mapping[str, object]) -> None:
+def validate_page_map(page_map: Mapping[str, object], *, security_replay: bool = False) -> None:
     required = {
         "page_map_version",
         "candidate_id",
@@ -156,7 +157,7 @@ def validate_page_map(page_map: Mapping[str, object]) -> None:
     if (
         extractor.get("tool") != TOOL_NAME
         or extractor.get("package") != TOOL_PACKAGE
-        or extractor.get("package_version") != EXPECTED_PACKAGE_VERSION
+        or extractor.get("package_version") != (SECURITY_REPLAY_PACKAGE_VERSION if security_replay else EXPECTED_PACKAGE_VERSION)
         or extractor.get("mode") != "hidden_text_utf8_per_page"
     ):
         raise ValueError("Perelman DjVu page-map extractor identity drift")
@@ -206,12 +207,12 @@ def validate_page_map(page_map: Mapping[str, object]) -> None:
         raise ValueError("Perelman DjVu page-map advanced FantLab source identity")
 
 
-def probe_remote(*, package_version: str) -> dict[str, object]:
+def probe_remote(*, package_version: str, security_replay: bool = False) -> dict[str, object]:
     with TemporaryDirectory(prefix="scriptorium-perelman-djvu-page-map-") as directory:
         path = Path(directory) / "carrier.djvu"
         _download_verified_djvu(path)
         page_outputs = [_run_djvutxt(path, page=page) for page in range(1, EXPECTED_PROVIDER_PAGE_COUNT + 1)]
-        return build_page_map(page_outputs, package_version=package_version)
+        return build_page_map(page_outputs, package_version=package_version, security_replay=security_replay)
 
 
 def _load_object(path: Path) -> dict[str, object]:

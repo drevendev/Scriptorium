@@ -33,6 +33,7 @@ EXPECTED_CARRIER_SHA256 = "f1db2166ae0cb5d420aad445f00d90cb09ac0b97e19fc8ece16d9
 TOOL_NAME = "djvutxt"
 TOOL_PACKAGE = "djvulibre-bin"
 EXPECTED_PACKAGE_VERSION = "3.5.28-2ubuntu0.24.04.2"
+SECURITY_REPLAY_PACKAGE_VERSION = "3.5.28-2ubuntu0.24.04.3"
 
 
 def _digest_json(value: object) -> str:
@@ -58,6 +59,7 @@ def build_diagnostic(
     page_outputs: Sequence[bytes],
     *,
     package_version: str,
+    security_replay: bool = False,
 ) -> dict[str, object]:
     if len(page_outputs) != EXPECTED_PROVIDER_PAGE_COUNT:
         raise ValueError("Perelman DjVu page-output count does not match frozen carrier")
@@ -109,11 +111,11 @@ def build_diagnostic(
         "diagnostic_ready": False,
         "m2_parity_admissible": False,
     }
-    validate_diagnostic(diagnostic)
+    validate_diagnostic(diagnostic, security_replay=security_replay)
     return diagnostic
 
 
-def validate_diagnostic(diagnostic: Mapping[str, object]) -> None:
+def validate_diagnostic(diagnostic: Mapping[str, object], *, security_replay: bool = False) -> None:
     required = {
         "diagnostic_version",
         "candidate_id",
@@ -156,7 +158,7 @@ def validate_diagnostic(diagnostic: Mapping[str, object]) -> None:
         raise ValueError("Perelman DjVu hidden-text extractor shape drift")
     if extractor.get("tool") != TOOL_NAME or extractor.get("package") != TOOL_PACKAGE or extractor.get("mode") != "hidden_text_utf8":
         raise ValueError("Perelman DjVu hidden-text extractor identity drift")
-    if extractor.get("package_version") != EXPECTED_PACKAGE_VERSION:
+    if extractor.get("package_version") != (SECURITY_REPLAY_PACKAGE_VERSION if security_replay else EXPECTED_PACKAGE_VERSION):
         raise ValueError("Perelman DjVu hidden-text package version drift")
 
     hidden = diagnostic.get("hidden_text")
@@ -247,13 +249,13 @@ def _download_verified_djvu(path: Path) -> None:
         raise ValueError("Perelman DjVu SHA-256 no longer matches frozen carrier")
 
 
-def probe_remote(*, package_version: str) -> dict[str, object]:
+def probe_remote(*, package_version: str, security_replay: bool = False) -> dict[str, object]:
     with TemporaryDirectory(prefix="scriptorium-perelman-djvu-") as directory:
         path = Path(directory) / "carrier.djvu"
         _download_verified_djvu(path)
         all_pages_output = _run_djvutxt(path)
         page_outputs = [_run_djvutxt(path, page=page) for page in range(1, EXPECTED_PROVIDER_PAGE_COUNT + 1)]
-        return build_diagnostic(all_pages_output, page_outputs, package_version=package_version)
+        return build_diagnostic(all_pages_output, page_outputs, package_version=package_version, security_replay=security_replay)
 
 
 def _load_object(path: Path) -> dict[str, object]:

@@ -208,19 +208,11 @@ def _dictionary_vocabulary_summary(
     return active, len(other), means
 
 
-def analyze_vocabulary(
-    text: str,
-    *,
-    dictionary_words: Iterable[str] | None = None,
-    dictionary_profile: str | None = None,
-) -> dict[str, object]:
-    """Return deterministic vocabulary values plus dependency identity.
-
-    ``dictionary_words`` and ``dictionary_profile`` are an all-or-nothing pair.
-    Without them, the surface-form unique-word count remains available while
-    dictionary-dependent FantLab fields are ``None`` rather than guessed.
-    """
-
+def _resolve_dictionary_dependency(
+    dictionary_words: Iterable[str] | None,
+    dictionary_profile: str | None,
+) -> tuple[frozenset[str] | None, dict[str, object] | None]:
+    """Resolve and bind the same explicit dependency for scalar and series analysis."""
     if dictionary_words is None:
         if dictionary_profile is not None:
             raise ValueError("dictionary_profile requires dictionary_words")
@@ -242,6 +234,74 @@ def analyze_vocabulary(
             "normalized_lexemes_sha256": dictionary_lexemes_sha256(dictionary),
             "lexeme_count": len(dictionary),
         }
+
+
+    return dictionary, dependency
+
+
+UASZ_DYNAMICS_PROFILE: Final = "scriptorium-uasz-3000-dynamics-v1"
+
+
+def analyze_uasz_dynamics(
+    text: str,
+    *,
+    dictionary_words: Iterable[str],
+    dictionary_profile: str,
+) -> dict[str, object]:
+    """Return an opt-in, source-free series of complete 3,000-token windows.
+
+    Index zero in counts corresponds to tokens [0, 3000); each next
+    entry advances one token. All tokens occupy window positions, even
+    those outside the dictionary. No incomplete windows are emitted.
+    This inferred candidate does not reproduce an established FantLab
+    plotting/aggregation policy. The explicit series uses O(window count)
+    output space; token spans and whole-text lexeme tuples are not retained.
+    """
+    if dictionary_words is None:
+        raise ValueError("UASZ dynamics requires dictionary_words")
+    dictionary, dependency = _resolve_dictionary_dependency(dictionary_words, dictionary_profile)
+    assert dictionary is not None
+    size = UASZ_WINDOW_SIZES[0]
+    token_count = 0
+
+    def counted_lexemes() -> Iterator[str]:
+        nonlocal token_count
+        for lexeme in _iter_vocabulary_lexemes(text):
+            token_count += 1
+            yield lexeme
+
+    counts = list(_iter_rolling_unique_counts(
+        counted_lexemes(), size, dictionary_lexemes=dictionary
+    ))
+    return {
+        "profile": UASZ_DYNAMICS_PROFILE,
+        "vocabulary_profile": VOCABULARY_PROFILE,
+        "compatibility": "inferred",
+        "dictionary_dependency": dependency,
+        "window_size_words": size,
+        "step_words": 1,
+        "first_window_start_word_index": 0 if counts else None,
+        "word_count": token_count,
+        "window_count": len(counts),
+        "counts": counts,
+        "mean": sum(counts) / len(counts) if counts else None,
+    }
+
+
+def analyze_vocabulary(
+    text: str,
+    *,
+    dictionary_words: Iterable[str] | None = None,
+    dictionary_profile: str | None = None,
+) -> dict[str, object]:
+    """Return deterministic vocabulary values plus dependency identity.
+
+    ``dictionary_words`` and ``dictionary_profile`` are an all-or-nothing pair.
+    Without them, the surface-form unique-word count remains available while
+    dictionary-dependent FantLab fields are ``None`` rather than guessed.
+    """
+
+    dictionary, dependency = _resolve_dictionary_dependency(dictionary_words, dictionary_profile)
 
     if dictionary is None:
         unique_count = len(frozenset(_iter_vocabulary_lexemes(text)))

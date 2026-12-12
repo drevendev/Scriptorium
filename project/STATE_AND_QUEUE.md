@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 726
+STATE_REVISION: 727
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #787 merged at d9f8c11c; exact-main Reader and Pages workflows successful (48949034517 / 48949034456). Candidate: skip navigation in normal flow.
+LAST_RESULT: #788 merged at bc784f99; exact-main Reader and Pages succeeded (48965399205 / 48965399342), live byte and Chromium probe verified 34 public routes. Candidate: clarify independent evidence modes.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-SKIP-NAV-FLOW
+UNIT_ID: SCRIP-READER-EVIDENCE-MODE-CLARITY
 STATUS: PR_CANDIDATE
-BRANCH: reader-skip-navigation-flow-20261212
-BASE: d9f8c11c31df9291082d88ea55433e016ec72452
+BRANCH: reader-evidence-mode-clarity-20261212
+BASE: bc784f9908a5b25ab178e06ffdd9e28bc73878d7
 
-ACCEPTANCE: unfocused skip links remain keyboard reachable but clipped; focused navigation is in normal flow, not a viewport overlay. Verify native Tab/Enter, target focus, 44px targets, mobile widths 320/390, no-JS and print; review actual tall comparison screenshots and exact-head CI later.
+ACCEPTANCE: Reader and README distinguish historical default, verified expanded catalogue, independent full-pair switch and historical neighbor/profile scope. Browser checks verify historical neighbor links, independent full-table toggle and unchanged compact chart/URL. No scoring or measurement changes.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Reader skip navigation | Later exact-head acceptance of native keyboard navigation and unobstructed tall chart screenshots | #787 merged; independent fixture reproduced fixed overlay |
-| P1 | Reader snapshot consistency | Clarify complete-table switch and historical neighbor/profile boundaries; do not silently change scoring | After skip navigation acceptance |
+| P1 | Reader evidence-mode clarity | Later exact-head browser acceptance of truthful snapshot boundaries and independent toggle | #788 merged; exact-main live probe successful |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

@@ -24,6 +24,7 @@ const doc={createElement(tag){assert.equal(tag,"a");return {
   set download(v){filename=v;},click(){clicks++;},remove(){}
 };},body:{appendChild(){}}};
 const run=new Function("metrics","catalogCards","catalogGrid","data","URL","document","setTimeout",
+  section("  let expandedCatalogDocument=null;","  let currentBook =")+
   section("  function isNumeric(x) {","  function getBook(key) {")+
   section("  function unit(id) {","  function insertText(")+
   section("  function csvText(value) {","  function serializePairCsv(report) {")+

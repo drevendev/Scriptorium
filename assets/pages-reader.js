@@ -354,7 +354,7 @@
     th.scope="row";
     appendMetricDefinition(th,m.id);
     insertText(th,"code",m.id);
-    insertText(tr,"td",m.actual===null?m.status.toUpperCase():exact(m.actual));
+    insertText(tr,"td",m.actual===null?m.status.toUpperCase():(m.exactActual??exact(m.actual)));
     insertText(tr,"td",m.kind==="extension"?"N/A":exact(m.reference));
     insertText(tr,"td",diagnosticDelta(m),"benchmark-delta");
     insertText(tr,"td",unit(m.id));
@@ -856,8 +856,11 @@
     return terms.every(term=>haystack.includes(term));
   }
 
+  function getSingleBook(key) {
+    return activeCatalogDocument().books.find(b=>b.key===key && b.text_status==="measured");
+  }
   function updateSingle() {
-    const book=getBook(currentBook);
+    const book=getSingleBook(currentBook);
     if (!book) return;
     const selected=book.metrics.filter(m=>metricMatchesQuery(m,search.value));
     const nodes=document.createDocumentFragment();
@@ -871,7 +874,8 @@
     el("table-caption").textContent=book.display_title+" · "+book.metrics.length+
       " метрик, нет подтверждённого совпадения с FantLab";
     status.textContent=selected.length+" из "+book.metrics.length+" полей; "+
-      book.measured+" измерены, "+book.unavailable+" недоступны; M2 0/5";
+      book.measured+" измерены, "+book.unavailable+" недоступны; M2 0/5"+
+      (book.key==="beketova"&&book.metrics.length===29?" · Расширенный снимок Бекетовой; подбор соседей исторический.":"");
     el("evidence-source").href=book.evidence_url;
     const fantlab=el("fantlab-reference");
     if (book.fantlab_url) {
@@ -896,11 +900,14 @@
     updateSingle();
     updateMetricNeighbors(book);
     const direct = el("share-work");
-    direct.href = "?book=" + encodeURIComponent(key) + "#measurements";
+    direct.href = "?book=" + encodeURIComponent(key) +
+      (expandedCatalogDocument?"&catalog_expanded=1":"") + "#measurements";
     direct.textContent = "Прямая ссылка на «" + book.display_title + "» ↗";
     if (addHistory) {
       const url = new URL(window.location.href);
       url.searchParams.set("book", key);
+      if (expandedCatalogDocument) url.searchParams.set("catalog_expanded","1");
+      else url.searchParams.delete("catalog_expanded");
       url.hash = "measurements";
       window.history.pushState(null, "", url);
     }
@@ -1810,7 +1817,7 @@
       }
       const bar=catalogCards.find(card=>card.dataset.catalogKey==="beketova")?.querySelector(".book-bar span");
       if (bar) bar.style.width=(100*24/29).toFixed(2)+"%";
-      mode.textContent="Расширенный каталог: 316 полей, 262 числа, 54 пропуска. Фильтры, графики и CSV отбора используют этот снимок. Краткое сравнение, отдельный реестр и профили остаются историческими.";
+      mode.textContent="Расширенный каталог: 316 полей, 262 числа, 54 пропуска. Фильтры, графики и CSV отбора используют этот снимок. Отдельный реестр использует тот же снимок. Краткое сравнение, подбор соседей и профили остаются историческими.";
       link.textContent="Вернуть исторический каталог";
     }
   }
@@ -2264,7 +2271,7 @@
   }
 
   function exportSelected() {
-    const book=getBook(currentBook);
+    const book=getSingleBook(currentBook);
     if (!book) return;
     const result={
       schema:"scriptorium-ru-derived-export-v1",
@@ -2275,26 +2282,31 @@
       edition_id:book.edition_id,translator:book.translator,
       source_sha256:book.source_sha256,
       source_evidence_url:book.evidence_url,
+      ...(book.key==="beketova"&&book.metrics.length===29?{evidence_blob_sha1:book.blob_sha1}:{}),
       measurement_profiles:book.profiles,
       metrics:book.metrics
     };
     const blob=new Blob([JSON.stringify(result,null,2)+"\n"],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
-    link.href=url;link.download="scriptorium-"+book.key+"-derived.json";
+    link.href=url;link.download="scriptorium-"+book.key+"-derived"+
+      (book.key==="beketova"&&book.metrics.length===29?"-expanded":"")+".json";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   // Human-readable one-edition report. Never serialize book prose or promote
   // unmatched FantLab display numbers to a passed benchmark.
   function serializeBookMarkdown(book) {
+    const expanded=book?.key==="beketova" && book?.blob_sha1==="b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac" &&
+      book?.evidence_url==="https://github.com/drevendev/Scriptorium/blob/e84d7cc0896f7bc990a967c7b10ab2da83f94b94/assets/beketova-complete-diagnostic.json" &&
+      book?.metrics?.length===29;
     const required=["key","candidate_id","display_title","display_author","edition_id","evidence_url"];
     const profileKeys=["normalization","metrics","dialogue","vocabulary","punctuation"];
     if (!book || book.text_status!=="measured" || book.language!=="ru" ||
         !["ru","fr","en"].includes(book.original_language) ||
         !required.every(k=>typeof book[k]==="string" && book[k].trim()) ||
         !/^[a-f0-9]{64}$/.test(book.source_sha256||"") ||
-        !/^https:\/\/github.com\/drevendev\/Scriptorium\/blob\/master\//.test(book.evidence_url) ||
+        (!expanded && !/^https:\/\/github.com\/drevendev\/Scriptorium\/blob\/master\//.test(book.evidence_url)) ||
         (book.original_language!=="ru" &&
           (!book.translator?.id || !book.translator?.name)) ||
         !profileKeys.every(k=>typeof book.profiles?.[k]==="string" && book.profiles[k]) ||
@@ -2317,16 +2329,20 @@
         throw Error("Непроверенное значение Markdown-отчёта");
       }
       seen.add(m.id);
+      if (expanded && (m.actual===null?m.exactActual!==null:
+          typeof m.exactActual!=="string" || !/^\d+(?:\.\d+)?$/.test(m.exactActual) || Number(m.exactActual)!==m.actual))
+        throw Error("Несовместимое точное измерение Markdown-отчёта");
       if (m.actual!==null) measured++;
       const fields=[
-        label(m.id),m.id,m.actual===null?m.status.toUpperCase():String(m.actual),
+        label(m.id),m.id,m.actual===null?m.status.toUpperCase():(expanded?m.exactActual:String(m.actual)),
         m.kind==="extension"?"N/A":m.reference===null?"UNKNOWN":String(m.reference),
         diagnosticDelta(m),unit(m.id),
         m.kind==="extension"?"EXTENSION_ONLY":"DIAGNOSTIC_UNMATCHED_SOURCE"
       ];
       return "| "+fields.map(markdownCell).join(" | ")+" |";
     });
-    if (measured!==book.measured) throw Error("Подмена числа измерений Markdown-отчёта");
+    if (measured!==book.measured || (expanded && (measured!==24 || book.unavailable!==5)))
+      throw Error("Подмена числа измерений Markdown-отчёта");
     const metadata=[
       ["Название",book.display_title],["Автор",book.display_author],
       ["Кандидат (ID)",book.candidate_id],["Редакция (ID)",book.edition_id],
@@ -2335,6 +2351,7 @@
       ["Переводчик (ID)",book.translator?.id||"не применимо"],
       ["SHA-256 источника",book.source_sha256],
       ["Свидетельство анализа",book.evidence_url],
+      ...(expanded?[["Git blob SHA-1",book.blob_sha1]]:[]),
       ["Референс FantLab",book.fantlab_url||"UNKNOWN"]
     ].map(([name,value])=>"| "+[name,value].map(markdownCell).join(" | ")+" |");
     const profiles=profileKeys.map(key=>"| "+[key,book.profiles[key]]
@@ -2359,14 +2376,15 @@
   }
   function exportSelectedMarkdown() {
     verify(data);
-    const book=getBook(currentBook);
+    const book=getSingleBook(currentBook);
     if (!book) { singleMarkdownButton.disabled=true; return; }
     const report=serializeBookMarkdown(book);
     const blob=new Blob([report],{type:"text/markdown;charset=utf-8"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-"+book.key+"-derived.md";
+    link.download="scriptorium-"+book.key+"-derived"+
+      (book.key==="beketova"&&book.metrics.length===29?"-expanded":"")+".md";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

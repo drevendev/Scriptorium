@@ -60,7 +60,8 @@ class PagesEditionPermalinkTests(unittest.TestCase):
             'selectBook(bookFromUrl());',
             'selectPair(left,right);',
             'selectBook(bookFromUrl())',
-            'direct.href = "?book=" + encodeURIComponent(key) + "#measurements"',
+            'direct.href = "?book=" + encodeURIComponent(key) +',
+            '(expandedCatalogDocument?"&catalog_expanded=1":"") + "#measurements"',
             'el("measurements-title").focus({preventScroll:true})',
             'event.ctrlKey || event.metaKey',
         ):

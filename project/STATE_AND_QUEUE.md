@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 731
+STATE_REVISION: 732
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #792 merged at 5b647fcbf2f9c09a28586934bec07183decb260d; exact-main Reader and Pages succeeded (49012574224 / 49012574286), hosted public branch probe passed. Candidate: read-only byte-exact private UASZ JSON replay.
+LAST_RESULT: #793 merged at a29313fd321b7e899cd85feae1c3a95afa6bd9fd; exact-main Reader and Pages build succeeded (49025136245 / 49025136157). New regression #794: historical Anna metrics-v3 / punctuation-v1 incorrectly labelled v4 / v2 in Reader exports; candidate versioned corrected CSV and explicit reader warnings.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CLI-UASZ-REPLAY
+UNIT_ID: SCRIP-READER-ANNA-PROFILE-CORRECTION
 STATUS: PR_CANDIDATE
-BRANCH: uasz-report-replay-20261212
-BASE: 5b647fcbf2f9c09a28586934bec07183decb260d
+BRANCH: anna-profile-provenance-20261212
+BASE: a29313fd321b7e899cd85feae1c3a95afa6bd9fd
 
-ACCEPTANCE: Read-only `uasz-dynamics --check` regenerates canonical JSON using explicit local inputs and checks byte identity, refusing changed source, dictionary profile/set, modified or oversized reports and incompatible output options. Exact-main wheel with candidate module replacements passed six local regression tests, including a report above 2 MiB; later exact-head hosted acceptance required. Existing scalar, JSON/HTML generation and Pages artifacts unchanged.
+ACCEPTANCE: #794: source-bound historical/expanded catalogue v2 corrects 28 Anna profile rows while retaining all numeric/missing lexemes and exact legacy bytes; reject unpinned inputs and existing output. Explicit Russian reader warnings link to accepted v2 dash evidence. Local synthetic create-only regression passed; independent exact-input, hosted browser and later PR acceptance required. Versioned replacement of remaining snapshot/pair consumers is a separate follow-up; no silent change of historical values.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | UASZ-3000 private report replay | Exact-head installed CLI tests; reject tampering and preserve historical output bytes | #792 merged; no FantLab dictionary or plotting-policy identity |
+| P1 | #794 historical Anna profile correction | Accept exact-head v2 CSV export, preserved historic numbers, and visible warnings; then version remaining snapshot/pair consumers without relabeling historical metrics | #793 merged; source mismatch is profile metadata, not changed text or FantLab parity |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

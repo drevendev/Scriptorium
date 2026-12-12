@@ -760,6 +760,10 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   // Catalogue-to-book navigation shares the verified receipt, including exact exports.
   await page.locator('[data-book="beketova"]').click();
   assert.match(await page.locator("#table-status").innerText(),/29 полей; 24 измерены, 5 недоступны/);
+  assert.match(await page.locator("#neighbor-snapshot-note").innerText(),/исторический снимок из 298 полей/);
+  const neighborLinks=await page.locator("#neighbor-list a").evaluateAll(links=>links.map(a=>a.getAttribute("href")));
+  assert.ok(neighborLinks.length>0,tag+": historical neighbors remain usable");
+  assert.ok(neighborLinks.every(href=>!new URL(href,"https://example.invalid/").searchParams.has("catalog_expanded")),tag+": neighbor links deliberately open historical comparisons");
   assert.match(await page.locator("#share-work").getAttribute("href"),/book=beketova&catalog_expanded=1/);
   assert.match(await page.locator("#evidence-source").getAttribute("href"),/e84d7cc0896f7bc990a967c7b10ab2da83f94b94\/assets\/beketova-complete-diagnostic.json$/);
   const singleReceipt=JSON.parse(fs.readFileSync(path.join(root,"assets/beketova-complete-diagnostic.json"),"utf8"));
@@ -789,6 +793,19 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await page.waitForFunction(()=>!document.querySelector("#pair-export").disabled);
   assert.match(await page.locator("#pair-status").innerText(),/9 из 9.*расширенный снимок/i);
   assert.match(await page.locator("#share-pair").getAttribute("href"),/catalog_expanded=1#pairs$/);
+  await page.locator("#complete-pair > summary").click();
+  assert.equal(await page.locator("#complete-pair-expanded").getAttribute("aria-pressed"),"false");
+  assert.match(await page.locator("#complete-pair-expanded-status").innerText(),/Историческая таблица: 11 измерений/);
+  assert.match(await page.locator("#complete-pair .control-note").first().innerText(),/даже при включённом расширенном каталоге/);
+  const beforeIndependentToggle=await page.locator("#paired-graphic").innerText();
+  const beforeIndependentUrl=page.url();
+  await page.locator("#complete-pair-expanded").click();
+  await page.waitForFunction(()=>document.querySelector("#complete-pair-expanded").getAttribute("aria-pressed")==="true");
+  assert.match(await page.locator("#complete-pair-status").innerText(),/23 из 29 совместно измерены/);
+  assert.equal(await page.locator("#paired-graphic").innerText(),beforeIndependentToggle);
+  assert.equal(page.url(),beforeIndependentUrl);
+  await page.locator("#complete-pair-expanded").click();
+  assert.equal(await page.locator("#complete-pair-expanded").getAttribute("aria-pressed"),"false");
   const [compactJson]=await Promise.all([page.waitForEvent("download"),page.locator("#pair-export").click()]);
   assert.equal(compactJson.suggestedFilename(),"scriptorium-pair-anna-beketova-expanded.json");
   const compact=JSON.parse(fs.readFileSync(await compactJson.path(),"utf8"));

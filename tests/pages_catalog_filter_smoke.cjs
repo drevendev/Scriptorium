@@ -41,7 +41,10 @@ const browser={location,isSecureContext:true,navigator:{clipboard:{
 }}};
 const optionHtml=html.split('<select id="pair-metric" disabled>',2)[1].split("</select>",1)[0];
 const pairMetric={options:[...optionHtml.matchAll(/<option value="([^"]+)">/g)].map(m=>({value:m[1]}))};
-const metrics=Object.fromEntries(pairMetric.options.map(option=>[option.value,["name","unit",2]]));
+const chartIds=[...html.matchAll(/data-chart="([^"]+)"/g)].map(m=>m[1]);
+const metrics=Object.fromEntries(chartIds.map(id=>[id,["name","unit",2]]));
+assert.equal(chartIds.length,11);
+assert.equal(new Set(chartIds).size,11);
 const s=js.indexOf("  let catalogCopyAttempt=0;"),e=js.indexOf("  function updateSingle() {",s);
 assert.ok(s>=0&&e>s);
 const modeCode=js.slice(js.indexOf("  let expandedCatalogDocument=null;"),js.indexOf("  let currentBook ="));
@@ -121,6 +124,19 @@ assert.equal(chartLink.href,"?catalog=all&author="+encodeURIComponent("Лев Т
   "&available_metric="+encodeURIComponent(availabilityId)+"&metric="+encodeURIComponent(availabilityId)+"#charts",
   "the chart route keeps the catalogue facet for return navigation");
 assert.equal(pairLink.href,"?left=anna&right=resurrection&pair_metric="+encodeURIComponent(availabilityId)+"#pairs");
+// Chart-only metric: catalogue filtering and share links work, but the compact
+// comparison must not promise a starting metric absent from its own selector.
+const colonId="fantlab.punctuation.colon.per_1000_words";
+assert.equal(pairMetric.options.some(option=>option.value===colonId),false);
+metric.value=colonId;run();
+assert.deepEqual(cards.filter(card=>!card.hidden).map(card=>card.dataset.catalogKey),["anna","resurrection"]);
+assert.equal(pairPrompt.hidden,true);
+assert.equal(pairLink.href,"");
+assert.match(chartLink.href,/available_metric=fantlab\.punctuation\.colon\.per_1000_words/);
+location.search="?catalog=all&author="+encodeURIComponent("Лев Толстой")+"&available_metric="+colonId;
+restore();assert.equal(metric.value,colonId);
+assert.equal(pairPrompt.hidden,true);
+metric.value=availabilityId;run();
 search.value="Анна";run();
 assert.match(chartLink.href,/&q=/,"search remains in the chart return URL");
 search.value="___no_matching_edition___";run();

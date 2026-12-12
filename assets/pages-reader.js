@@ -373,8 +373,7 @@
   // Restrict the facet to verified comparison IDs. Zero is observed, NOT_RUN is not.
   function allowedCatalogMetric(value) {
     return value==="all" || (typeof value==="string" &&
-      Object.prototype.hasOwnProperty.call(metrics,value) &&
-      [...pairMetric.options].some(option=>option.value===value));
+      Object.prototype.hasOwnProperty.call(metrics,value));
   }
   // Share and restore metric ordering only alongside an allow-listed observation.
   function validCatalogOrder(value,availableMetric) {
@@ -512,6 +511,7 @@
       ? "fantlab.dialogue.share_percent" : availableMetric;
     const pairReady=shown===2 && matchingMeasured.length===2 &&
       matchingMeasured[0].key!==matchingMeasured[1].key &&
+      [...pairMetric.options].some(option=>option.value===pairStartingMetric) &&
       pairProfiles.every(key=>typeof matchingMeasured[0].profiles?.[key]==="string" &&
         matchingMeasured[0].profiles[key]===matchingMeasured[1].profiles?.[key]) &&
       matchingMeasured.every(book=>{
@@ -2512,12 +2512,13 @@
         option.textContent=name+" ("+data.books.filter(book=>book.display_author===name).length+")";
         catalogAuthor.appendChild(option);
       }
-      // Populate from the same allow-listed metric options as the pair viewer,
-      // after the validated snapshot has been accepted.
-      for (const entry of pairMetric.options) {
-        if (!Object.prototype.hasOwnProperty.call(metrics,entry.value)) continue;
+      // Catalogue availability covers every chart metric, not just the compact
+      // pair selector. Keep the existing menu order, then append chart-only IDs.
+      const catalogueMetricIds=new Set([...Array.from(pairMetric.options,entry=>entry.value),...Object.keys(metrics)]);
+      for (const id of catalogueMetricIds) {
+        if (!allowedCatalogMetric(id) || id==="all") continue;
         const option=document.createElement("option");
-        option.value=entry.value;
+        option.value=id;
         option.textContent=label(option.value)+" · "+unit(option.value);
         catalogMetric.appendChild(option);
       }

@@ -39,7 +39,9 @@ the number of unique candidate lexemes in the input.
 
 Scriptorium does not bundle or silently select a dictionary for this profile. The caller
 may supply an explicit lexeme collection only together with a non-empty dictionary
-profile ID. The collection is normalized with the same NFC + case-fold rule,
+profile ID (a nonempty UTF-8-encodable string after trimming surrounding whitespace).
+Non-text and malformed Unicode profile IDs are rejected before reading the dictionary.
+The collection is normalized with the same NFC + case-fold rule,
 deduplicated, and bound into the metric artifact as:
 
 ```text

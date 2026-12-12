@@ -289,19 +289,19 @@ class VocabularyTests(unittest.TestCase):
 
 
     def test_uasz_dynamics_exact_windows_and_scalar_agreement(self):
-        text = "Ёж " + "кот " * 2998 + "вне пёс"
+        text = "Ёж " + "кот " * 2998 + "вне вне пёс"
         words = ["е\u0308ж", "КОТ", "пёс"]
         result = analyze_uasz_dynamics(
             text, dictionary_words=iter(words), dictionary_profile=" словарь "
         )
         self.assertEqual(result["profile"], UASZ_DYNAMICS_PROFILE)
         self.assertEqual(result["compatibility"], "inferred")
-        self.assertEqual(result["word_count"], 3001)
+        self.assertEqual(result["word_count"], 3002)
         self.assertEqual(result["window_size_words"], 3000)
         self.assertEqual(result["step_words"], 1)
         self.assertEqual(result["first_window_start_word_index"], 0)
-        self.assertEqual(result["window_count"], 2)
-        self.assertEqual(result["counts"], [2, 2])
+        self.assertEqual(result["window_count"], 3)
+        self.assertEqual(result["counts"], [2, 1, 2])
         scalar = analyze_vocabulary(
             text, dictionary_words=words, dictionary_profile="словарь"
         )

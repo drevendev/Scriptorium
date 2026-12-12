@@ -88,7 +88,7 @@ class CatalogueFilterTests(unittest.TestCase):
         # Canonical URL building is shared by the visible link and the
         # verified clipboard action; preserve all five allow-listed facets.
         self.assertIn('share.href=catalogShareHref(mode,origin,raw,order,author,availableMetric);',js)
-        self.assertIn('function catalogShareHref(mode,origin,raw,order,author="all",availableMetric="all")',js)
+        self.assertIn('function catalogShareHref(mode,origin,raw,order,author="all",availableMetric="all",expanded=!!expandedCatalogDocument)',js)
         self.assertIn('return "?catalog="+encodeURIComponent(mode)+',js)
         self.assertIn('copyCatalogShareUrl',js)
         self.assertIn('verifiedCatalogShareUrl',js)

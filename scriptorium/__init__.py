@@ -26,8 +26,10 @@ from .morphology import (
 )
 from .text import NORMALIZATION_PROFILE, TextSpan, normalize_text, sentence_spans, word_tokens
 from .vocabulary import (
+    UASZ_DYNAMICS_PROFILE,
     UASZ_WINDOW_SIZES,
     VOCABULARY_PROFILE,
+    analyze_uasz_dynamics,
     analyze_vocabulary,
     dictionary_lexemes_sha256,
     mean_unique_dictionary_words,
@@ -50,10 +52,12 @@ __all__ = [
     "POS_SCHEMA_VERSION",
     "PUNCTUATION_PROFILE",
     "TextSpan",
+    "UASZ_DYNAMICS_PROFILE",
     "UASZ_WINDOW_SIZES",
     "VOCABULARY_PROFILE",
     "analyze_deterministic_metrics",
     "analyze_pos_metrics",
+    "analyze_uasz_dynamics",
     "analyze_vocabulary",
     "author_remark_spans",
     "dialogue_spans",

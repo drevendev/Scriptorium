@@ -32,6 +32,7 @@ const share={hidden:false,href:"",textContent:"",removeAttribute(name){
   assert.equal(name,"href");this.href="";
 },getAttribute(name){assert.equal(name,"href");return this.href||null;}};
 const copyButton={disabled:true,hidden:true}, feedback={textContent:""}, copied=[];
+const modeLink={href:""};
 const location={search:"",href:"https://drevendev.github.io/Scriptorium/"};
 const browser={location,isSecureContext:true,navigator:{clipboard:{
   async writeText(url){copied.push(url);}
@@ -43,19 +44,24 @@ const pairMetric={options:[...optionHtml.matchAll(/<option value="([^"]+)">/g)].
 const metrics=Object.fromEntries(pairMetric.options.map(option=>[option.value,["name","unit",2]]));
 const s=js.indexOf("  let catalogCopyAttempt=0;"),e=js.indexOf("  function updateSingle() {",s);
 assert.ok(s>=0&&e>s);
-const code=js.slice(s,e)+"return {updateCatalog,restoreCatalogFromUrl,resetCatalog,sortCatalog,jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian};";
+const modeCode=js.slice(js.indexOf("  let expandedCatalogDocument=null;"),js.indexOf("  let currentBook ="));
+assert.match(modeCode,/activeCatalogDocument/);
+const getBookCode=js.slice(js.indexOf("  function getBook(key) {"),js.indexOf("  function lookup(book,id) {"));
+const code=modeCode+getBookCode+js.slice(s,e)+"return {updateCatalog,restoreCatalogFromUrl,resetCatalog,sortCatalog,jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian};";
 const make=d=>new Function("data","catalogCards","catalogFilter","catalogOrigin","catalogAuthor","catalogMetric","catalogSearch","catalogOrder",
   "catalogGrid","lookup","isNumeric","el","window","catalogCopyButton","catalogJump","pairMetric","metrics",code)(
   d,cards,filter,origin,author,metric,search,order,catalogGrid,
   (book,id)=>book.metrics.find(m=>m.id===id),
   value=>typeof value==="number"&&Number.isFinite(value),
-  id=>id==="share-catalog"?share:id==="catalog-empty"?empty:id==="catalog-metric-range"?range:
+  id=>id==="catalog-mode-link"?modeLink:id==="share-catalog"?share:id==="catalog-empty"?empty:id==="catalog-metric-range"?range:
     id==="catalog-chart-action"?chartAction:id==="catalog-chart-link"?chartLink:
     id==="catalog-sort-status"?sortStatus:id==="catalog-pair-prompt"?pairPrompt:
     id==="catalog-pair-link"?pairLink:id==="copy-catalog-feedback"?feedback:status,
   browser,copyButton,jump,pairMetric,metrics);
 const {updateCatalog:run,restoreCatalogFromUrl:restore,resetCatalog,sortCatalog,
   jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian}=make(data);
+run();
+assert.equal(modeLink.href,"?catalog=all&catalog_expanded=1#books");
 assert.equal(observedMedian([]),null,"no observed values means unknown median");
 assert.equal(observedMedian([0]),0,"measured zero is a valid one-edition median");
 assert.equal(observedMedian([0,10]),5,"two-edition median is an average, not either endpoint");

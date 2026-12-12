@@ -23,6 +23,9 @@ h2 { font-weight:500; }
    Fixed transformed navigation can cover content in tall element screenshots. */
 .skip-links { position:absolute; inset:0 auto auto 0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); display:flex; flex-wrap:wrap; gap:.4rem; max-width:100%; padding:.45rem; background:var(--surface); border-bottom:1px solid var(--line); box-shadow:0 6px 16px rgba(20,47,37,.16); }
 .skip-links:focus-within { position:static; width:auto; height:auto; overflow:visible; clip-path:none; }
+/* Returning focus from deep in a long report must reveal the shortcut immediately.
+   Keep smooth scrolling for ordinary navigation, not this focus transition. */
+html:has(.skip-links:focus-within) { scroll-behavior:auto; }
 .skip-link { display:inline-flex; align-items:center; min-height:44px; padding:.55rem .8rem; color:var(--green-deep); background:var(--surface); font-weight:750; border:1px solid var(--line); border-radius:4px; }
 .skip-link:focus { background:var(--wash); }
 #main:focus-visible, #books:focus-visible, #pairs:focus-visible, #measurements:focus-visible { outline:3px solid var(--focus); outline-offset:4px; }

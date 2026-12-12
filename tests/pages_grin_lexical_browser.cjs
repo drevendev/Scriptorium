@@ -24,7 +24,7 @@ function server() {
   });
 }
 async function inspect(browser, origin, tag, width, height) {
-  const context = await browser.newContext({javaScriptEnabled:false,viewport:{width,height}});
+  const context = await browser.newContext({javaScriptEnabled:false,viewport:{width,height},reducedMotion:"no-preference"});
   const page = await context.newPage();
   const errors = [],external=[];
   page.on("pageerror",e=>errors.push(e.message));
@@ -105,9 +105,26 @@ async function inspect(browser, origin, tag, width, height) {
     const dims = await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth}));
     assert.ok(dims.scroll <= dims.inner+2,tag+": no horizontal overflow "+JSON.stringify(dims));
     await page.screenshot({path:path.join(screenshots,"lexical-grin-"+tag+".png"),fullPage:true,animations:"disabled"});
+    // Return from the late download region, not from an already visible header.
+    await link.scrollIntoViewIfNeeded();
+    assert.ok(await page.evaluate(()=>scrollY>0),tag+": skip focus starts below the header");
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior),"smooth");
     const skip = page.locator(".skip-link").first();
     await skip.focus();
-    assert.ok((await skip.boundingBox()).y>=-1,tag+": visible keyboard skip link");
+    const geometry = await skip.evaluate(e=>{
+      const r=e.getBoundingClientRect(), nav=e.parentElement;
+      const n=nav.getBoundingClientRect(), h=document.querySelector(".site-top").getBoundingClientRect();
+      return {focused:e===document.activeElement,
+        visible:r.top>=-1 && r.bottom<=innerHeight+1 && r.left>=0 && r.right<=innerWidth+1 && r.height>=44,
+        hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+        flow:getComputedStyle(nav).position==="static" && n.bottom<=h.top+1,
+        clip:getComputedStyle(nav).clipPath,
+        behavior:getComputedStyle(document.documentElement).scrollBehavior};
+    });
+    assert.ok(geometry.focused && geometry.visible && geometry.hit && geometry.flow,
+      tag+": immediately visible keyboard skip link without overlay "+JSON.stringify(geometry));
+    assert.equal(geometry.clip,"none");
+    assert.equal(geometry.behavior,"auto",tag+": skip focus scroll is immediate");
     const table = page.locator(".lex-table-scroll");
     const hint = page.locator("#lex-table-help");
     assert.equal(await hint.count(),1,tag+": scroll instruction exists");
@@ -115,6 +132,9 @@ async function inspect(browser, origin, tag, width, height) {
     assert.equal(await table.getAttribute("aria-describedby"),"lex-table-help");
     await table.focus();
     assert.equal(await table.evaluate(e=>e===document.activeElement),true);
+    assert.equal(await page.locator(".skip-links").evaluate(e=>getComputedStyle(e).clipPath),"inset(50%)");
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior),"smooth",
+      tag+": ordinary scrolling restored after skip focus");
     if(tag==="mobile"){
       const size=await table.evaluate(e=>({visible:e.clientWidth,content:e.scrollWidth}));
       assert.ok(size.content > size.visible+100,tag+": second book requires horizontal scroll");

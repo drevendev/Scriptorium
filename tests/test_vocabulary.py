@@ -47,6 +47,43 @@ class VocabularyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "require a non-empty"):
             analyze_vocabulary("Кот", dictionary_words=["кот"], dictionary_profile="  ")
 
+    def test_dictionary_profile_rejects_nontext_and_invalid_utf8_before_consuming_words(self):
+        def untouched():
+            self.fail("consumed dictionary before validating profile")
+            yield ""
+
+        for analyze in (analyze_vocabulary, analyze_deterministic_metrics):
+            for text in ("", "Кот"):
+                for invalid in (b"dict", bytearray(b"dict"), 42, True, []):
+                    with self.subTest(analyzer=analyze.__name__, text=text,
+                                      profile_type=type(invalid).__name__):
+                        with self.assertRaisesRegex(TypeError, "dictionary_profile must be str"):
+                            analyze(text, dictionary_words=untouched(),
+                                    dictionary_profile=invalid)
+                for invalid in ("bad\ud800", "\udfff"):
+                    with self.subTest(analyzer=analyze.__name__, text=text,
+                                      profile=repr(invalid)):
+                        with self.assertRaisesRegex(ValueError, "valid UTF-8 text"):
+                            analyze(text, dictionary_words=untouched(),
+                                    dictionary_profile=invalid)
+
+    def test_valid_unicode_dictionary_profile_retains_trimmed_identity(self):
+        for text in ("", "Кот"):
+            for words in ([], ["кот"]):
+                with self.subTest(text=text, words=words):
+                    expected = analyze_vocabulary(
+                        text, dictionary_words=words, dictionary_profile="словарь-v1"
+                    )
+                    self.assertEqual(analyze_vocabulary(
+                        text, dictionary_words=iter(words), dictionary_profile="  словарь-v1  "
+                    ), expected)
+                    self.assertEqual(expected["dictionary_dependency"]["profile"],
+                                     "словарь-v1")
+                    self.assertEqual(analyze_deterministic_metrics(
+                        text, dictionary_words=words, dictionary_profile="  словарь-v1  "
+                    )["dependencies"]["vocabulary_dictionary"],
+                                     expected["dictionary_dependency"])
+
     def test_scalar_and_nonstring_dictionary_inputs_are_refused(self):
         for invalid in (
             "кот", "", b"cat", b"", bytearray(b"cat"), bytearray(),

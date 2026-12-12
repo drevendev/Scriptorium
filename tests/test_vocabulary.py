@@ -1,4 +1,6 @@
 import unittest
+import json
+from scriptorium import analyze_uasz_dynamics, UASZ_DYNAMICS_PROFILE
 from random import Random
 from unittest.mock import patch
 
@@ -284,6 +286,65 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(dependency["profile"], "tiny-test-v1")
         self.assertEqual(dependency["lexeme_count"], 2)
         self.assertRegex(dependency["normalized_lexemes_sha256"], r"^[0-9a-f]{64}$")
+
+
+    def test_uasz_dynamics_exact_windows_and_scalar_agreement(self):
+        text = "Ёж " + "кот " * 2998 + "вне пёс"
+        words = ["е\u0308ж", "КОТ", "пёс"]
+        result = analyze_uasz_dynamics(
+            text, dictionary_words=iter(words), dictionary_profile=" словарь "
+        )
+        self.assertEqual(result["profile"], UASZ_DYNAMICS_PROFILE)
+        self.assertEqual(result["compatibility"], "inferred")
+        self.assertEqual(result["word_count"], 3001)
+        self.assertEqual(result["window_size_words"], 3000)
+        self.assertEqual(result["step_words"], 1)
+        self.assertEqual(result["first_window_start_word_index"], 0)
+        self.assertEqual(result["window_count"], 2)
+        self.assertEqual(result["counts"], [2, 2])
+        scalar = analyze_vocabulary(
+            text, dictionary_words=words, dictionary_profile="словарь"
+        )
+        self.assertEqual(result["mean"], scalar["uasz_3000"])
+        self.assertEqual(result["dictionary_dependency"], scalar["dictionary_dependency"])
+        self.assertEqual(json.loads(json.dumps(result, ensure_ascii=False)), result)
+
+    def test_uasz_dynamics_short_empty_and_unlisted(self):
+        for length in (0, 2999, 3000, 3001):
+            with self.subTest(length=length):
+                result = analyze_uasz_dynamics(
+                    "кот " * length, dictionary_words=[], dictionary_profile="empty"
+                )
+                count = max(0, length - 2999)
+                self.assertEqual(result["word_count"], length)
+                self.assertEqual(result["window_count"], count)
+                self.assertEqual(result["counts"], [0] * count)
+                self.assertEqual(result["mean"], 0.0 if count else None)
+                self.assertEqual(result["first_window_start_word_index"], 0 if count else None)
+
+    def test_uasz_dynamics_matches_independent_naive_windows(self):
+        random = Random(12012)
+        tokens = [random.choice(("кот", "пёс", "ёж", "вне")) for _ in range(3100)]
+        tokens[:25] = ["ёж"] * 25
+        tokens[-100:] = ["пёс"] * 100
+        words = ["кот", "пёс"]
+        result = analyze_uasz_dynamics(
+            " ".join(tokens), dictionary_words=words, dictionary_profile="test"
+        )
+        expected = [len(set(tokens[i:i+3000]) & set(words)) for i in range(101)]
+        self.assertEqual(result["counts"], expected)
+
+    def test_uasz_dynamics_requires_valid_dependency(self):
+        for profile in (None, "", " ", "bad\ud800"):
+            with self.subTest(profile=repr(profile)):
+                with self.assertRaises(ValueError):
+                    analyze_uasz_dynamics("", dictionary_words=[], dictionary_profile=profile)
+        with self.assertRaises(TypeError):
+            analyze_uasz_dynamics("", dictionary_words=[], dictionary_profile=b"test")
+        with self.assertRaises(TypeError):
+            analyze_uasz_dynamics("", dictionary_words="кот", dictionary_profile="test")
+        with self.assertRaises(ValueError):
+            analyze_uasz_dynamics("", dictionary_words=None, dictionary_profile="test")
 
 
 if __name__ == "__main__":

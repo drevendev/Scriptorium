@@ -1342,7 +1342,8 @@
           book.source_revision_id??"",book.evidence_url,book.fantlab_url||"",
           book.profiles.normalization,book.profiles.metrics,book.profiles.dialogue,
           book.profiles.vocabulary,book.profiles.punctuation,
-          metric.id,unit(metric.id),metric.actual===null?"":(metric.exactActual??metric.actual),
+          metric.id,unit(metric.id),metric.actual===null?"":
+            (doc===expandedCatalogDocument && book.key==="beketova"?metric.exactActual:metric.actual),
           metric.status,metric.reference===null?"":metric.reference,
           metric.kind==="extension"?"NOT_APPLICABLE":
             metric.reference===null?"UNKNOWN":"DISPLAY_REFERENCE_ONLY",
@@ -1794,6 +1795,17 @@
       } catch (_) {
         mode.textContent="Расширенный снимок не прошёл проверку. Показан исторический каталог; повторите попытку.";
         link.textContent="Повторить загрузку расширенного каталога";
+        // A same-URL anchor would only scroll, not re-fetch the receipt.
+        link.addEventListener("click",event=>{
+          if (event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+          const target=new URL(link.href,window.location.href);
+          if (target.origin===window.location.origin && target.pathname===window.location.pathname &&
+              target.search===window.location.search) {
+            event.preventDefault();
+            window.history.replaceState(null,"",target.href);
+            window.location.reload();
+          }
+        });
         return;
       }
       const bar=catalogCards.find(card=>card.dataset.catalogKey==="beketova")?.querySelector(".book-bar span");

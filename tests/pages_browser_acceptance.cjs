@@ -726,8 +726,8 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.equal(await page.locator("#books .book:visible").count(),0);
   assert.doesNotMatch(await page.locator("#share-catalog").getAttribute("href"),/catalog_expanded/);
   await page.unroute(catalogueReceipt);
-  // Same URL retry is an ordinary navigation; explicitly reload to verify the receipt again.
-  await page.reload({waitUntil:"networkidle"});
+  // A real click must re-fetch even when the retry URL is identical.
+  await page.locator("#catalog-mode-link").click();
   await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
   assert.match(await page.locator("#catalog-mode-status").innerText(),/316 полей/);
   await page.locator("#catalog-mode-link").click();

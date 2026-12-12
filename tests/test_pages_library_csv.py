@@ -35,7 +35,7 @@ class LibraryCsvExportTests(unittest.TestCase):
         self.assertIn("function serializeLibraryCsv(doc, orderedKeys=null)", js)
         self.assertIn("function exportCatalogCsv()", js)
         self.assertIn('catalogCsvButton.addEventListener("click",exportCatalogCsv)', js)
-        self.assertIn("verify(doc);", js)
+        self.assertIn("verify(doc===expandedCatalogDocument?data:doc);", js)
         self.assertIn('libraryCsvButton.addEventListener("click",exportLibraryCsv)', js)
         self.assertIn("pairCsvButton,pairMarkdownButton,libraryCsvButton,chartSortButton", js)
         self.assertNotIn("innerHTML", js)

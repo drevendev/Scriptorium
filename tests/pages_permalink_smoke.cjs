@@ -34,8 +34,8 @@ const el = id => ({
 let renders = 0;
 const neighborRenders = [];
 const routes = new Function("window", "getBook", "one", "search", "updateSingle", "updateMetricNeighbors", "el",
-  'let currentBook = "anna";\n' + code +
-  '\nreturn {bookFromUrl,selectBook,current:()=>currentBook};'
+  'let currentBook = "anna"; let expandedCatalogDocument=null;\n' + code +
+  '\nreturn {bookFromUrl,selectBook,current:()=>currentBook, expand:()=>{expandedCatalogDocument={}}};'
 )(window, getBook, one, search, () => { renders++; },
   book => { neighborRenders.push(book.key); }, el);
 
@@ -78,4 +78,8 @@ assert.equal(direct.href, "?book=anna#measurements");
 assert.equal(window.history.pushes.length, 1);
 assert.deepEqual(neighborRenders, ["beketova", "silver", "anna"],
   "Deep links and browser navigation must refresh measured-neighbor recommendations");
+routes.expand();
+routes.selectBook("beketova",true);
+assert.equal(direct.href,"?book=beketova&catalog_expanded=1#measurements");
+assert.equal(window.location.search,"?book=beketova&catalog_expanded=1");
 console.log("Pages per-work deep links and metric neighbors: valid, translated, unknown, pending, history, focus PASS");

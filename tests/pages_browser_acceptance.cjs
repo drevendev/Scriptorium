@@ -718,6 +718,31 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.equal(await page.locator("#chart-series .chart-selected").evaluate(n=>n.classList.contains("chart-missing")),false);
   await page.locator("#books").screenshot({path:path.join(evidenceDir,tag+"-expanded-catalog.png"),animations:"disabled"});
   await page.locator("#charts").screenshot({path:path.join(evidenceDir,tag+"-expanded-chart.png"),animations:"disabled"});
+  // Catalogue-to-book navigation shares the verified receipt, including exact exports.
+  await page.locator('[data-book="beketova"]').click();
+  assert.match(await page.locator("#table-status").innerText(),/29 полей; 24 измерены, 5 недоступны/);
+  assert.match(await page.locator("#share-work").getAttribute("href"),/book=beketova&catalog_expanded=1/);
+  assert.match(await page.locator("#evidence-source").getAttribute("href"),/e84d7cc0896f7bc990a967c7b10ab2da83f94b94\/assets\/beketova-complete-diagnostic.json$/);
+  const singleReceipt=JSON.parse(fs.readFileSync(path.join(root,"assets/beketova-complete-diagnostic.json"),"utf8"));
+  const [bookJson]=await Promise.all([page.waitForEvent("download"),page.locator("#export-button").click()]);
+  assert.equal(bookJson.suggestedFilename(),"scriptorium-beketova-derived-expanded.json");
+  const singleReport=JSON.parse(fs.readFileSync(await bookJson.path(),"utf8"));
+  assert.equal(singleReport.evidence_blob_sha1,"b6ed3092ebcb217b1aefcfaa5725ce930a82c1ac");
+  assert.equal(singleReport.metrics.length,29);
+  for(const row of singleReceipt.metrics) {
+    const actual=singleReport.metrics.find(m=>m.id===row.metric_id);
+    assert.equal(actual.actual,row.value);
+    assert.equal(actual.status,row.measurement_status.toLowerCase());
+    assert.equal(actual.exactActual===null?null:Number(actual.exactActual),row.value);
+  }
+  const [bookMd]=await Promise.all([page.waitForEvent("download"),page.locator("#export-markdown-button").click()]);
+  assert.equal(bookMd.suggestedFilename(),"scriptorium-beketova-derived-expanded.md");
+  assert.match(fs.readFileSync(await bookMd.path(),"utf8"),/24 измерено; 5 недоступно/);
+  const singleLink=await page.locator("#share-work").getAttribute("href");
+  await page.goto(origin+"/"+singleLink,{waitUntil:"networkidle"});
+  await page.waitForFunction(()=>!document.querySelector("#choose-book").disabled);
+  assert.match(await page.locator("#table-status").innerText(),/29 полей; 24 измерены/);
+  await page.locator("#table-status").screenshot({path:path.join(evidenceDir,tag+"-expanded-single-status.png"),animations:"disabled"});
   const catalogueReceipt="**/assets/beketova-complete-diagnostic.json";
   await page.route(catalogueReceipt,route=>route.fulfill({status:200,contentType:"application/json",body:"{}"}));
   await page.goto(origin+"/"+expandedLink,{waitUntil:"networkidle"});
@@ -725,6 +750,12 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   assert.match(await page.locator("#catalog-mode-status").innerText(),/не прошёл проверку/);
   assert.equal(await page.locator("#books .book:visible").count(),0);
   assert.doesNotMatch(await page.locator("#share-catalog").getAttribute("href"),/catalog_expanded/);
+  await page.goto(origin+"/"+singleLink,{waitUntil:"networkidle"});
+  await page.waitForFunction(()=>!document.querySelector("#choose-book").disabled);
+  assert.match(await page.locator("#table-status").innerText(),/11 полей; 11 измерены/);
+  assert.doesNotMatch(await page.locator("#share-work").getAttribute("href"),/catalog_expanded/);
+  await page.goto(origin+"/"+expandedLink,{waitUntil:"networkidle"});
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
   await page.unroute(catalogueReceipt);
   // A real click must re-fetch even when the retry URL is identical.
   await page.locator("#catalog-mode-link").click();

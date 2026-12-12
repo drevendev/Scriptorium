@@ -10,7 +10,9 @@ const data=JSON.parse(fs.readFileSync(path.join(root,"assets/evidence-snapshot.j
 const start=source.indexOf("  let chartCopyAttempt=0;");
 const end=source.indexOf("  async function initialize() {",start);
 assert.ok(start>=0 && end>start,"production chart copying helpers missing");
-const code=source.slice(start,end)+"return {verifiedChartShareUrl,copyChartShareUrl};";
+const modeCode=source.slice(source.indexOf("  let expandedCatalogDocument=null;"),source.indexOf("  let currentBook ="));
+assert.match(modeCode,/activeCatalogDocument/);
+const code=modeCode+source.slice(start,end)+"return {verifiedChartShareUrl,copyChartShareUrl,setExpanded:value=>{expandedCatalogDocument=value;}};";
 const ids=[...html.matchAll(/data-chart="([^"]+)"/g)].map(match=>match[1]);
 assert.equal(ids.length,11);
 assert.equal(new Set(ids).size,11);
@@ -107,6 +109,18 @@ async function main(){
   assert.match(source,/function selectChart\(id, addHistory=false\) \{[\s\S]*?chartCopyAttempt\+\+;/);
   assert.equal(copied.length,22,"deferred tests never change source-backed routes");
 
-  console.log("Verified 11×2 live-source chart permalinks, clipboard success/denial, unsafe URL and no-data guards: PASS");
+  const expandedRoute="?metric="+ids[0]+"&catalog_expanded=1#charts";
+  anchor.href=expandedRoute;
+  assert.equal(helpers.verifiedChartShareUrl(),null,"historical mode cannot copy expanded links");
+  helpers.setExpanded(data);
+  assert.equal(helpers.verifiedChartShareUrl(),"https://drevendev.github.io/Scriptorium/"+expandedRoute);
+  for (const invalid of ["","&catalog_expanded=0","&catalog_expanded=1&catalog_expanded=1"]) {
+    anchor.href="?metric="+ids[0]+invalid+"#charts";
+    assert.equal(helpers.verifiedChartShareUrl(),null,"expanded mode requires one exact mode token");
+  }
+  helpers.setExpanded(null);
+  anchor.href=routeA;
+  assert.equal(helpers.verifiedChartShareUrl(),"https://drevendev.github.io/Scriptorium/"+routeA);
+  console.log("Verified 11×2 live-source chart permalinks, expanded mode, clipboard success/denial, unsafe URL and no-data guards: PASS");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

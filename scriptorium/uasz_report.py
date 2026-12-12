@@ -1,0 +1,137 @@
+"""Private opt-in reports for the inferred UASZ-3000 window series."""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha256
+from html import escape
+import json
+from pathlib import Path
+
+from .analyze import (
+    MAX_ANALYSIS_BYTES, MAX_DICTIONARY_BYTES, REPRESENTATIVE_CHARACTERS,
+    LocalInputError, _read_bounded_regular_file, _read_bounded_stdin, _write_new,
+)
+from .text import NORMALIZATION_PROFILE, normalize_text
+from .vocabulary import analyze_uasz_dynamics
+
+SCHEMA = "scriptorium-uasz-report-v1"
+MAX_CHART_BINS = 120
+BOUNDARY = ("Inferred candidate, not FantLab parity. The original dictionary and plotting "
+            "policy are unknown. Overlapping windows are dependent descriptive observations, "
+            "not independent samples or author identification.")
+
+
+def build_report(raw: bytes, dictionary_words, dictionary_profile: str) -> dict:
+    text = raw.decode("utf-8")
+    normalized = normalize_text(text)
+    dynamics = analyze_uasz_dynamics(text, dictionary_words=dictionary_words,
+                                     dictionary_profile=dictionary_profile)
+    return {"schema_version": SCHEMA, "scientific_boundary": BOUNDARY,
+            "source": {"raw_sha256": sha256(raw).hexdigest(), "byte_count": len(raw),
+                       "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
+                       "normalized_character_count": len(normalized),
+                       "normalization_profile": NORMALIZATION_PROFILE,
+                       "source_text_embedded": False},
+            "representativeness": {"calibration_threshold_characters": REPRESENTATIVE_CHARACTERS,
+                                   "meets_length_threshold": len(normalized) >= REPRESENTATIVE_CHARACTERS,
+                                   "note": "Length alone does not establish corpus eligibility."},
+            "dynamics": dynamics}
+
+
+def chart_bins(counts: list[int]) -> list[tuple[int, int, int, int, float]]:
+    """Partition every window exactly once; each row is [start, end), min/max/mean."""
+    n = len(counts)
+    size = min(n, MAX_CHART_BINS)
+    rows = []
+    for i in range(size):
+        start, end = i * n // size, (i + 1) * n // size
+        group = counts[start:end]
+        rows.append((start, end, min(group), max(group), sum(group) / len(group)))
+    return rows
+
+
+def render_html(report: dict) -> str:
+    d, source = report["dynamics"], report["source"]
+    dep = d["dictionary_dependency"]
+    n = d["window_count"]
+    bins = chart_bins(d["counts"])
+    if bins:
+        ceiling = max(1, max(row[3] for row in bins))
+        def x(start, end):
+            return 375 if n == 1 else 65 + 620 * (start + end - 1) / (2 * (n - 1))
+        def y(value):
+            return 195 - 155 * value / ceiling
+        marks = "".join(
+            f'<line x1="{x(a,b):.3f}" x2="{x(a,b):.3f}" y1="{y(lo):.3f}" y2="{y(hi):.3f}" stroke="#315e8b" stroke-width="2"/>'
+            f'<circle cx="{x(a,b):.3f}" cy="{y(avg):.3f}" r="2.5" fill="#8b3d20"/>'
+            for a, b, lo, hi, avg in bins)
+        graph = ('<div class="chart-wrap" tabindex="0" role="region" aria-label="Scrollable UASZ chart">'
+                 f'<svg viewBox="0 0 720 240" role="img" aria-labelledby="chart-title chart-desc">'
+                 '<title id="chart-title">UASZ-3000 by window start</title>'
+                 '<desc id="chart-desc">Blue vertical ranges show minimum and maximum; brown dots show means. Bin counts and rounded means are in the table.</desc>'
+                 '<path d="M65 40V195H685" fill="none" stroke="currentColor"/>'
+                 f'<text x="58" y="44" text-anchor="end">{ceiling}</text><text x="58" y="199" text-anchor="end">0</text>'
+                 f'{marks}<text x="{375 if n == 1 else 65}" y="217" text-anchor="{"middle" if n == 1 else "start"}">0</text>'
+                 + (f'<text x="685" y="217" text-anchor="end">{n-1}</text>' if n > 1 else '') +
+                 '<text x="375" y="237" text-anchor="middle">Window start (zero-based word index)</text></svg></div>')
+        rows = "".join(f"<tr><td>{a}</td><td>{b-1}</td><td>{b-a}</td><td>{lo}</td><td>{hi}</td><td>{avg:.6f}</td></tr>"
+                       for a,b,lo,hi,avg in bins)
+        graph += (f'<p>{len(bins)} contiguous display bins; blue range = min/max, brown dot = mean. '
+                  'Means are displayed to six decimals. The chart is a summary; JSON retains every exact window count.</p>'
+                  '<div class="table-wrap" tabindex="0" role="region" aria-label="Window bin table"><table>'
+                  '<caption>Unique dictionary forms per window; inclusive start-index ranges</caption>'
+                  '<thead><tr><th scope="col">First start</th><th scope="col">Last start</th>'
+                  '<th scope="col">Windows</th><th scope="col">Min</th><th scope="col">Max</th>'
+                  '<th scope="col">Mean</th></tr></thead><tbody>' + rows + '</tbody></table></div>')
+    else:
+        graph = '<p>No complete 3,000-word window. Mean is unavailable, not zero.</p>'
+    mean = "Unavailable" if d["mean"] is None else f'{d["mean"]:.6f}'
+    length_note = ("Length floor met; corpus eligibility remains separate." if report["representativeness"]["meets_length_threshold"]
+                   else "Short input: valid local analysis, not representative for corpus/profile admission.")
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptorium · UASZ-3000 dynamics</title><style>
+*{{box-sizing:border-box}} body{{margin:0;background:#f6f3eb;color:#232b32;font:16px/1.55 system-ui,sans-serif}} main{{max-width:920px;margin:auto;padding:clamp(16px,4vw,48px)}} h1,h2{{font-family:Georgia,serif;line-height:1.2}} section{{background:#fff;border:1px solid #d5d4cc;border-radius:12px;padding:clamp(12px,3vw,24px);margin:18px 0}} .summary{{display:flex;flex-wrap:wrap;gap:12px 32px}} .summary strong{{display:block;font-size:1.5rem}} svg{{width:100%;min-width:520px;height:auto;display:block;font:16px system-ui,sans-serif}} .chart-wrap,.table-wrap{{overflow-x:auto}} table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}} td,th{{padding:8px;text-align:right;border-bottom:1px solid #deded9}} caption{{text-align:left;font-weight:bold}} dd{{margin:0 0 12px;overflow-wrap:anywhere}} dt{{font-weight:bold}} :focus-visible{{outline:3px solid #315e8b;outline-offset:3px}} @media print{{body{{background:white}} section{{break-inside:avoid-page}}}}
+</style></head><body><main><h1>UASZ-3000 dynamics</h1><p>{BOUNDARY}</p>
+<section><div class="summary"><div>Word tokens<strong>{d['word_count']:,}</strong></div><div>Complete windows<strong>{n:,}</strong></div><div>Mean distinct dictionary forms<strong>{mean}</strong></div></div><p>{length_note}</p><p>Window: 3,000 consecutive word tokens. Step: one word. All tokens occupy positions; only dictionary forms contribute to the count.</p></section>
+<section><h2>Vocabulary through the text</h2><p>Vertical scale: unique dictionary forms per window.</p>{graph}</section>
+<section><h2>Reproducibility</h2><dl><dt>Schema / dynamics / vocabulary / normalization</dt><dd>{SCHEMA} / {escape(d['profile'])} / {escape(d['vocabulary_profile'])} / {escape(source['normalization_profile'])}</dd><dt>Dictionary profile</dt><dd>{escape(dep['profile'])}</dd><dt>Dictionary lexemes / normalized SHA-256</dt><dd>{dep['lexeme_count']} / {dep['normalized_lexemes_sha256']}</dd><dt>Raw source bytes / SHA-256</dt><dd>{source['byte_count']} / {source['raw_sha256']}</dd><dt>Normalized characters / SHA-256</dt><dd>{source['normalized_character_count']} / {source['normalized_sha256']}</dd></dl><p>No source prose or dictionary words embedded. Keep the report private if its fingerprints or profile label are sensitive.</p></section></main></body></html>
+'''
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Report inferred UASZ-3000 dynamics locally, without source prose.")
+    parser.add_argument("text", type=Path, help="UTF-8 manuscript or - for piped stdin")
+    parser.add_argument("--dictionary", type=Path, required=True, help="UTF-8 dictionary, one word per line")
+    parser.add_argument("--dictionary-profile", required=True, help="nonempty dictionary identity")
+    parser.add_argument("--format", choices=("json", "html"), default="json")
+    parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    args = parser.parse_args(argv)
+    try:
+        raw = (_read_bounded_stdin(MAX_ANALYSIS_BYTES) if str(args.text) == "-" else
+               _read_bounded_regular_file(args.text, MAX_ANALYSIS_BYTES, "manuscript"))
+        words = _read_bounded_regular_file(args.dictionary, MAX_DICTIONARY_BYTES, "dictionary")
+        try:
+            dictionary = words.decode("utf-8").splitlines()
+        except UnicodeDecodeError:
+            raise LocalInputError("dictionary must be UTF-8") from None
+        report = build_report(raw, dictionary, args.dictionary_profile)
+        rendered = (render_html(report) if args.format == "html" else
+                    json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n")
+        if args.output is None:
+            print(rendered, end="")
+        else:
+            _write_new(args.output, rendered)
+    except FileExistsError:
+        parser.error("report output already exists; choose another destination")
+    except LocalInputError as exc:
+        parser.error(str(exc))
+    except UnicodeDecodeError:
+        parser.error("manuscript must be UTF-8")
+    except (OSError, UnicodeError, TypeError, ValueError):
+        parser.error("unable to analyze local inputs or create the report")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 729
+STATE_REVISION: 730
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #790 merged at 3ea451c32d28b06fa32a0246dbcff28e231112c2; exact-main Reader and Pages completed successfully (48987773552 / 48987773481). Candidate: opt-in inferred UASZ-3000 dynamics series.
+LAST_RESULT: #791 merged at 4cc51c72f2a9846e7390f0fcf49197aa4e7189a1; exact-main Reader and Pages succeeded (49000328301 / 49000328319), live branch probe passed. Candidate: private UASZ-3000 JSON and HTML report.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-UASZ-DYNAMICS
+UNIT_ID: SCRIP-CLI-UASZ-DYNAMICS
 STATUS: PR_CANDIDATE
-BRANCH: vocabulary-dynamics-20261212
-BASE: 3ea451c32d28b06fa32a0246dbcff28e231112c2
+BRANCH: uasz-report-cli-20261212
+BASE: 4cc51c72f2a9846e7390f0fcf49197aa4e7189a1
 
-ACCEPTANCE: Opt-in numeric-only complete 3000-token step-1 series, exact scalar agreement and dependency identity, correct short/empty cases, independent naive-window oracle and no default artifact changes. Later exact-head acceptance required.
+ACCEPTANCE: Installed opt-in private CLI with explicit dictionary, exact numeric JSON and bounded no-script HTML chart/table; verify bin partition, provenance, short/zero distinctions, UTF-8 and create-only privacy controls. Later exact-head package and visual acceptance required. Existing scalar and Pages artifacts unchanged.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | UASZ-3000 dynamics candidate | Exact-head library regressions, preserve historical artifacts and inferred status; later acceptance | #790 merged; no FantLab dictionary or plotting-policy identity |
+| P1 | UASZ-3000 private CLI report | Exact-head CLI tests and real desktop/mobile HTML acceptance; preserve historical artifacts | #791 merged; no FantLab dictionary or plotting-policy identity |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

@@ -12,7 +12,9 @@ assert.ok(start>=0&&end>start,"Ship the actual catalogue sorter");
 const guards=source.slice(source.indexOf("  function allowedCatalogMetric("),
   source.indexOf("  function updateCatalog() {"));
 assert.match(guards,/function validCatalogOrder/);
-const sortCode=guards+source.slice(start,end)+"return sortCatalog;";
+const modeCode=source.slice(source.indexOf("  let expandedCatalogDocument=null;"),source.indexOf("  let currentBook ="));
+assert.match(modeCode,/activeCatalogDocument/);
+const sortCode=modeCode+guards+source.slice(start,end)+"return sortCatalog;";
 const optionHtml=html.split('<select id="pair-metric" disabled>',2)[1].split("</select>",1)[0];
 const pairMetric={options:[...optionHtml.matchAll(/<option value="([^"]+)"/g)].map(m=>({value:m[1]}))};
 const metrics=Object.fromEntries(pairMetric.options.map(option=>[option.value,["name","unit",2]]));

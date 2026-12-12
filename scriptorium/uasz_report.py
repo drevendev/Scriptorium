@@ -58,24 +58,26 @@ def render_html(report: dict) -> str:
     if bins:
         ceiling = max(1, max(row[3] for row in bins))
         def x(start, end):
-            return 65 + 620 * (start + end) / (2 * n)
+            return 375 if n == 1 else 65 + 620 * (start + end - 1) / (2 * (n - 1))
         def y(value):
             return 195 - 155 * value / ceiling
         marks = "".join(
             f'<line x1="{x(a,b):.3f}" x2="{x(a,b):.3f}" y1="{y(lo):.3f}" y2="{y(hi):.3f}" stroke="#315e8b" stroke-width="2"/>'
             f'<circle cx="{x(a,b):.3f}" cy="{y(avg):.3f}" r="2.5" fill="#8b3d20"/>'
             for a, b, lo, hi, avg in bins)
-        graph = (f'<svg viewBox="0 0 720 240" role="img" aria-labelledby="chart-title chart-desc">'
+        graph = ('<div class="chart-wrap" tabindex="0" role="region" aria-label="Scrollable UASZ chart">'
+                 f'<svg viewBox="0 0 720 240" role="img" aria-labelledby="chart-title chart-desc">'
                  '<title id="chart-title">UASZ-3000 by window start</title>'
-                 '<desc id="chart-desc">Blue vertical ranges show minimum and maximum; brown dots show means. Exact bin values are in the table.</desc>'
+                 '<desc id="chart-desc">Blue vertical ranges show minimum and maximum; brown dots show means. Bin counts and rounded means are in the table.</desc>'
                  '<path d="M65 40V195H685" fill="none" stroke="currentColor"/>'
                  f'<text x="58" y="44" text-anchor="end">{ceiling}</text><text x="58" y="199" text-anchor="end">0</text>'
-                 f'{marks}<text x="65" y="217">0</text><text x="685" y="217" text-anchor="end">{n-1}</text>'
-                 '<text x="375" y="237" text-anchor="middle">Window start (zero-based word index)</text></svg>')
+                 f'{marks}<text x="{375 if n == 1 else 65}" y="217" text-anchor="{"middle" if n == 1 else "start"}">0</text>'
+                 + (f'<text x="685" y="217" text-anchor="end">{n-1}</text>' if n > 1 else '') +
+                 '<text x="375" y="237" text-anchor="middle">Window start (zero-based word index)</text></svg></div>')
         rows = "".join(f"<tr><td>{a}</td><td>{b-1}</td><td>{b-a}</td><td>{lo}</td><td>{hi}</td><td>{avg:.6f}</td></tr>"
                        for a,b,lo,hi,avg in bins)
         graph += (f'<p>{len(bins)} contiguous display bins; blue range = min/max, brown dot = mean. '
-                  'The chart is a summary; JSON retains every exact window count.</p>'
+                  'Means are displayed to six decimals. The chart is a summary; JSON retains every exact window count.</p>'
                   '<div class="table-wrap" tabindex="0" role="region" aria-label="Window bin table"><table>'
                   '<caption>Unique dictionary forms per window; inclusive start-index ranges</caption>'
                   '<thead><tr><th scope="col">First start</th><th scope="col">Last start</th>'
@@ -89,7 +91,7 @@ def render_html(report: dict) -> str:
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scriptorium · UASZ-3000 dynamics</title><style>
-*{{box-sizing:border-box}} body{{margin:0;background:#f6f3eb;color:#232b32;font:16px/1.55 system-ui,sans-serif}} main{{max-width:920px;margin:auto;padding:clamp(16px,4vw,48px)}} h1,h2{{font-family:Georgia,serif;line-height:1.2}} section{{background:#fff;border:1px solid #d5d4cc;border-radius:12px;padding:clamp(12px,3vw,24px);margin:18px 0}} .summary{{display:flex;flex-wrap:wrap;gap:12px 32px}} .summary strong{{display:block;font-size:1.5rem}} svg{{width:100%;height:auto;display:block;font:16px system-ui,sans-serif}} .table-wrap{{overflow-x:auto}} table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}} td,th{{padding:8px;text-align:right;border-bottom:1px solid #deded9}} caption{{text-align:left;font-weight:bold}} dd{{margin:0 0 12px;overflow-wrap:anywhere}} dt{{font-weight:bold}} :focus-visible{{outline:3px solid #315e8b;outline-offset:3px}} @media print{{body{{background:white}} section{{break-inside:avoid-page}}}}
+*{{box-sizing:border-box}} body{{margin:0;background:#f6f3eb;color:#232b32;font:16px/1.55 system-ui,sans-serif}} main{{max-width:920px;margin:auto;padding:clamp(16px,4vw,48px)}} h1,h2{{font-family:Georgia,serif;line-height:1.2}} section{{background:#fff;border:1px solid #d5d4cc;border-radius:12px;padding:clamp(12px,3vw,24px);margin:18px 0}} .summary{{display:flex;flex-wrap:wrap;gap:12px 32px}} .summary strong{{display:block;font-size:1.5rem}} svg{{width:100%;min-width:520px;height:auto;display:block;font:16px system-ui,sans-serif}} .chart-wrap,.table-wrap{{overflow-x:auto}} table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}} td,th{{padding:8px;text-align:right;border-bottom:1px solid #deded9}} caption{{text-align:left;font-weight:bold}} dd{{margin:0 0 12px;overflow-wrap:anywhere}} dt{{font-weight:bold}} :focus-visible{{outline:3px solid #315e8b;outline-offset:3px}} @media print{{body{{background:white}} section{{break-inside:avoid-page}}}}
 </style></head><body><main><h1>UASZ-3000 dynamics</h1><p>{BOUNDARY}</p>
 <section><div class="summary"><div>Word tokens<strong>{d['word_count']:,}</strong></div><div>Complete windows<strong>{n:,}</strong></div><div>Mean distinct dictionary forms<strong>{mean}</strong></div></div><p>{length_note}</p><p>Window: 3,000 consecutive word tokens. Step: one word. All tokens occupy positions; only dictionary forms contribute to the count.</p></section>
 <section><h2>Vocabulary through the text</h2><p>Vertical scale: unique dictionary forms per window.</p>{graph}</section>

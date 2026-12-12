@@ -142,6 +142,45 @@ async function checkHeroAlignment(page, label) {
   }
 }
 
+// Keep hidden keyboard shortcuts out of tall screenshots and normal reading.
+async function checkSkipNavigation(page, origin, label) {
+  await page.goto(origin + "/", { waitUntil: "networkidle" });
+  const state = () => page.locator(".skip-links").evaluate(nav => {
+    const css = getComputedStyle(nav);
+    const rect = nav.getBoundingClientRect();
+    const header = document.querySelector(".site-top").getBoundingClientRect();
+    return { position: css.position, clip: css.clipPath, overflow: css.overflow,
+      bottom: rect.bottom, headerTop: header.top,
+      linksFit: [...nav.querySelectorAll("a")].every(link => {
+        const r = link.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth + 1 && r.height >= 44;
+      }) };
+  });
+  const hidden = await state();
+  assert.equal(hidden.position, "absolute", label + ": no fixed screenshot overlay");
+  assert.equal(hidden.clip, "inset(50%)", label + ": unfocused shortcuts clipped");
+  assert.equal(hidden.overflow, "hidden");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").getAttribute("href"), "#main");
+  const shown = await state();
+  assert.equal(shown.position, "static", label + ": focused shortcuts participate in layout");
+  assert.equal(shown.clip, "none");
+  assert.ok(shown.bottom <= shown.headerTop + 1, label + ": no header overlap");
+  assert.ok(shown.linksFit, label + ": all shortcut targets fit viewport");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").getAttribute("href"), "#pairs");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "pairs");
+  const after = await state();
+  assert.equal(after.position, "absolute");
+  assert.equal(after.clip, "inset(50%)", label + ": shortcuts hidden after native jump");
+  assert.equal(new URL(page.url()).hash, "#pairs");
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.locator(".skip-links").evaluate(n => getComputedStyle(n).display), "none");
+  await page.emulateMedia({ media: "screen" });
+}
+
 async function inspectHome(page, origin, tag, evidenceDir = output) {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -934,10 +973,11 @@ async function inspectLive() {
     assert.ok(width.page <= width.viewport + 2, "Live mobile horizontal overflow");
 
     const keyboard = await context.newPage();
-    await keyboard.goto(origin + "/", { waitUntil: "networkidle" });
-    await keyboard.keyboard.press("Tab");
-    assert.equal(await keyboard.evaluate(() =>
-      document.activeElement?.classList.contains("skip-link")), true);
+    await checkSkipNavigation(keyboard, origin, "Live desktop keyboard");
+    const keyboardMobile = await browser.newPage({ viewport: { width: 390, height: 844 },
+      isMobile: true, hasTouch: true, javaScriptEnabled: false, reducedMotion: "reduce" });
+    await checkSkipNavigation(keyboardMobile, origin, "Live mobile keyboard, no JS");
+    await keyboardMobile.close();
     const glossary = await context.newPage();
     const glossaryResponse = await glossary.goto(origin + "/metrics.html" +
       "#metric-fantlab.dialogue.share_percent", { waitUntil: "networkidle" });
@@ -1240,10 +1280,13 @@ async function main() {
 
     // Keyboard skip-link behavior is checked with real key events.
     const keyboard = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await keyboard.goto(origin + "/", { waitUntil: "networkidle" });
-    await keyboard.keyboard.press("Tab");
-    assert.equal(await keyboard.evaluate(() =>
-      document.activeElement?.classList.contains("skip-link")), true);
+    await checkSkipNavigation(keyboard, origin, "Preview desktop keyboard");
+    for (const width of [320, 390]) {
+      const keyboardMobile = await browser.newPage({ viewport: { width, height: 844 },
+        isMobile: true, hasTouch: true, javaScriptEnabled: false, reducedMotion: "reduce" });
+      await checkSkipNavigation(keyboardMobile, origin, "Preview mobile keyboard " + width + ", no JS");
+      await keyboardMobile.close();
+    }
 
     const glossary = await browser.newPage();
     const glossaryResponse = await glossary.goto(origin + "/metrics.html" +

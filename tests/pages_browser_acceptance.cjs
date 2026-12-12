@@ -692,6 +692,48 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
   await page.locator("#catalog-clear").click();
   await page.screenshot({ path: path.join(evidenceDir, tag + "-reader.png"),
     fullPage: true, animations: "disabled" });
+  const colon="fantlab.punctuation.colon.per_1000_words";
+  await page.locator("#catalog-search").fill("Бекетова");
+  await page.locator("#catalog-metric").selectOption(colon);
+  assert.equal(await page.locator("#books .book:visible").count(),0);
+  await page.locator("#catalog-mode-link").click();
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
+  assert.match(await page.locator("#catalog-mode-status").innerText(),/316 полей/);
+  assert.equal(await page.locator("#catalog-metric").inputValue(),colon);
+  assert.deepEqual(await page.locator("#books .book:visible").evaluateAll(cards=>cards.map(c=>c.dataset.catalogKey)),["beketova"]);
+  assert.match(await page.locator('[data-catalog-key="beketova"] .availability').innerText(),/24 из 29.*5 NOT_RUN/);
+  const expandedLink=await page.locator("#share-catalog").getAttribute("href");
+  assert.match(expandedLink,/catalog_expanded=1/);
+  const [expandedCatalogDownload]=await Promise.all([page.waitForEvent("download"),page.locator("#catalog-export-csv").click()]);
+  assert.equal(expandedCatalogDownload.suggestedFilename(),"scriptorium-ru-filtered-metrics-expanded.csv");
+  const expandedCatalogText=fs.readFileSync(await expandedCatalogDownload.path(),"utf8");
+  const expectedCatalogText=fs.readFileSync(path.join(root,"assets/scriptorium-ru-expanded-metrics.csv"),"utf8").split("\r\n");
+  assert.deepEqual(expandedCatalogText.trimEnd().split("\r\n"),[expectedCatalogText[0],...expectedCatalogText.filter(line=>line.includes('"beketova"'))]);
+  await page.locator("#catalog-chart-link").click();
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
+  assert.match(await page.locator("#chart-unit").innerText(),/Расширенный снимок/);
+  assert.equal(await page.locator("#chart-series .chart-selected").count(),1);
+  assert.match(await page.locator("#chart-series .chart-selected").innerText(),/Дети капитана Гранта/);
+  assert.match(await page.locator("#share-chart").getAttribute("href"),/catalog_expanded=1/);
+  assert.equal(await page.locator("#chart-series .chart-selected").evaluate(n=>n.classList.contains("chart-missing")),false);
+  await page.locator("#books").screenshot({path:path.join(evidenceDir,tag+"-expanded-catalog.png"),animations:"disabled"});
+  await page.locator("#charts").screenshot({path:path.join(evidenceDir,tag+"-expanded-chart.png"),animations:"disabled"});
+  const catalogueReceipt="**/assets/beketova-complete-diagnostic.json";
+  await page.route(catalogueReceipt,route=>route.fulfill({status:200,contentType:"application/json",body:"{}"}));
+  await page.goto(origin+"/"+expandedLink,{waitUntil:"networkidle"});
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
+  assert.match(await page.locator("#catalog-mode-status").innerText(),/не прошёл проверку/);
+  assert.equal(await page.locator("#books .book:visible").count(),0);
+  assert.doesNotMatch(await page.locator("#share-catalog").getAttribute("href"),/catalog_expanded/);
+  await page.unroute(catalogueReceipt);
+  // Same URL retry is an ordinary navigation; explicitly reload to verify the receipt again.
+  await page.reload({waitUntil:"networkidle"});
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
+  assert.match(await page.locator("#catalog-mode-status").innerText(),/316 полей/);
+  await page.locator("#catalog-mode-link").click();
+  await page.waitForFunction(()=>!document.querySelector("#catalog-order").disabled);
+  assert.equal(await page.locator("#books .book:visible").count(),0);
+  assert.doesNotMatch(await page.locator("#share-catalog").getAttribute("href"),/catalog_expanded/);
   assert.deepEqual(errors, [], tag + ": browser JavaScript errors");
 }
 

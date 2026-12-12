@@ -193,6 +193,14 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
     "ready", tag + ": verified snapshot enables controls");
   assert.match(await page.locator("#reader-data-status").innerText(), /11 измеренных редакций/);
   await checkHeroAlignment(page, tag);
+  for (const id of ["pair-historical-profile-warning", "measurement-historical-profile-warning"]) {
+    const warning = page.locator("#" + id);
+    assert.ok(await warning.isVisible(), tag + ": historical profile warning visible");
+    assert.match(await warning.innerText(), /metrics-v3 \/ punctuation-v1/);
+    assert.match(await warning.innerText(), /v4 \/ v2/);
+  }
+  assert.equal(await page.locator("#pair-historical-profile-warning a").getAttribute("href"),
+    "./dash-comparison.html");
   // The actual Reader table, not a reimplemented filter: unordered words,
   // honest zero-result feedback, and restoration of all frozen Anna rows.
   const metricSearch=page.locator("#search-metric");

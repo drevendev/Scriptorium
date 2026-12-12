@@ -4,11 +4,20 @@ async function inspectDash(page,origin,evidence,tag){
   const fresh=await page.context().browser().newContext({javaScriptEnabled:false,viewport:page.viewportSize(),reducedMotion:"reduce"});
   try {
     const reader=await fresh.newPage();
-    assert.equal((await reader.goto(origin+"/")).status(),200);
-    const entry=reader.locator('a[href="./dash-comparison.html"]');
-    assert.equal(await entry.count(),1);
-    await entry.click();
-    assert.match(reader.url(),/dash-comparison\.html$/);
+    // Both the original hero entry and the historical-profile warning must
+    // navigate to the same diagnostic with JavaScript disabled.
+    const entries = [
+      '.hero-actions a[href="./dash-comparison.html"]',
+      '#pair-historical-profile-warning a[href="./dash-comparison.html"]',
+    ];
+    for (const selector of entries) {
+      assert.equal((await reader.goto(origin+"/")).status(),200);
+      assert.equal(await reader.locator('a[href="./dash-comparison.html"]').count(),entries.length);
+      const entry=reader.locator(selector);
+      assert.equal(await entry.count(),1,tag+": unique entry "+selector);
+      await entry.click();
+      assert.equal(reader.url(),origin+"/dash-comparison.html",tag+": native navigation "+selector);
+    }
     const bytes=fs.readFileSync(path.resolve(__dirname,"../assets/four-work-dash-diagnostic.json"));
     const data=JSON.parse(bytes);
     assert.equal(await reader.locator("[data-work]").count(),4);

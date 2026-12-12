@@ -1,0 +1,5 @@
+# Reader historical Anna profile correction
+
+- Exact source revision `9ba8f36440b15fc41374209437048ae2e486d579` declares metrics-v3 / punctuation-v1. The pinned Reader catalogue mislabeled the historical 28 Anna fields as v4 / v2. Both historical and expanded CSV inputs are preserved; an opt-in v2 projection corrects only those profile labels, adds exact source-catalogue blob and correction evidence, and keeps every numeric/missing lexeme unchanged.
+- Same frozen body, 269,358 words: 12,545 historical dash events versus 10,934 independently retained v2 events; 1,611 internal ASCII hyphens explain the difference. Distinct from FantLab input identity or parity. Warnings in the actual comparison, register and metric guide link to the current source-bound dash diagnostic.
+- #794 remains open for later versioned replacement of remaining Reader snapshot/pair consumers. Local synthetic create-only test passed; hosted exact catalogue and browser checks, later acceptance and live publication remain pending. No new corpus, numeric artifact or historical recommendation change.

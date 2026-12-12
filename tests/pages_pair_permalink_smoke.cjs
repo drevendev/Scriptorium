@@ -30,7 +30,7 @@ const el=id=>{
 };
 let renders=0;
 const routes=new Function("window","getBook","leftSelect","rightSelect","pairMetric","updatePair","el","pairSwapButton","pairCopyButton",
-  "let pairCopyAttempt=0;\n"+source.slice(start,end)+"\nreturn {pairMetricFromUrl,pairFromUrl,selectPair,swapPair};"
+  "let pairCopyAttempt=0; let expandedCatalogDocument=null;\n"+source.slice(start,end)+"\nreturn {pairMetricFromUrl,pairFromUrl,selectPair,swapPair, expand:()=>{expandedCatalogDocument={}}};"
 )(window,getBook,l,r,pairMetric,()=>{renders++;},el,swap,pairCopyButton);
 assert.deepEqual(routes.pairFromUrl(),["waves","beketova"]);
 assert.equal(routes.pairMetricFromUrl(),"fantlab.dialogue.share_percent");
@@ -110,3 +110,8 @@ routes.swapPair();
 assert.equal(l.value,"beketova");
 assert.equal(r.value,"anna");
 console.log("Pages pair permalink, safe swap, translator, duplicate and history PASS");
+
+routes.expand();
+routes.selectPair("anna","beketova",true);
+assert.match(share.href,/&catalog_expanded=1#pairs$/);
+assert.equal(window.location.searchParams.get("catalog_expanded"),"1");

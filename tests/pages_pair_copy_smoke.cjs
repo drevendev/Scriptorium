@@ -19,7 +19,7 @@ assert.equal(options.length,7);
 const start=source.indexOf("  let pairCopyAttempt=0;");
 const end=source.indexOf("  // Only a validated same-page chart permalink may enter the clipboard.",start);
 assert.ok(start>0&&end>start,"production pair clipboard helpers not found");
-const code=source.slice(start,end)+"return {verifiedPairShareUrl,copyPairShareUrl};";
+const code="let expandedCatalogDocument=null;\n"+source.slice(start,end)+"return {verifiedPairShareUrl,copyPairShareUrl, expand:()=>{expandedCatalogDocument={}}};";
 const books=data.books.filter(b=>b.text_status==="measured");
 const getBook=key=>books.find(b=>b.key===key);
 assert.equal(books.length,11);
@@ -127,5 +127,11 @@ async function main(){
   assert.equal(copied.length,21,"deferred tests must not affect the verified route corpus");
 
   console.log("Source-bound comparison permalink copy: 21 allowed routes, invalid URLs and clipboard failures PASS");
+helpers.expand();
+const expandedHref="?left=anna&right=beketova&pair_metric="+options[0].value+"&catalog_expanded=1#pairs";
+anchor.href=expandedHref;
+assert.equal(helpers.verifiedPairShareUrl(),new URL(expandedHref,current).href);
+for (const bad of [expandedHref.replace("&catalog_expanded=1",""),expandedHref.replace("expanded=1","expanded=0"),expandedHref.replace("#pairs","&catalog_expanded=1#pairs")]) { anchor.href=bad; assert.equal(helpers.verifiedPairShareUrl(),null); }
+
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

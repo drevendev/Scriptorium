@@ -58,7 +58,7 @@ const fakeDocument={
 const actions=new Function(
   "getBook","pairedIds","lookup","isNumeric","unit","label",
   "leftSelect","rightSelect","pairExportButton","pairCsvButton","pairMarkdownButton","URL","document","setTimeout",
-  source.slice(start,end)+"\nreturn {sharedPairRows,pairCoverageRows,buildPairExport,exportPair,serializePairCsv,csvText,exportPairCsv,serializePairMarkdown,exportPairMarkdown};"
+  "const getSingleBook=getBook;\n"+source.slice(start,end)+"\nreturn {sharedPairRows,pairCoverageRows,buildPairExport,exportPair,serializePairCsv,csvText,exportPairCsv,serializePairMarkdown,exportPairMarkdown};"
 )(getBook,pairedIds,lookup,isNumeric,unit,label,leftSelect,rightSelect,
   pairExportButton,pairCsvButton,pairMarkdownButton,fakeUrl,fakeDocument,()=>{});
 const data=actions.buildPairExport("anna","beketova");

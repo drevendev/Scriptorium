@@ -515,8 +515,7 @@
       pairProfiles.every(key=>typeof matchingMeasured[0].profiles?.[key]==="string" &&
         matchingMeasured[0].profiles[key]===matchingMeasured[1].profiles?.[key]) &&
       matchingMeasured.every(book=>{
-        // Compact pair still uses its historical evidence.
-        const metric=lookup(getBook(book.key),pairStartingMetric);
+        const metric=lookup(book,pairStartingMetric);
         return metric?.status==="measured" && isNumeric(metric.actual);
       });
     pairPrompt.hidden=!pairReady;
@@ -524,7 +523,7 @@
       const [left,right]=matchingMeasured;
       pairLink.href="?left="+encodeURIComponent(left.key)+
         "&right="+encodeURIComponent(right.key)+
-        "&pair_metric="+encodeURIComponent(pairStartingMetric)+"#pairs";
+        "&pair_metric="+encodeURIComponent(pairStartingMetric)+(expandedCatalogDocument?"&catalog_expanded=1":"")+"#pairs";
       pairLink.textContent="Сравнить «"+left.display_title+"» и «"+right.display_title+"» ↗";
     } else {
       pairLink.removeAttribute("href");
@@ -1097,7 +1096,7 @@
   // Source-free, edition-bound and deterministic. The export contains only
   // allow-listed measured fields already displayed in the comparison table.
   function buildPairExport(leftKey,rightKey) {
-    const a=getBook(leftKey),b=getBook(rightKey);
+    const a=getSingleBook(leftKey),b=getSingleBook(rightKey);
     if (!a||!b||a.key===b.key) return null;
     const profiles=["metrics","normalization","dialogue","vocabulary","punctuation"];
     if (!profiles.every(profile=>
@@ -1130,6 +1129,10 @@
       })
     };
   }
+  function pairExportSuffix(report) {
+    return [report.left,report.right].some(book=>book.key==="beketova" &&
+      book.evidence_url.endsWith("/assets/beketova-complete-diagnostic.json"))?"-expanded":"";
+  }
   function exportPair() {
     const result=buildPairExport(leftSelect.value,rightSelect.value);
     if (!result) {
@@ -1140,7 +1143,7 @@
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+".json";
+    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+pairExportSuffix(result)+".json";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -1209,7 +1212,7 @@
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+".csv";
+    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+pairExportSuffix(result)+".csv";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -1301,12 +1304,12 @@
     const result=buildPairExport(leftSelect.value,rightSelect.value);
     if (!result) { pairMarkdownButton.disabled=true; return; }
     const text=serializePairMarkdown(result,pairCoverageRows(
-      getBook(result.left.key),getBook(result.right.key)));
+      getSingleBook(result.left.key),getSingleBook(result.right.key)));
     const blob=new Blob([text],{type:"text/markdown;charset=utf-8"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+".md";
+    link.download="scriptorium-pair-"+result.left.key+"-"+result.right.key+pairExportSuffix(result)+".md";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -1712,8 +1715,8 @@
     return result;
   }
 
-  // The expanded complete pair is an explicit view, not a change to the compact
-  // catalogue, historical exports, or voice/tag snapshots. Validate the exact
+  // The expanded receipt supports the opt-in catalogue and the separate full
+  // table. Historical exports and voice/tag snapshots stay unchanged. Validate the exact
   // reviewed receipt before exposing any new observation.
   function expandedCompletePairProjection(raw, legacy, book) {
     const receipt=JSON.parse(raw);
@@ -1817,7 +1820,7 @@
       }
       const bar=catalogCards.find(card=>card.dataset.catalogKey==="beketova")?.querySelector(".book-bar span");
       if (bar) bar.style.width=(100*24/29).toFixed(2)+"%";
-      mode.textContent="Расширенный каталог: 316 полей, 262 числа, 54 пропуска. Фильтры, графики и CSV отбора используют этот снимок. Отдельный реестр использует тот же снимок. Краткое сравнение, подбор соседей и профили остаются историческими.";
+      mode.textContent="Расширенный каталог: 316 полей, 262 числа, 54 пропуска. Фильтры, графики и CSV отбора используют этот снимок. Отдельный реестр и краткое сравнение используют тот же снимок. Полная таблица переключается отдельно; подбор соседей и профили остаются историческими.";
       link.textContent="Вернуть исторический каталог";
     }
   }
@@ -1841,7 +1844,7 @@
     }
     button.setAttribute("aria-pressed",String(useExpandedCompletePair));
     status.textContent=useExpandedCompletePair?
-      "Расширенная таблица: 24 измерения Бекетовой, 5 NOT_RUN. Краткие графики и ссылки остаются историческими.":
+      "Расширенная таблица: 24 измерения Бекетовой, 5 NOT_RUN. Краткие графики и ссылки используют режим каталога.":
       "Историческая таблица: 11 измерений Бекетовой.";
     updatePair();
   }
@@ -2078,7 +2081,7 @@
     pairExportButton.disabled=true;
     pairCsvButton.disabled=true;
     pairMarkdownButton.disabled=true;
-    const a=getBook(leftSelect.value),b=getBook(rightSelect.value);
+    const a=getSingleBook(leftSelect.value),b=getSingleBook(rightSelect.value);
     if (!a||!b) throw Error("Книга отсутствует в измеренном корпусе");
     updatePairEditionContext(a,b);
     const matchingProfiles=["metrics","normalization","dialogue","vocabulary","punctuation"];
@@ -2132,7 +2135,9 @@
       (pairOnlyShared.checked ? "неполные строки скрыты только в таблице. " :
         "остальные отмечены «нет данных». ")+
       (a.translator||b.translator?"Одна из версий — русский перевод. ":"")+
-      "Описательная диагностика, не FantLab parity.";
+      "Описательная диагностика, не FantLab parity. "+
+      (expandedCatalogDocument?"Краткое сравнение: расширенный снимок каталога. ":"")+
+      "Полная таблица имеет отдельный переключатель.";
     const id=pairMetric.value;
     const graph=document.createDocumentFragment();
     const editionLabel=book=>book.display_title+
@@ -2217,7 +2222,8 @@
     share.hidden = false;
     share.href = "?left=" + encodeURIComponent(left) +
                  "&right=" + encodeURIComponent(right) +
-                 "&pair_metric=" + encodeURIComponent(pairMetric.value) + "#pairs";
+                 "&pair_metric=" + encodeURIComponent(pairMetric.value) +
+                 (expandedCatalogDocument?"&catalog_expanded=1":"") + "#pairs";
     share.textContent = "Прямая ссылка: «" + getBook(left).display_title +
                         "» и «" + getBook(right).display_title + "» ↗";
     if (addHistory) {
@@ -2225,6 +2231,8 @@
       url.searchParams.set("left", left);
       url.searchParams.set("right", right);
       url.searchParams.set("pair_metric", pairMetric.value);
+      if (expandedCatalogDocument) url.searchParams.set("catalog_expanded","1");
+      else url.searchParams.delete("catalog_expanded");
       url.hash = "pairs";
       window.history.pushState(null, "", url);
     }
@@ -2239,10 +2247,10 @@
   // Progressive enhancement: shortcuts exist only after pinned JSON is verified.
   // Original static source links remain the no-JavaScript/error fallback.
   function compareFromCatalog(key) {
-    const book=getBook(key);
+    const book=getSingleBook(key);
     if (!book) return;
-    const previousLeft=getBook(leftSelect.value);
-    const previousRight=getBook(rightSelect.value);
+    const previousLeft=getSingleBook(leftSelect.value);
+    const previousRight=getSingleBook(rightSelect.value);
     const counterpart=previousRight?.key!==key ? previousRight :
       previousLeft?.key!==key ? previousLeft :
       data.books.find(item=>item.text_status==="measured" && item.key!==key);
@@ -2417,8 +2425,9 @@
       const params=target.searchParams;
       if (target.origin!==page.origin || target.pathname!==page.pathname ||
           target.hash!=="#pairs" ||
-          [...params.keys()].some(key=>!["left","right","pair_metric"].includes(key)) ||
-          ["left","right","pair_metric"].some(key=>params.getAll(key).length!==1)) return null;
+          [...params.keys()].some(key=>!["left","right","pair_metric","catalog_expanded"].includes(key)) ||
+          ["left","right","pair_metric"].some(key=>params.getAll(key).length!==1) ||
+          (expandedCatalogDocument ? params.getAll("catalog_expanded").length!==1 || params.get("catalog_expanded")!=="1" : params.has("catalog_expanded"))) return null;
       const left=params.get("left"), right=params.get("right"), metric=params.get("pair_metric");
       if (!getBook(left) || !getBook(right) || left===right ||
           ![...pairMetric.options].some(option=>option.value===metric)) return null;

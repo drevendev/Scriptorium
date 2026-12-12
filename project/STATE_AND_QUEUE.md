@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 724
+STATE_REVISION: 725
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #785 merged at 2d88169e; exact-main Pages 48927797367 / 150482430804 confirmed LIVE_VERIFIED for 34 routes. Candidate: expanded single-edition register and exports.
+LAST_RESULT: #786 merged at 6efbecfa; exact-main Pages 48938382956 / 150517130331 completed including live probe. Candidate: expanded compact pair.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BEKETOVA-EXPANDED-SINGLE
+UNIT_ID: SCRIP-BEKETOVA-EXPANDED-COMPACT-PAIR
 STATUS: PR_CANDIDATE
-BRANCH: beketova-expanded-single-reader-20261212
-BASE: 2d88169e8b02fd1bf9435f9df67d1d947e36652f
+BRANCH: beketova-expanded-compact-pair-20261212
+BASE: 6efbecfaca69efbd6d009055e9b689be4f41b3f1
 
-ACCEPTANCE: the verified expanded catalogue drives the selected-edition register, exact JSON/Markdown exports, provenance and share URL. Legacy defaults, compact pair, neighbors and voice/tag snapshots remain unchanged. Reject changed receipt with historical fallback; check real desktop/mobile navigation and downloads before later acceptance.
+ACCEPTANCE: compact pair charts, rows and JSON/CSV/Markdown share the verified catalogue projection, explicit permalink mode and pinned evidence. Preserve legacy numeric export contracts, independent complete-table switch, neighbors and voice/tag snapshots. Check browser downloads, swapped orientation, tamper fallback and exact-head CI before later acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Beketova expanded single-book register | Later exact-head acceptance of 29 rows, evidence pin, downloads, permalink and tamper fallback | #785 merged and live |
-| P1 | Beketova compact pair | Source-bound expanded choice with consistent links, charts and exports; preserve historical reports | Follow single-book acceptance |
+| P1 | Beketova compact pair | Later exact-head acceptance of nine jointly observed rows, graphs, links, exports and tamper fallback | #786 merged; exact-main live probe successful |
+| P1 | Reader snapshot consistency | Clarify complete-table switch and historical neighbor/profile boundaries; do not silently change scoring | After compact pair acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

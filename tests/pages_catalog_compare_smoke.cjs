@@ -29,7 +29,7 @@ const start=source.indexOf("  function compareFromCatalog(key) {");
 const end=source.indexOf("  function exportSelected() {",start);
 assert.ok(start>0&&end>start,"Shipped verified-data compare actions not found");
 const actions=new Function("data","catalogCards","getBook","leftSelect","rightSelect",
-  "pairMetric","sharedPairRows","selectPair","el","document",source.slice(start,end)+
+  "pairMetric","sharedPairRows","selectPair","el","document","const getSingleBook=getBook;\n"+source.slice(start,end)+
   "return {compareFromCatalog,installCatalogComparisonActions};")(
   evidence,catalogCards,getBook,leftSelect,rightSelect,pairMetric,sharedPairRows,
   (left,right,history)=>{

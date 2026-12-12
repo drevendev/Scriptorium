@@ -95,7 +95,7 @@ const updatePair=new Function(
   "document","el","insertText","unit","label","pretty","exact","pairedIds",
   "pairMetric","pairOnlyShared","pairExportButton","pairCsvButton","pairMarkdownButton","leftSelect","rightSelect",
   "pairDeltaDescription","pairTableDeltaText","appendMetricDefinition","renderCompletePair",
-  source.slice(viewStart,viewEnd)+"\nreturn updatePair;"
+  "const getSingleBook=getBook; const expandedCatalogDocument=null;\n"+source.slice(viewStart,viewEnd)+"\nreturn updatePair;"
 )(getBook,()=>{},sharedPairRows,pairCoverageRows,document,el,insertText,
   unit,label,pretty,exact,pairedIds,pairMetric,slots["pair-only-shared"],pairExportButton,pairCsvButton,pairMarkdownButton,leftSelect,rightSelect,pairDeltaDescription,pairTableDeltaText,appendMetricDefinition,()=>{});
 updatePair();

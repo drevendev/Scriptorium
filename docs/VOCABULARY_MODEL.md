@@ -100,8 +100,31 @@ window family is O(number of words) rather than rebuilding a set for every posit
 
 FantLab's exact window step, edge policy, dictionary and scalar aggregation are not
 published. These choices remain `inferred` until source-matched benchmark pressure can
-discriminate them. The methodology's UASZ-3000 dynamics graph is also a separate public
-series and is not implemented by this scalar unit.
+discriminate them. The scalar artifact remains unchanged. The separate opt-in library API below exposes an inferred series for graphing.
+
+## UASZ-3000 dynamics (opt-in)
+
+```python
+from scriptorium import analyze_uasz_dynamics
+
+report = analyze_uasz_dynamics(
+    "кот пёс " * 1501,
+    dictionary_words=["кот", "пёс"],
+    dictionary_profile="example-v1",
+)
+assert report["counts"] == [2, 2, 2]
+```
+
+The `scriptorium-uasz-3000-dynamics-v1` report records the vocabulary profile,
+dictionary identity/digest, total token count, complete window count and integer
+counts of unique dictionary forms. Each count starts one token after the previous
+one; the first start is zero-based. Out-of-dictionary tokens still occupy positions.
+A short input produces an empty series and null mean/start, while an explicit empty
+dictionary yields zero counts for existing complete windows. The mean is identical
+to the scalar candidate. The explicit series retains one integer per window and
+uses a window-bounded rolling counter. No source forms or text are returned. This
+is a local API, not a public Pages feature; do not publish private manuscript series.
+FantLab's plotting step and dictionary remain unknown.
 
 ## Contiguous surface-form extension
 

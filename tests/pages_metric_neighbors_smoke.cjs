@@ -145,6 +145,7 @@ assert.equal(measuredOnlyBook("darwin"),undefined);
 const startup=new Function("data","catalogCards","catalogOrder","catalogGrid",
   "lookup","isNumeric","el","document","insertText","pretty","getBook",
   "one","search","updateSingle","window","catalogMetric","pairMetric","metrics",
+  source.slice(source.indexOf("  let expandedCatalogDocument=null;"),source.indexOf("  let currentBook ="))+
   sorterGuards+source.slice(sortStart,begin)+source.slice(begin,end)+source.slice(routeStart,routeEnd)+
   "\nreturn {sortCatalog,bookFromUrl,selectBook};"
 )(data,realCards,sortSelection,catalogGrid,lookup,isNumeric,el,document,insertText,

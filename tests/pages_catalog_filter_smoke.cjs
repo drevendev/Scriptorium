@@ -32,6 +32,7 @@ const share={hidden:false,href:"",textContent:"",removeAttribute(name){
   assert.equal(name,"href");this.href="";
 },getAttribute(name){assert.equal(name,"href");return this.href||null;}};
 const copyButton={disabled:true,hidden:true}, feedback={textContent:""}, copied=[];
+const modeLink={href:""};
 const location={search:"",href:"https://drevendev.github.io/Scriptorium/"};
 const browser={location,isSecureContext:true,navigator:{clipboard:{
   async writeText(url){copied.push(url);}
@@ -40,22 +41,30 @@ const browser={location,isSecureContext:true,navigator:{clipboard:{
 }}};
 const optionHtml=html.split('<select id="pair-metric" disabled>',2)[1].split("</select>",1)[0];
 const pairMetric={options:[...optionHtml.matchAll(/<option value="([^"]+)">/g)].map(m=>({value:m[1]}))};
-const metrics=Object.fromEntries(pairMetric.options.map(option=>[option.value,["name","unit",2]]));
+const chartIds=[...html.matchAll(/data-chart="([^"]+)"/g)].map(m=>m[1]);
+const metrics=Object.fromEntries(chartIds.map(id=>[id,["name","unit",2]]));
+assert.equal(chartIds.length,11);
+assert.equal(new Set(chartIds).size,11);
 const s=js.indexOf("  let catalogCopyAttempt=0;"),e=js.indexOf("  function updateSingle() {",s);
 assert.ok(s>=0&&e>s);
-const code=js.slice(s,e)+"return {updateCatalog,restoreCatalogFromUrl,resetCatalog,sortCatalog,jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian};";
+const modeCode=js.slice(js.indexOf("  let expandedCatalogDocument=null;"),js.indexOf("  let currentBook ="));
+assert.match(modeCode,/activeCatalogDocument/);
+const getBookCode=js.slice(js.indexOf("  function getBook(key) {"),js.indexOf("  function lookup(book,id) {"));
+const code=modeCode+getBookCode+js.slice(s,e)+"return {updateCatalog,restoreCatalogFromUrl,resetCatalog,sortCatalog,jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian};";
 const make=d=>new Function("data","catalogCards","catalogFilter","catalogOrigin","catalogAuthor","catalogMetric","catalogSearch","catalogOrder",
   "catalogGrid","lookup","isNumeric","el","window","catalogCopyButton","catalogJump","pairMetric","metrics",code)(
   d,cards,filter,origin,author,metric,search,order,catalogGrid,
   (book,id)=>book.metrics.find(m=>m.id===id),
   value=>typeof value==="number"&&Number.isFinite(value),
-  id=>id==="share-catalog"?share:id==="catalog-empty"?empty:id==="catalog-metric-range"?range:
+  id=>id==="catalog-mode-link"?modeLink:id==="share-catalog"?share:id==="catalog-empty"?empty:id==="catalog-metric-range"?range:
     id==="catalog-chart-action"?chartAction:id==="catalog-chart-link"?chartLink:
     id==="catalog-sort-status"?sortStatus:id==="catalog-pair-prompt"?pairPrompt:
     id==="catalog-pair-link"?pairLink:id==="copy-catalog-feedback"?feedback:status,
   browser,copyButton,jump,pairMetric,metrics);
 const {updateCatalog:run,restoreCatalogFromUrl:restore,resetCatalog,sortCatalog,
   jumpToFirstCatalogResult,verifiedCatalogShareUrl,copyCatalogShareUrl,observedMedian}=make(data);
+run();
+assert.equal(modeLink.href,"?catalog=all&catalog_expanded=1#books");
 assert.equal(observedMedian([]),null,"no observed values means unknown median");
 assert.equal(observedMedian([0]),0,"measured zero is a valid one-edition median");
 assert.equal(observedMedian([0,10]),5,"two-edition median is an average, not either endpoint");
@@ -115,6 +124,19 @@ assert.equal(chartLink.href,"?catalog=all&author="+encodeURIComponent("Лев Т
   "&available_metric="+encodeURIComponent(availabilityId)+"&metric="+encodeURIComponent(availabilityId)+"#charts",
   "the chart route keeps the catalogue facet for return navigation");
 assert.equal(pairLink.href,"?left=anna&right=resurrection&pair_metric="+encodeURIComponent(availabilityId)+"#pairs");
+// Chart-only metric: catalogue filtering and share links work, but the compact
+// comparison must not promise a starting metric absent from its own selector.
+const colonId="fantlab.punctuation.colon.per_1000_words";
+assert.equal(pairMetric.options.some(option=>option.value===colonId),false);
+metric.value=colonId;run();
+assert.deepEqual(cards.filter(card=>!card.hidden).map(card=>card.dataset.catalogKey),["anna","resurrection"]);
+assert.equal(pairPrompt.hidden,true);
+assert.equal(pairLink.href,"");
+assert.match(chartLink.href,/available_metric=fantlab\.punctuation\.colon\.per_1000_words/);
+location.search="?catalog=all&author="+encodeURIComponent("Лев Толстой")+"&available_metric="+colonId;
+restore();assert.equal(metric.value,colonId);
+assert.equal(pairPrompt.hidden,true);
+metric.value=availabilityId;run();
 search.value="Анна";run();
 assert.match(chartLink.href,/&q=/,"search remains in the chart return URL");
 search.value="___no_matching_edition___";run();

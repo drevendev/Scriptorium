@@ -24,7 +24,9 @@ const document={createElement:node,createDocumentFragment:()=>node("fragment")};
 const insertText=(parent,tag,v,cls)=>{const n=node(tag);n.textContent=v;if(cls)n.className=cls;parent.appendChild(n);return n;};
 const buttons=ids.map(id=>({dataset:{chart:id},attrs:{},setAttribute(k,v){this.attrs[k]=v;}}));
 const browser={location:{search:""}},catalogMetric={value:"all"},catalogCards=[];
-const action=new Function("data","metrics","currentChart","lookup","isNumeric","document","el","insertText","pretty","chartButtons","exact","sortChart","chartSortButton","chartSelectedCsvButton","chartCatalogSelection","window","catalogMetric","catalogCards",source.slice(start,end)+"return updateChart();");
+const modeCode=source.slice(source.indexOf("  let expandedCatalogDocument=null;"),source.indexOf("  let currentBook ="));
+assert.match(modeCode,/activeCatalogDocument/);
+const action=new Function("data","metrics","currentChart","lookup","isNumeric","document","el","insertText","pretty","chartButtons","exact","sortChart","chartSortButton","chartSelectedCsvButton","chartCatalogSelection","window","catalogMetric","catalogCards",modeCode+source.slice(start,end)+"return updateChart();");
 const render=(id,data=catalog,sorted=false)=>action(data,metrics,id,(book,key)=>book.metrics.find(row=>row.id===key),n=>typeof n==="number"&&Number.isFinite(n),document,key=>elements[key],insertText,(n,p)=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:p}).format(n),buttons,n=>n===null?"UNKNOWN":String(n),sorted,chartSortButton,chartSelectedCsvButton,chartCatalogSelection,browser,catalogMetric,catalogCards);
 for(const id of ids){
   render(id);
@@ -239,7 +241,7 @@ function chartLinkHarness(query){
   win.history={pushState(_a,_b,url){win.location=new URL(String(url));}};
   let renders=0;
   const ctl=new Function("window","metrics","el","updateChart",
-    "let currentChart='fantlab.dialogue.share_percent',sortChart=false,chartCopyAttempt=0;\n"+chartLinkCode+
+    "let currentChart='fantlab.dialogue.share_percent',sortChart=false,chartCopyAttempt=0;\n"+modeCode+chartLinkCode+
     "return {chartFromUrl,chartOrderFromUrl,restoreChartFromUrl,selectChart,current:()=>currentChart,sorted:()=>sortChart,setSorted:v=>{sortChart=v;}};")(
       win,metrics,id=>{assert.equal(id,"share-chart");return anchor;},()=>renders++);
   return {win,anchor,ctl,renders:()=>renders};

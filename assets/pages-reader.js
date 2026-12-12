@@ -80,6 +80,8 @@
   const libraryCsvButton = el("library-export-csv");
   let data;
   let completeSnapshot;
+  let expandedCatalogDocument=null;
+  const activeCatalogDocument=()=>expandedCatalogDocument||data;
   let currentBook = "anna";
   let currentChart = "fantlab.dialogue.share_percent";
   let sortChart = false;
@@ -371,8 +373,7 @@
   // Restrict the facet to verified comparison IDs. Zero is observed, NOT_RUN is not.
   function allowedCatalogMetric(value) {
     return value==="all" || (typeof value==="string" &&
-      Object.prototype.hasOwnProperty.call(metrics,value) &&
-      [...pairMetric.options].some(option=>option.value===value));
+      Object.prototype.hasOwnProperty.call(metrics,value));
   }
   // Share and restore metric ordering only alongside an allow-listed observation.
   function validCatalogOrder(value,availableMetric) {
@@ -423,7 +424,7 @@
     // follow the books the reader actually sees after sorting.
     for (const card of catalogGrid.children) {
       if (!catalogCards.includes(card)) continue;
-      const book=data.books.find(b=>b.key===card.dataset.catalogKey);
+      const book=activeCatalogDocument().books.find(b=>b.key===card.dataset.catalogKey);
       if (!book) throw Error("Нет проверенного источника для карточки");
       const isMeasured=book.text_status==="measured";
       const isTranslation=book.original_language!==book.language;
@@ -449,7 +450,9 @@
       if (note && isMeasured) {
         if (!Object.prototype.hasOwnProperty.call(note.dataset,"baseText"))
           note.dataset.baseText=note.textContent;
-        note.textContent=note.dataset.baseText+
+        const coverage=expandedCatalogDocument && book.key==="beketova"
+          ? "24 из 29 метрик измерены · 5 NOT_RUN" : note.dataset.baseText;
+        note.textContent=coverage+
           (visible && availableMetric!=="all" && available
             ? " · "+metrics[availableMetric][0]+": "+
               compactMetricValue(selectedObservation.actual)+" "+metrics[availableMetric][1]
@@ -508,10 +511,12 @@
       ? "fantlab.dialogue.share_percent" : availableMetric;
     const pairReady=shown===2 && matchingMeasured.length===2 &&
       matchingMeasured[0].key!==matchingMeasured[1].key &&
+      [...pairMetric.options].some(option=>option.value===pairStartingMetric) &&
       pairProfiles.every(key=>typeof matchingMeasured[0].profiles?.[key]==="string" &&
         matchingMeasured[0].profiles[key]===matchingMeasured[1].profiles?.[key]) &&
       matchingMeasured.every(book=>{
-        const metric=lookup(book,pairStartingMetric);
+        // Compact pair still uses its historical evidence.
+        const metric=lookup(getBook(book.key),pairStartingMetric);
         return metric?.status==="measured" && isNumeric(metric.actual);
       });
     pairPrompt.hidden=!pairReady;
@@ -527,6 +532,9 @@
     }
     // A share link is explicit: typing never changes history or sends a query.
     const raw=catalogSearch.value.trim();
+    const modeLink=el("catalog-mode-link");
+    const modeOrder=validCatalogOrder(catalogOrder.value,availableMetric)?catalogOrder.value:"catalog";
+    modeLink.href=catalogShareHref(mode,origin,safeCatalogQuery(raw)?raw:"",modeOrder,author,availableMetric,!expandedCatalogDocument);
     const share=el("share-catalog");
     share.hidden=!safeCatalogQuery(raw);
     catalogCopyButton.disabled=share.hidden;
@@ -543,13 +551,14 @@
     if (typeof updateChart==="function" && el("chart-series")) updateChart();
   }
 
-  function catalogShareHref(mode,origin,raw,order,author="all",availableMetric="all") {
+  function catalogShareHref(mode,origin,raw,order,author="all",availableMetric="all",expanded=!!expandedCatalogDocument) {
     return "?catalog="+encodeURIComponent(mode)+
       (origin==="all"?"":"&original="+encodeURIComponent(origin))+
       (author==="all"?"":"&author="+encodeURIComponent(author))+
       (availableMetric==="all"?"":"&available_metric="+encodeURIComponent(availableMetric))+
       (raw?"&q="+encodeURIComponent(raw):"")+
-      (order==="catalog"?"":"&catalog_order="+encodeURIComponent(order))+"#books";
+      (order==="catalog"?"":"&catalog_order="+encodeURIComponent(order))+
+      (expanded?"&catalog_expanded=1":"")+"#books";
   }
 
   // Use current sorted DOM order, never the original catalogue array order.
@@ -663,7 +672,7 @@
     const entries=catalogCards.map((card,ordinal)=>{
       // All 13 validated catalogue entries are sortable; getBook() deliberately
       // excludes the two pending editions from measurement/comparison routes.
-      const book=data.books.find(b=>b.key===card.dataset.catalogKey);
+      const book=activeCatalogDocument().books.find(b=>b.key===card.dataset.catalogKey);
       if (!book) throw Error("Нет проверенного источника для сортировки");
       const field=book.text_status==="measured"
         ? lookup(book,"fantlab.dialogue.share_percent") : null;
@@ -922,7 +931,7 @@
     if (!conf) throw Error("Показатель диаграммы не разрешён");
     const selection=chartCatalogSelection(currentChart,window.location.search,
       catalogMetric.value,catalogCards);
-    const rows=data.books.filter(b=>b.text_status==="measured").map((b,ordinal)=>{
+    const rows=activeCatalogDocument().books.filter(b=>b.text_status==="measured").map((b,ordinal)=>{
       const item=lookup(b,currentChart);
       return {key:b.key,title:b.display_title,evidenceUrl:b.evidence_url,
         value:item&&isNumeric(item.actual)?item.actual:null,ordinal};
@@ -1004,7 +1013,8 @@
       " · "+known.length+" из "+rows.length+" измеренных книг";
     el("chart-unit").textContent=conf[0]+" · "+conf[1]+
       " · доступно для "+known.length+" из "+rows.length+
-      " книг; нет данных ≠ 0. Числа округлены до "+conf[2]+" знаков.";
+      " книг; нет данных ≠ 0. Числа округлены до "+conf[2]+" знаков."+
+      (expandedCatalogDocument?" Расширенный снимок Бекетовой.":"");
     for (const btn of chartButtons) {
       btn.setAttribute("aria-pressed",String(btn.dataset.chart===currentChart));
     }
@@ -1033,7 +1043,8 @@
     updateChart();
     const link = el("share-chart");
     link.href = "?metric=" + encodeURIComponent(id) +
-      (sortChart ? "&chart_order=ranked" : "") + "#charts";
+      (sortChart ? "&chart_order=ranked" : "") +
+      (expandedCatalogDocument?"&catalog_expanded=1":"") + "#charts";
     link.textContent = "Прямая ссылка на диаграмму «" + metrics[id][0] + "»" +
       (sortChart ? " (по убыванию)" : "") + " ↗";
     if (addHistory) {
@@ -1297,7 +1308,8 @@
   // UNKNOWN is an empty numeric cell with an explicit status, never the number zero.
   // CSV never implies FantLab source/algorithm parity and contains no source text.
   function serializeLibraryCsv(doc, orderedKeys=null) {
-    verify(doc);
+    // Only the validated, pinned projection can use the expanded catalogue.
+    verify(doc===expandedCatalogDocument?data:doc);
     const measuredBooks=doc.books.filter(book=>book.text_status==="measured");
     let selectedBooks=measuredBooks;
     if (orderedKeys!==null) {
@@ -1330,7 +1342,8 @@
           book.source_revision_id??"",book.evidence_url,book.fantlab_url||"",
           book.profiles.normalization,book.profiles.metrics,book.profiles.dialogue,
           book.profiles.vocabulary,book.profiles.punctuation,
-          metric.id,unit(metric.id),metric.actual===null?"":metric.actual,
+          metric.id,unit(metric.id),metric.actual===null?"":
+            (doc===expandedCatalogDocument && book.key==="beketova"?metric.exactActual:metric.actual),
           metric.status,metric.reference===null?"":metric.reference,
           metric.kind==="extension"?"NOT_APPLICABLE":
             metric.reference===null?"UNKNOWN":"DISPLAY_REFERENCE_ONLY",
@@ -1354,8 +1367,8 @@
     const orderedKeys=[...catalogGrid.children]
       .filter(card=>!card.hidden && card.dataset.status==="measured")
       .map(card=>card.dataset.catalogKey);
-    downloadLibraryCsv(serializeLibraryCsv(data,orderedKeys),
-      "scriptorium-ru-filtered-metrics.csv");
+    downloadLibraryCsv(serializeLibraryCsv(activeCatalogDocument(),orderedKeys),
+      "scriptorium-ru-filtered-metrics"+(expandedCatalogDocument?"-expanded":"")+".csv");
   }
   function downloadLibraryCsv(payload,filename) {
     const blob=new Blob([payload],{type:"text/csv;charset=utf-8"});
@@ -1432,12 +1445,12 @@
     return "\uFEFF"+[header.join(","),...lines].join("\r\n")+"\r\n";
   }
   function exportChartCsv() {
-    const payload=serializeChartCsv(data,currentChart,sortChart);
+    const payload=serializeChartCsv(activeCatalogDocument(),currentChart,sortChart);
     const blob=new Blob([payload],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="scriptorium-chart-"+currentChart+(sortChart?"-ranked":"")+".csv";
+    link.download="scriptorium-chart-"+currentChart+(sortChart?"-ranked":"")+(expandedCatalogDocument?"-expanded":"")+".csv";
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -1447,8 +1460,8 @@
     const selected=chartCatalogSelection(currentChart,window.location.search,
       catalogMetric.value,catalogCards);
     if (!selected || !selected.size) return;
-    downloadLibraryCsv(serializeChartCsv(data,currentChart,sortChart,selected),
-      "scriptorium-chart-"+currentChart+(sortChart?"-ranked":"")+"-subset.csv");
+    downloadLibraryCsv(serializeChartCsv(activeCatalogDocument(),currentChart,sortChart,selected),
+      "scriptorium-chart-"+currentChart+(sortChart?"-ranked":"")+"-subset"+(expandedCatalogDocument?"-expanded":"")+".csv");
   }
 
   function pairEditionDescription(book, side) {
@@ -1739,6 +1752,68 @@
   }
 
   let expandedCompletePair=null, useExpandedCompletePair=false;
+  async function loadExpandedCompletePair() {
+    if (!expandedCompletePair) {
+      const response=await fetch("./assets/beketova-complete-diagnostic.json",
+        {cache:"no-store",credentials:"omit"});
+      if (!response.ok) throw Error("HTTP");
+      const bytes=await response.arrayBuffer();
+      const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))]
+        .map(x=>x.toString(16).padStart(2,"0")).join("");
+      if (digest!=="c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69")
+        throw Error("Digest mismatch");
+      expandedCompletePair=expandedCompletePairProjection(
+        new TextDecoder("utf-8",{fatal:true}).decode(bytes),completeSnapshot,getBook("beketova"));
+    }
+    return expandedCompletePair;
+  }
+
+  function projectExpandedCatalog(legacy, expansion) {
+    const old=legacy.books.find(b=>b.key==="beketova");
+    const observations=expansion.snapshot.get(old.key);
+    // Retain exact decimals for CSV; charts and sorting use finite Numbers.
+    const projectedMetrics=[...observations].map(([id,row])=>({id,
+      actual:row.value===null?null:Number(row.value),exactActual:row.value,
+      reference:null,status:row.status.toLowerCase(),
+      kind:id==="scriptorium.general.sentences"?"extension":"candidate"}));
+    const book={...expansion.book,metrics:projectedMetrics,measured:24,unavailable:5};
+    const books=legacy.books.map(b=>b===old?book:b);
+    const numeric=books.reduce((n,b)=>n+b.metrics.filter(m=>isNumeric(m.actual)).length,0);
+    const total=books.reduce((n,b)=>n+b.metrics.length,0);
+    if (total!==316||numeric!==262||total-numeric!==54)
+      throw Error("Несовместимый расширенный каталог");
+    return {...legacy,books,counts:{...legacy.counts,metrics_total:total,
+      numeric_total:numeric,unavailable_total:total-numeric}};
+  }
+
+  async function initializeCatalogMode() {
+    const mode=el("catalog-mode-status"), link=el("catalog-mode-link");
+    const params=new URLSearchParams(window.location.search);
+    if (params.getAll("catalog_expanded").length===1 && params.get("catalog_expanded")==="1") {
+      try {
+        expandedCatalogDocument=projectExpandedCatalog(data,await loadExpandedCompletePair());
+      } catch (_) {
+        mode.textContent="Расширенный снимок не прошёл проверку. Показан исторический каталог; повторите попытку.";
+        link.textContent="Повторить загрузку расширенного каталога";
+        // A same-URL anchor would only scroll, not re-fetch the receipt.
+        link.addEventListener("click",event=>{
+          if (event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
+          const target=new URL(link.href,window.location.href);
+          if (target.origin===window.location.origin && target.pathname===window.location.pathname &&
+              target.search===window.location.search) {
+            event.preventDefault();
+            window.history.replaceState(null,"",target.href);
+            window.location.reload();
+          }
+        });
+        return;
+      }
+      const bar=catalogCards.find(card=>card.dataset.catalogKey==="beketova")?.querySelector(".book-bar span");
+      if (bar) bar.style.width=(100*24/29).toFixed(2)+"%";
+      mode.textContent="Расширенный каталог: 316 полей, 262 числа, 54 пропуска. Фильтры, графики и CSV отбора используют этот снимок. Краткое сравнение, отдельный реестр и профили остаются историческими.";
+      link.textContent="Вернуть исторический каталог";
+    }
+  }
   async function toggleExpandedCompletePair() {
     const button=el("complete-pair-expanded"), status=el("complete-pair-expanded-status");
     if (button.disabled) return;
@@ -1748,18 +1823,7 @@
       button.disabled=true;
       status.textContent="Проверяем расширенные измерения…";
       try {
-        if (!expandedCompletePair) {
-          const response=await fetch("./assets/beketova-complete-diagnostic.json",
-            {cache:"no-store",credentials:"omit"});
-          if (!response.ok) throw Error("HTTP");
-          const bytes=await response.arrayBuffer();
-          const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))]
-            .map(x=>x.toString(16).padStart(2,"0")).join("");
-          if (digest!=="c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69")
-            throw Error("Digest mismatch");
-          expandedCompletePair=expandedCompletePairProjection(
-            new TextDecoder("utf-8",{fatal:true}).decode(bytes),completeSnapshot,getBook("beketova"));
-        }
+        await loadExpandedCompletePair();
         useExpandedCompletePair=true;
       } catch (_) {
         status.textContent="Расширенные данные недоступны или не прошли проверку. Историческая таблица сохранена; повторите попытку.";
@@ -2379,7 +2443,8 @@
       if (target.origin!==page.origin || target.pathname!==page.pathname ||
           target.hash!=="#charts" || params.getAll("metric").length!==1 ||
           !Object.prototype.hasOwnProperty.call(metrics,params.get("metric")) ||
-          [...params.keys()].some(key=>key!=="metric" && key!=="chart_order") ||
+          [...params.keys()].some(key=>key!=="metric" && key!=="chart_order" && key!=="catalog_expanded") ||
+          (expandedCatalogDocument ? params.getAll("catalog_expanded").length!==1 || params.get("catalog_expanded")!=="1" : params.has("catalog_expanded")) ||
           (params.has("chart_order") && (params.getAll("chart_order").length!==1 ||
                                         params.get("chart_order")!=="ranked"))) return null;
       return target.href;
@@ -2437,6 +2502,7 @@
     // Install handlers once, and only after the entire pinned snapshot validates.
     // An activation error is a real JS bug, never a reason to bind duplicate handlers.
     data=incoming;
+    await initializeCatalogMode();
       // Build navigation choices from validated edition metadata, never a static guess.
       const authorNames=[...new Set(data.books.map(book=>book.display_author))]
         .sort(new Intl.Collator("ru",{sensitivity:"base",numeric:true}).compare);
@@ -2446,12 +2512,13 @@
         option.textContent=name+" ("+data.books.filter(book=>book.display_author===name).length+")";
         catalogAuthor.appendChild(option);
       }
-      // Populate from the same allow-listed metric options as the pair viewer,
-      // after the validated snapshot has been accepted.
-      for (const entry of pairMetric.options) {
-        if (!Object.prototype.hasOwnProperty.call(metrics,entry.value)) continue;
+      // Catalogue availability covers every chart metric, not just the compact
+      // pair selector. Keep the existing menu order, then append chart-only IDs.
+      const catalogueMetricIds=new Set([...Array.from(pairMetric.options,entry=>entry.value),...Object.keys(metrics)]);
+      for (const id of catalogueMetricIds) {
+        if (!allowedCatalogMetric(id) || id==="all") continue;
         const option=document.createElement("option");
-        option.value=entry.value;
+        option.value=id;
         option.textContent=label(option.value)+" · "+unit(option.value);
         catalogMetric.appendChild(option);
       }

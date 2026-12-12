@@ -78,7 +78,7 @@
 <p class="chart-foot">Русские оригиналы и русские переводы показаны как разные редакции; сопоставление исключительно описательное. «Нет данных» означает не измерено, а не ноль. Точные показатели доступны в реестре ниже.</p>
 </div></section>
 <section class="facts" aria-label="Фактический прогресс"><div><strong>11 <small>/ 13</small></strong><span>книг измерены; ещё 2 в подготовке</span></div>
-<div><strong>298</strong><span>зафиксированные поля метрик</span></div>
+<div><strong>298</strong><span>поля исторического снимка</span></div>
 <div><strong>249</strong><span>числовых наблюдений</span></div>
 <div><strong>49</strong><span>недоступных значения — не нули</span></div></section>
 <section id="books" tabindex="-1" class="library" aria-labelledby="books-title">
@@ -86,6 +86,8 @@
 <p>Произведения на русском языке — первый модуль Scriptorium. Для переводов обязательно фиксируются язык оригинала, переводчик и редакция. Две карточки пока обозначают подготовку источников, <strong>не готовые результаты анализа</strong>.</p><p>У каждой измеренной книги после проверки данных появляется действие «Сравнить с другой книгой»: оно открывает реальные метрики выбранной пары. Без JavaScript остаются исходные ссылки на свидетельства.</p></div>
 <p><a class="button secondary" href="./klim-samgin.html">Жизнь Клима Самгина · новый диагностический отчёт, 29 показателей</a> — отдельно от 11 изданий каталога; точный вход FantLab неизвестен.</p>
 <div class="catalog-tools" id="catalog-tools" hidden>
+<p><a id="catalog-mode-link" href="?catalog=all&amp;catalog_expanded=1#books">Включить расширенный каталог Бекетовой</a></p>
+<p id="catalog-mode-status" role="status">Исторический каталог: 298 полей. Расширенный снимок добавляет 13 измерений Бекетовой без изменения исходного отчёта.</p>
 <label for="catalog-filter">Показать в библиотеке</label>
 <select id="catalog-filter" disabled>
 <option value="all">Все 13 книг</option>
@@ -110,7 +112,7 @@
 <select id="catalog-metric" aria-describedby="catalog-metric-help" disabled>
 <option value="all">Любой набор измерений</option>
 </select>
-<p id="catalog-metric-help">После проверки данных доступны семь показателей для сравнения. Только реальные числовые наблюдения: ноль остаётся измерением, NOT_RUN и незавершённые источники исключаются. Выберите показатель, затем упорядочите книги по его точному значению (по возрастанию или убыванию); порядок сохраняется в ссылке. Это не оценка качества.</p>
+<p id="catalog-metric-help">После проверки данных доступны показатели для сравнения. Только реальные числовые наблюдения: ноль остаётся измерением, NOT_RUN и незавершённые источники исключаются. Выберите показатель, затем упорядочите книги по его точному значению (по возрастанию или убыванию); порядок сохраняется в ссылке. Это не оценка качества.</p>
 <label for="catalog-order">Упорядочить книги</label>
 <select id="catalog-order" disabled>
 <option value="catalog">Порядок каталога</option>
@@ -133,7 +135,7 @@
 <p id="catalog-sort-status" role="status" aria-live="polite">Порядок каталога. Сортировка меняет порядок чтения с клавиатуры; ссылки на поиск сохраняют выбранный порядок.</p>
 <div id="catalog-pair-prompt" class="catalog-pair-prompt" hidden><a id="catalog-pair-link" href="#pairs">Сравнить выбранные книги</a><span>Только две измеренные редакции с совместимыми профилями и реальными значениями. Сравнение диагностическое, не доказательство авторского стиля или паритета FantLab.</span></div>
 <p class="catalog-share"><a id="share-catalog" href="?catalog=all#books">Ссылка на выбранный список ↗</a> <button type="button" id="copy-catalog-link" hidden disabled>Скопировать ссылку</button> <button type="button" id="catalog-export-csv" disabled>Скачать метрики показанных книг (CSV)</button><span id="copy-catalog-feedback" class="copy-feedback" role="status" aria-live="polite"></span></p>
-<p id="catalog-export-help">CSV сохраняет текущие фильтры и порядок книг, но включает только измеренные редакции. Исходные статусы, ссылки и SHA-256 остаются в каждой строке; незавершённые источники не считаются результатами.</p>
+<p id="catalog-export-help">CSV сохраняет текущие фильтры и порядок книг, но включает только измеренные редакции. Исходные статусы, ссылки и SHA-256 остаются в каждой строке; незавершённые источники не считаются результатами. Расширенный режим включает новый отчёт Бекетовой; отдельная выгрузка всех 298 полей остаётся исторической.</p>
 </div>
 <div class="book-grid"><article class="book" data-status="measured" data-catalog-key="anna">
   <p class="book-id">КНИГА 01 / 13 · ИЗМЕРЕНА</p>

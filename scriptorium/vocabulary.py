@@ -227,11 +227,18 @@ def analyze_vocabulary(
         dictionary = None
         dependency = None
     else:
+        if dictionary_profile is not None and not isinstance(dictionary_profile, str):
+            raise TypeError("dictionary_profile must be str")
         if dictionary_profile is None or not dictionary_profile.strip():
             raise ValueError("dictionary_words require a non-empty dictionary_profile")
+        profile = dictionary_profile.strip()
+        try:
+            profile.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("dictionary_profile must be valid UTF-8 text") from None
         dictionary = normalize_dictionary_lexemes(dictionary_words)
         dependency = {
-            "profile": dictionary_profile.strip(),
+            "profile": profile,
             "normalized_lexemes_sha256": dictionary_lexemes_sha256(dictionary),
             "lexeme_count": len(dictionary),
         }

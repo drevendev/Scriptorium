@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 725
+STATE_REVISION: 726
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #786 merged at 6efbecfa; exact-main Pages 48938382956 / 150517130331 completed including live probe. Candidate: expanded compact pair.
+LAST_RESULT: #787 merged at d9f8c11c; exact-main Reader and Pages workflows successful (48949034517 / 48949034456). Candidate: skip navigation in normal flow.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BEKETOVA-EXPANDED-COMPACT-PAIR
+UNIT_ID: SCRIP-READER-SKIP-NAV-FLOW
 STATUS: PR_CANDIDATE
-BRANCH: beketova-expanded-compact-pair-20261212
-BASE: 6efbecfaca69efbd6d009055e9b689be4f41b3f1
+BRANCH: reader-skip-navigation-flow-20261212
+BASE: d9f8c11c31df9291082d88ea55433e016ec72452
 
-ACCEPTANCE: compact pair charts, rows and JSON/CSV/Markdown share the verified catalogue projection, explicit permalink mode and pinned evidence. Preserve legacy numeric export contracts, independent complete-table switch, neighbors and voice/tag snapshots. Check browser downloads, swapped orientation, tamper fallback and exact-head CI before later acceptance.
+ACCEPTANCE: unfocused skip links remain keyboard reachable but clipped; focused navigation is in normal flow, not a viewport overlay. Verify native Tab/Enter, target focus, 44px targets, mobile widths 320/390, no-JS and print; review actual tall comparison screenshots and exact-head CI later.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Beketova compact pair | Later exact-head acceptance of nine jointly observed rows, graphs, links, exports and tamper fallback | #786 merged; exact-main live probe successful |
-| P1 | Reader snapshot consistency | Clarify complete-table switch and historical neighbor/profile boundaries; do not silently change scoring | After compact pair acceptance |
+| P1 | Reader skip navigation | Later exact-head acceptance of native keyboard navigation and unobstructed tall chart screenshots | #787 merged; independent fixture reproduced fixed overlay |
+| P1 | Reader snapshot consistency | Clarify complete-table switch and historical neighbor/profile boundaries; do not silently change scoring | After skip navigation acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

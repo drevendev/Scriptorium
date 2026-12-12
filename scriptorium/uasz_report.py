@@ -105,8 +105,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dictionary", type=Path, required=True, help="UTF-8 dictionary, one word per line")
     parser.add_argument("--dictionary-profile", required=True, help="nonempty dictionary identity")
     parser.add_argument("--format", choices=("json", "html"), default="json")
-    parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON against current inputs")
     args = parser.parse_args(argv)
+    if args.check is not None and args.format != "json":
+        parser.error("--check requires JSON format")
     try:
         raw = (_read_bounded_stdin(MAX_ANALYSIS_BYTES) if str(args.text) == "-" else
                _read_bounded_regular_file(args.text, MAX_ANALYSIS_BYTES, "manuscript"))
@@ -118,7 +122,15 @@ def main(argv: list[str] | None = None) -> int:
         report = build_report(raw, dictionary, args.dictionary_profile)
         rendered = (render_html(report) if args.format == "html" else
                     json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n")
-        if args.output is None:
+        if args.check is not None:
+            # Bound the untrusted file by the actual canonical replay size. Never
+            # parse or echo saved report content, and never write during a check.
+            expected = rendered.encode("utf-8")
+            saved = _read_bounded_regular_file(args.check, len(expected), "saved UASZ report")
+            if saved != expected:
+                raise LocalInputError("saved UASZ report differs from current analyzer replay")
+            print("PASS: exact UASZ JSON replay (current analyzer only; not FantLab parity).")
+        elif args.output is None:
             print(rendered, end="")
         else:
             _write_new(args.output, rendered)

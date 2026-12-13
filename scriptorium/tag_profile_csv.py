@@ -10,7 +10,7 @@ from io import StringIO
 from math import isfinite
 
 from .csv_safety import safe_csv_text
-from .tag_profile import FEATURES
+from .tag_profile import FEATURES, CORRECTED_VERSION
 from .tag_profile_html import _validated
 
 
@@ -47,6 +47,10 @@ def render_tag_profiles_csv(report: dict) -> str:
     for field in ("schema_version", "taxonomy_version", "source_snapshot_sha256",
                   "aggregation"):
         add("report", field, report[field])
+    if report["schema_version"] == CORRECTED_VERSION:
+        for field in ("source_snapshot_git_blob_sha1", "corrected_snapshot_git_blob_sha1",
+                      "profile_correction_evidence_url"):
+            add("report", field, report[field])
     for field in sorted(report["scientific_boundary"]):
         add("scientific_boundary", field, report["scientific_boundary"][field])
     if profiles is None:

@@ -17,7 +17,9 @@ import tempfile
 import unittest
 
 from scriptorium import cli
-from scriptorium.tag_profile import FEATURES
+from scriptorium.tag_profile import FEATURES, build_corrected_tag_profiles
+from scriptorium.reader_profile_snapshot import correct_snapshot
+from scriptorium.reader_snapshot import git_blob, packaged_expanded_snapshot
 
 
 GROUPS = {
@@ -116,6 +118,63 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
             for fmt, output in outputs.items():
                 with self.subTest(replay=fmt):
                     self.assertEqual(invoke(["--report", str(saved), "--format", fmt]), output)
+
+    def test_corrected_profiles_refuse_mixed_claims_and_drift(self):
+        raw, _, curation = inputs()
+        for source in (raw, packaged_expanded_snapshot()):
+            with self.subTest(source=git_blob(source)):
+                with self.assertRaisesRegex(ValueError, "incompatible analysis profiles"):
+                    build_corrected_tag_profiles(source, curation)
+                with self.assertRaisesRegex(ValueError, "unrecognized historical Reader snapshot"):
+                    build_corrected_tag_profiles(source + b" ", curation)
+
+    def test_corrected_profiles_build_compatible_groups_and_replay(self):
+        raw, books, curation = inputs()
+        for source in (raw, packaged_expanded_snapshot()):
+            for anna_only in (True, False):
+                with self.subTest(source=git_blob(source), anna_only=anna_only):
+                    selected = deepcopy(curation)
+                    selected["editions"] = [c for c in selected["editions"]
+                                            if (c["key"] == "anna") == anna_only]
+                    corrected = correct_snapshot(source)
+                    report = build_corrected_tag_profiles(source, selected)
+                    self.assertEqual(report["schema_version"], "scriptorium-tag-profile-preview-v2")
+                    self.assertEqual(report["source_snapshot_sha256"], sha256(corrected).hexdigest())
+                    self.assertEqual(report["source_snapshot_git_blob_sha1"], git_blob(source))
+                    self.assertEqual(report["corrected_snapshot_git_blob_sha1"], git_blob(corrected))
+                    self.assertEqual(report["source_metric_profiles"]["metrics"],
+                                     "scriptorium-metrics-v3" if anna_only else "scriptorium-metrics-v4")
+                    self.assertEqual(report["source_metric_profiles"]["punctuation"],
+                                     "scriptorium-punctuation-v1" if anna_only else "scriptorium-punctuation-v2")
+                    self.assertIs(report["scientific_boundary"]["public_release_ready"], False)
+                    for tag in report["tags"]:
+                        keys = [w["key"] for w in tag["works"]]
+                        for row in tag["metrics"]:
+                            values = [next(m["actual"] for m in books[k]["metrics"]
+                                           if m["id"] == row["id"]) for k in keys]
+                            self.assertEqual(row["mean_per_work"], round(mean(values), 6) if values else None)
+                            self.assertEqual(row["population_stddev_between_works"],
+                                             round(pstdev(values), 6) if len(values) > 1 else None)
+                            self.assertEqual(row["observed_count"], len(values))
+                    with tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        snap, cur, saved = (root / n for n in ("snap.json", "cur.json", "report.json"))
+                        snap.write_bytes(source)
+                        cur.write_text(json.dumps(selected), encoding="utf-8")
+                        args = ["--snapshot", str(snap), "--curation", str(cur), "--corrected-profiles"]
+                        outputs = {fmt: invoke(args + ["--format", fmt]) for fmt in ("json", "html", "csv")}
+                        self.assertEqual(json.loads(outputs["json"]), report)
+                        self.assertIn("Corrected profile preview v2", outputs["html"])
+                        self.assertIn(report["corrected_snapshot_git_blob_sha1"], outputs["html"])
+                        self.assertIn(report["profile_correction_evidence_url"], outputs["csv"])
+                        saved.write_text(outputs["json"], encoding="utf-8")
+                        for fmt, output in outputs.items():
+                            self.assertEqual(invoke(["--report", str(saved), "--format", fmt]), output)
+                        del report["profile_correction_evidence_url"]
+                        saved.write_text(json.dumps(report), encoding="utf-8")
+                        for fmt in outputs:
+                            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                                invoke(["--report", str(saved), "--format", fmt])
 
     def test_real_snapshot_refuses_unreviewed_rights_and_translator_drift(self):
         raw, _, curation = inputs()

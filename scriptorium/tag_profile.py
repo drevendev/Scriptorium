@@ -14,6 +14,7 @@ import re
 from urllib.parse import urlsplit
 
 VERSION = "scriptorium-tag-profile-preview-v1"
+CORRECTED_VERSION = "scriptorium-tag-profile-preview-v2"
 CURATION_SCHEMA = "scriptorium-tag-curation-v1"
 MIN_CHARS = 300_000
 FEATURES = {
@@ -118,10 +119,34 @@ def _edition(snapshot, claimed):
 
 
 def build_tag_profiles(snapshot: dict, curation: dict, *, snapshot_sha256: str) -> dict:
-    """Aggregate explicitly curated confirmed tags; unknown/inferred tags are not guessed."""
+    """Historical v1 builder; retained for reproducibility, not corrected provenance."""
+    return _build_tag_profiles(snapshot, curation, snapshot_sha256=snapshot_sha256)
+
+
+def build_corrected_tag_profiles(raw: bytes, curation: dict) -> dict:
+    """Bind exact reviewed historical bytes before applying the profile correction."""
+    from .reader_profile_snapshot import correct_snapshot
+    from .reader_snapshot import git_blob
+
+    corrected_raw = correct_snapshot(raw)
+    snapshot = json.loads(corrected_raw, object_pairs_hook=_unique_keys,
+                          parse_constant=_reject_constant)
+    result = _build_tag_profiles(snapshot, curation,
+                                 snapshot_sha256=sha256(corrected_raw).hexdigest(),
+                                 corrected_profiles=True)
+    result.update(source_snapshot_git_blob_sha1=git_blob(raw),
+                  corrected_snapshot_git_blob_sha1=git_blob(corrected_raw),
+                  profile_correction_evidence_url=snapshot["profile_correction_evidence_url"])
+    return result
+
+
+def _build_tag_profiles(snapshot: dict, curation: dict, *, snapshot_sha256: str,
+                        corrected_profiles: bool = False) -> dict:
+    """Aggregate only a single compatible complete analysis-profile map."""
+    expected_schema = "scriptorium-ru-reader-v3" if corrected_profiles else "scriptorium-ru-reader-v2"
     if type(snapshot_sha256) is not str or not _HASH.fullmatch(snapshot_sha256):
         raise ValueError("unbound source snapshot")
-    if (type(snapshot) is not dict or snapshot.get("schema") != "scriptorium-ru-reader-v2"
+    if (type(snapshot) is not dict or snapshot.get("schema") != expected_schema
             or snapshot.get("scientific_claim") != "DIAGNOSTIC_ONLY"
             or snapshot.get("fantlab_input_identity") != "UNKNOWN"
             or type(snapshot.get("counts")) is not dict
@@ -213,7 +238,8 @@ def build_tag_profiles(snapshot: dict, curation: dict, *, snapshot_sha256: str) 
                        "sample_warning": "NO_CONFIRMED_WORKS" if not group else ("SINGLE_WORK" if len(group) == 1 else "DESCRIPTIVE_ONLY"),
                        "works": [{k: v for k, v in row.items() if k != "measurements"} for row in group],
                        "metrics": values})
-    return {"schema_version": VERSION, "taxonomy_version": curation["taxonomy_version"],
+    return {"schema_version": CORRECTED_VERSION if corrected_profiles else VERSION,
+            "taxonomy_version": curation["taxonomy_version"],
             "source_snapshot_sha256": snapshot_sha256, "source_metric_profiles": baseline_profiles,
             "aggregation": "unweighted per independently observed edition; population dispersion across works only",
             "scientific_boundary": {"class": "private_curator_declared_descriptive_extension",
@@ -249,14 +275,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Source-free private curated tag profiles (M2 0/5; not public-ready)")
     parser.add_argument("--snapshot", type=Path, help="source-free measured-edition snapshot JSON")
     parser.add_argument("--curation", type=Path, help="explicit rights and tag evidence catalog JSON")
+    parser.add_argument("--corrected-profiles", action="store_true",
+                        help="v2: correct exact reviewed Reader input; refuse mixed profiles")
     parser.add_argument("--report", type=Path, help="replay a saved private tag profile JSON; no snapshot or curation required")
     parser.add_argument("--format", choices=("json", "html", "csv"), default="json",
                          help="private derived report format; JSON remains the default")
     parser.add_argument("--output", type=Path, help="create a new local report; never overwrite")
     args = parser.parse_args(argv)
     if args.report is not None:
-        if args.snapshot is not None or args.curation is not None:
-            parser.error("--report cannot be combined with --snapshot or --curation")
+        if args.snapshot is not None or args.curation is not None or args.corrected_profiles:
+            parser.error("--report cannot be combined with --snapshot, --curation or --corrected-profiles")
     elif args.snapshot is None or args.curation is None:
         parser.error("provide --report or both --snapshot and --curation")
     try:
@@ -269,7 +297,10 @@ def main(argv=None):
         else:
             raw, snapshot = _read_json_object(args.snapshot, "snapshot")
             _, curation = _read_json_object(args.curation, "curation")
-            result = build_tag_profiles(snapshot, curation, snapshot_sha256=sha256(raw).hexdigest())
+            if args.corrected_profiles:
+                result = build_corrected_tag_profiles(raw, curation)
+            else:
+                result = build_tag_profiles(snapshot, curation, snapshot_sha256=sha256(raw).hexdigest())
         if args.format == "html":
             from .tag_profile_html import render_tag_profiles_html
             rendered = render_tag_profiles_html(result)
@@ -285,7 +316,12 @@ def main(argv=None):
                 output.write(rendered)
     except FileExistsError:
         parser.error("output already exists; never overwrite a previous profile")
-    except (OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
+    except (OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError) as exc:
+        if args.corrected_profiles and isinstance(exc, ValueError):
+            if str(exc) == "incompatible analysis profiles":
+                parser.error("incompatible analysis profiles; select one compatible group per report")
+            if str(exc) == "unrecognized historical Reader snapshot":
+                parser.error("corrected profiles require exact reviewed Reader snapshot bytes")
         parser.error("invalid source-free evidence input or destination; no book text processed")
     return 0
 

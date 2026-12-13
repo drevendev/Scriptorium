@@ -22,6 +22,28 @@ For an offline **spreadsheet/CSV replay** of the same curator-declared, source-f
 scriptorium tags --snapshot scriptorium/data/evidence-snapshot.json --curation private-tags.json --format csv --output private-tags.csv
 ```
 
+## Corrected analysis profiles (opt-in v2, #794)
+
+Use the exact bundled historical snapshot or the exact reviewed expanded snapshot:
+
+```console
+scriptorium tags --snapshot scriptorium/data/evidence-snapshot.json --curation private-tags.json --corrected-profiles --format html --output private-tags-v2.html
+```
+
+JSON, HTML and CSV retain the original and corrected Git blob identities and
+correction evidence; the SHA-256 binds the corrected snapshot. The same confirmed
+edition membership and five-feature aggregation rules apply. The corrected
+builder refuses changed input bytes and any mixture of full profile maps across
+the selected claims, even across different tags. Split incompatible cohorts
+explicitly into separate reports; no claims are silently discarded. Anna's
+historical metrics-v3 / punctuation-v1 measurements must not be mixed with
+metrics-v4 / punctuation-v2. No numbers are remeasured or relabelled as current.
+Existing v1 generation/replay remains historical for reproducibility; do not
+interpret its historical Anna-containing aggregates as compatible-profile results.
+Use v2 for new analyses of the reviewed Reader snapshots. Both versions remain
+private curator-declared previews, not verified rights or public tags. Replay
+validates report consistency, not authenticity.
+
 ## Replay a saved private profile
 
 After generating the canonical JSON, you can export it on another machine without

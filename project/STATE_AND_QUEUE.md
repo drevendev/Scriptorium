@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 737
+STATE_REVISION: 738
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-13
-LAST_RESULT: #799 merged at c9f6229ee381df5964c10968b5b0f893b18ffb79; #794 follow-up: profile-compatible Grin/Dostoevsky voice preview v3.
+LAST_RESULT: #800 merged at 8823c3a0a2e03f18bc0fed7c8c0572899c747a92; #794 follow-up: corrected private tag profile v2.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-VOICE-PROFILE
+UNIT_ID: SCRIP-READER-TAG-PROFILE
 STATUS: PR_CANDIDATE
-BRANCH: reader-voice-profile-20261213
-BASE: c9f6229ee381df5964c10968b5b0f893b18ffb79
+BRANCH: reader-tag-profile-20261213
+BASE: 8823c3a0a2e03f18bc0fed7c8c0572899c747a92
 
-ACCEPTANCE: #794: separate v3 voice preview, pinned corrected snapshot, complete compatible Grin/Dostoevsky groups only; explicitly exclude mixed Tolstoy group and preserve v1/v2 evidence. Verify 32 source observations, 16 means and 16 population dispersions, public accessible table and CLI JSON/Markdown; refuse drift and incompatible options. Later exact-head and live acceptance required; tag consumers remain separate. No scientific promotion.
+ACCEPTANCE: #794/#563: private tag preview v2 binds exact historical/expanded Reader bytes, corrects profile provenance, refuses mixed claims and drift, preserves historical v1 outputs and private rights/label boundaries. Verify JSON/HTML/CSV generation and replay on real measurements with synthetic curation only. Later exact-head acceptance; no public tags or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 compatible voice preview v3 | Later accept exact-head CLI, public table and browser evidence; verify live | #799 merged; historical artifacts retained |
-| P1 | #794 profile-aware private tags | Validate per-edition profiles before aggregating and preserve historical reports | Mixed profiles must not be aggregated; separate versioned path |
+| P1 | #794 profile-aware private tags | Later accept exact-head v2 generation/replay and negative regressions | #800 merged; mixed profiles refused in corrected path, historical reports retained |
+| P1 | #794 corrected cohort sensitivity | Explicit versioned compatible cohort, preserve historical eight-work result and warn against mixed-profile inference | Existing cohort includes historical Anna; no silent substitution |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

@@ -11,7 +11,10 @@ from html import escape
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import FEATURES, VERSION, _ID, _url, _valid_profile_ids
+from .tag_profile import FEATURES, VERSION, CORRECTED_VERSION, _ID, _url, _valid_profile_ids
+from .reader_profile_correction import ANNA_EVIDENCE
+from .reader_profile_snapshot import EXPANDED_BLOB
+from .reader_snapshot import LEGACY_BLOB
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -27,6 +30,8 @@ _AGGREGATION = "unweighted per independently observed edition; population disper
 _STAT_ROUND_TOL = 0.5e-6 + 1e-12
 _REPORT_FIELDS = {"schema_version", "taxonomy_version", "source_snapshot_sha256",
                   "source_metric_profiles", "aggregation", "scientific_boundary", "tags"}
+_CORRECTED_FIELDS = {"source_snapshot_git_blob_sha1", "corrected_snapshot_git_blob_sha1",
+                     "profile_correction_evidence_url"}
 _TAG_FIELDS = {"tag_id", "label", "confirmed_work_count", "sample_warning", "works", "metrics"}
 _WORK_FIELDS = {"key", "candidate_id", "edition_id", "source_sha256", "rights_basis",
                 "rights_evidence_url", "tag_authority", "tag_evidence_url"}
@@ -89,9 +94,16 @@ def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tu
 
 
 def _validated(report: dict) -> list[dict]:
-    if (type(report) is not dict or report.get("schema_version") != VERSION
-            or set(report) != _REPORT_FIELDS):
+    if type(report) is not dict or report.get("schema_version") not in (VERSION, CORRECTED_VERSION):
         raise ValueError("unsupported tag profile schema")
+    corrected = report["schema_version"] == CORRECTED_VERSION
+    if set(report) != (_REPORT_FIELDS | _CORRECTED_FIELDS if corrected else _REPORT_FIELDS):
+        raise ValueError("unsupported tag profile schema")
+    if corrected and (report["source_snapshot_git_blob_sha1"] not in (LEGACY_BLOB, EXPANDED_BLOB)
+                      or type(report["corrected_snapshot_git_blob_sha1"]) is not str
+                      or not re.fullmatch(r"[0-9a-f]{40}", report["corrected_snapshot_git_blob_sha1"])
+                      or report["profile_correction_evidence_url"] != ANNA_EVIDENCE):
+        raise ValueError("invalid corrected snapshot provenance")
     if report["aggregation"] != _AGGREGATION:
         raise ValueError("unknown tag aggregation method")
     profiles = report["source_metric_profiles"]
@@ -282,7 +294,18 @@ def _chart_overview(tags: list[dict]) -> str:
 def render_tag_profiles_html(report: dict) -> str:
     """Make a self-contained print-friendly research report with no manuscript prose."""
     tags = _validated(report)
-    content = [_chart_overview(tags)]
+    content = []
+    if report["schema_version"] == CORRECTED_VERSION:
+        profiles = report["source_metric_profiles"]
+        profile_text = "; ".join(f"{key}: {value}" for key, value in sorted(profiles.items())) if profiles else "NOT_RUN"
+        content.append('<p class="intro"><strong>Corrected profile preview v2.</strong> '
+                       'One compatible analysis profile per report; historical Anna observations '
+                       'are not relabelled as current measurements. Profile: <code>'
+                       + _esc(profile_text) + '</code>. Original snapshot Git blob: <code>'
+                       + _esc(report["source_snapshot_git_blob_sha1"]) + '</code>. Corrected snapshot Git blob: <code>'
+                       + _esc(report["corrected_snapshot_git_blob_sha1"]) + '</code>. Correction evidence: <code>'
+                       + _esc(report["profile_correction_evidence_url"]) + '</code>.</p>')
+    content.append(_chart_overview(tags))
     for tag in tags:
         count = tag["confirmed_work_count"]
         content.append('<section class="tag" aria-label="Tag profile">')

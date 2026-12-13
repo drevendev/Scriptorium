@@ -42,7 +42,10 @@ Existing v1 generation/replay remains historical for reproducibility; do not
 interpret its historical Anna-containing aggregates as compatible-profile results.
 Use v2 for new analyses of the reviewed Reader snapshots. Both versions remain
 private curator-declared previews, not verified rights or public tags. Replay
-validates report consistency, not authenticity.
+validates report consistency, not authenticity. The v2 replay also reconstructs the
+reviewed snapshot from bundled Reader resources, checks both corrected digests and
+refuses edition identities or profile maps inconsistent with that pinned snapshot.
+No user-supplied snapshot or curation file is needed.
 
 ## Replay a saved private profile
 

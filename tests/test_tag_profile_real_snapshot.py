@@ -170,6 +170,28 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                         saved.write_text(outputs["json"], encoding="utf-8")
                         for fmt, output in outputs.items():
                             self.assertEqual(invoke(["--report", str(saved), "--format", fmt]), output)
+                        wrong_profile = dict(report["source_metric_profiles"],
+                                             metrics="scriptorium-metrics-v4" if anna_only else "scriptorium-metrics-v3",
+                                             punctuation="scriptorium-punctuation-v2" if anna_only else "scriptorium-punctuation-v1")
+                        other_source = packaged_expanded_snapshot() if source == raw else raw
+                        mutations = (
+                            {"corrected_snapshot_git_blob_sha1": "0" * 40},
+                            {"source_snapshot_sha256": "0" * 64},
+                            {"source_snapshot_git_blob_sha1": git_blob(other_source)},
+                            {"source_metric_profiles": wrong_profile},
+                        )
+                        invalid = [dict(report, **change) for change in mutations]
+                        for field, value in (("source_sha256", "0" * 64),
+                                             ("key", "unknown-edition"), ("edition_id", "fake-edition")):
+                            tampered = deepcopy(report)
+                            member = next(tag["works"][0] for tag in tampered["tags"] if tag["works"])
+                            member[field] = value
+                            invalid.append(tampered)
+                        for tampered in invalid:
+                            saved.write_text(json.dumps(tampered), encoding="utf-8")
+                            for fmt in outputs:
+                                with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                                    invoke(["--report", str(saved), "--format", fmt])
                         del report["profile_correction_evidence_url"]
                         saved.write_text(json.dumps(report), encoding="utf-8")
                         for fmt in outputs:

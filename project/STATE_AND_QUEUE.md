@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 733
+STATE_REVISION: 734
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-13
-LAST_RESULT: #795 merged at 034b782365bde8b2ef8a9d12f3ab239205cadb45; exact-main Reader and Pages workflows succeeded (49042952886 / 49042952867). #794 follow-up: opt-in corrected Reader snapshot v3 and installed pair JSON v2.
+LAST_RESULT: #796 merged at f080e604a1c0f318d7e3cba98c9a49d33d0121cc; exact-main Reader and Pages succeeded (49052959498 / 49052959476). #794 follow-up: opt-in corrected standalone pair HTML.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PROFILE-JSON
+UNIT_ID: SCRIP-READER-PROFILE-HTML
 STATUS: PR_CANDIDATE
-BRANCH: reader-profile-json-20261213
-BASE: 034b782365bde8b2ef8a9d12f3ab239205cadb45
+BRANCH: reader-profile-html-20261213
+BASE: f080e604a1c0f318d7e3cba98c9a49d33d0121cc
 
-ACCEPTANCE: #794: correct only pinned Anna profile metadata in both JSON snapshots, preserve other bytes by reversible projection, expose per-edition profiles in opt-in pair JSON v2 and suppress all mixed-profile deltas conservatively; verify all 220 ordered pairs across both inputs, refusal cases and unchanged default reports. Hosted CI and later acceptance required. Browser and other legacy consumers remain separate; no numeric or scientific promotion.
+ACCEPTANCE: #794: render corrected JSON v2 evidence as offline HTML; show both edition profiles and source/corrected snapshot identities, omit mixed-profile charts and deltas without losing individual values, retain default historical output. Test 220 ordered pairs and CLI. Hosted CI and later acceptance required; public Reader and other legacy consumers remain separate. No numeric or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected snapshot and installed pair JSON | Accept exact-head snapshot v3 / pair JSON v2, then explicitly version remaining web and other consumers | #795 merged; mixed profiles are diagnostic; no numerical change |
+| P1 | #794 corrected standalone pair HTML | Accept exact-head report, then explicitly version remaining web and other consumers | #796 merged; mixed profiles are diagnostic; no numerical change |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

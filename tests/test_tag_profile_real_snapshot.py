@@ -187,6 +187,21 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                             member = next(tag["works"][0] for tag in tampered["tags"] if tag["works"])
                             member[field] = value
                             invalid.append(tampered)
+                        # Preserve every snapshot digest and edition/profile binding.
+                        # Plausible but source-inconsistent values must still fail.
+                        for mode in ("shift", "missing"):
+                            tampered = deepcopy(report)
+                            tag = next(t for t in tampered["tags"] if t["works"])
+                            row = next(m for m in tag["metrics"]
+                                       if m["id"] == "fantlab.general.mean_word_length_chars")
+                            if mode == "shift":
+                                for field in ("mean_per_work", "minimum", "maximum"):
+                                    row[field] += 1
+                            else:
+                                row.update(observed_count=0, missing_count=tag["confirmed_work_count"],
+                                           mean_per_work=None, minimum=None, maximum=None,
+                                           population_stddev_between_works=None)
+                            invalid.append(tampered)
                         for tampered in invalid:
                             saved.write_text(json.dumps(tampered), encoding="utf-8")
                             for fmt in outputs:

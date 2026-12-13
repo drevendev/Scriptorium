@@ -310,7 +310,16 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
       & Node.DOCUMENT_POSITION_FOLLOWING);
     return after("#paired-graphic") && after("#share-pair") && after(".pair-starters");
   }), true, tag + ": action-first comparison");
-  await page.locator("#pairs .controls").screenshot({
+  // The corrected v2 panel has its own nested controls. Keep the v1 screenshot exact.
+  const historicalControls=page.locator("#pairs > .controls");
+  const correctedControls=page.locator("#profile-pair-v2 > .controls");
+  assert.equal(await historicalControls.count(),1);
+  assert.equal(await historicalControls.locator("#pair-left").count(),1);
+  assert.equal(await historicalControls.locator("#pair-right").count(),1);
+  assert.equal(await correctedControls.count(),1);
+  assert.equal(await correctedControls.locator("#profile-pair-v2-left").count(),1);
+  assert.equal(await correctedControls.locator("#profile-pair-v2-right").count(),1);
+  await historicalControls.screenshot({
     path: path.join(evidenceDir, tag + "-pair-controls.png"), animations: "disabled" });
   const fullPair=page.locator("#complete-pair");
   await fullPair.locator("summary").click();
@@ -1441,6 +1450,62 @@ async function main() {
         await report.screenshot({path:path.join(output,"beketova-complete-" + width + ".png"),
           fullPage:true,animations:"disabled"});
       } finally { await report.close(); }
+    }
+
+
+    // Actual desktop/mobile corrected mode, independent from historical controls.
+    for (const width of [1440,390]) {
+      const page=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce",acceptDownloads:true});
+      try {
+        assert.equal((await page.goto(origin+"/#pairs",{waitUntil:"networkidle"})).status(),200);
+        const panel=page.locator("#profile-pair-v2");
+        await panel.locator("summary").click();
+        await panel.locator("#profile-pair-v2-json").waitFor({state:"visible"});
+        assert.equal(await panel.locator("#profile-pair-v2-left option").count(),11);
+        assert.equal(await panel.locator("#profile-pair-v2-rows tr").count(),29);
+        assert.match(await panel.locator("#profile-pair-v2-status").innerText(),/MIXED_PROFILE/);
+        assert.equal(await panel.locator("#profile-pair-v2-charts .pair-row").count(),0);
+        const [file]=await Promise.all([page.waitForEvent("download"),panel.locator("#profile-pair-v2-json").click()]);
+        const mixed=JSON.parse(fs.readFileSync(await file.path(),"utf8"));
+        assert.equal(mixed.schema,"scriptorium-ru-complete-pair-v2");
+        assert.ok(mixed.metrics.every(m=>m.delta_right_minus_left===null));
+        assert.equal(mixed.left.profiles.metrics,"scriptorium-metrics-v3");
+        assert.equal(mixed.right.profiles.metrics,"scriptorium-metrics-v4");
+        assert.equal(mixed.metrics.filter(m=>m.right_status==="MEASURED").length,24);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await panel.screenshot({path:path.join(output,"profile-pair-v2-mixed-"+width+".png"),animations:"disabled"});
+        await panel.locator("#profile-pair-v2-left").selectOption("resurrection");
+        await panel.locator("#profile-pair-v2-right").selectOption("oblomov");
+        assert.match(await panel.locator("#profile-pair-v2-status").innerText(),/SAME_PROFILE/);
+        assert.equal(await panel.locator("#profile-pair-v2-charts .pair-row").count(),6);
+        const [sameFile]=await Promise.all([page.waitForEvent("download"),panel.locator("#profile-pair-v2-json").click()]);
+        const same=JSON.parse(fs.readFileSync(await sameFile.path(),"utf8"));
+        assert.equal(same.metrics.filter(m=>m.delta_right_minus_left!==null).length,20);
+        for (const row of same.metrics) {
+          const cells=await panel.locator('tr[data-profile-metric="'+row.id+'"] td').allTextContents();
+          assert.deepEqual(cells.slice(0,3),[row.left_actual??row.left_status,row.right_actual??row.right_status,row.delta_right_minus_left??"—"]);
+        }
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await panel.screenshot({path:path.join(output,"profile-pair-v2-same-"+width+".png"),animations:"disabled"});
+        await panel.locator("#profile-pair-v2-right").selectOption("resurrection");
+        assert.equal(await panel.locator("#profile-pair-v2-json").isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v2-rows tr").count(),0);
+      } finally {await page.close();}
+    }
+    // A structurally valid but byte-different snapshot must not enable v2.
+    {
+      const page=await browser.newPage({reducedMotion:"reduce"});
+      try {
+        await page.route("**/assets/evidence-snapshot.json",route=>route.fulfill({
+          contentType:"application/json",body:fs.readFileSync(path.join(root,"assets/evidence-snapshot.json"),"utf8")+"\n"}));
+        assert.equal((await page.goto(origin+"/#pairs",{waitUntil:"networkidle"})).status(),200);
+        const panel=page.locator("#profile-pair-v2");
+        await panel.locator("summary").click();
+        await page.waitForFunction(()=>document.getElementById("profile-pair-v2-status").textContent.includes("не прошли проверку"));
+        assert.equal(await panel.locator("#profile-pair-v2-left").isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v2-json").isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v2-rows tr").count(),0);
+      } finally {await page.close();}
     }
 
     const voice = await browser.newPage();

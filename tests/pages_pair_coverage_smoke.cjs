@@ -457,3 +457,43 @@ assert.throws(()=>serializeCompletePairMarkdown({...fullReport,metrics:[{...full
 const escaped=serializeCompletePairMarkdown({...fullReport,left:{...fullReport.left,title:"<script>|[x]\ntext"}});
 assert.ok(!escaped.includes("<script>")&&escaped.includes("&lt;script&gt;\\|\\[x\\] text"));
 console.log("Full Markdown: 110 ordered pairs, 3190 exact rows, filter invariance, refusals and escaping PASS");
+
+
+// Compare all ordered pairs in both retained scopes without mutating v1.
+const pStart=source.indexOf("  const profilePairSourceBlob=");
+const pEnd=source.indexOf("  function installProfilePairV2(",pStart);
+assert.ok(pStart>=0&&pEnd>pStart);
+const correctedPair=new Function("buildCompletePairExport",source.slice(pStart,pEnd)+"\nreturn buildProfilePairV2;")(buildCompletePairExport);
+const projectionStart=source.indexOf("  function expandedCompletePairProjection(");
+const projectionEnd=source.indexOf("  let expandedCompletePair=",projectionStart);
+const defsStart=source.indexOf("  const completeMetricDefinitions = [");
+const defsEnd=source.indexOf("  // The expanded receipt supports",defsStart);
+const expand=new Function("isNumeric",source.slice(defsStart,defsEnd)+source.slice(projectionStart,projectionEnd)+"\nreturn expandedCompletePairProjection;")(isNumeric);
+const correctedExpanded=expand(fs.readFileSync(path.join(root,"assets/beketova-complete-diagnostic.json"),"utf8"),snapshot,beketova);
+let correctedCount=0,correctedRows=0,mixedCount=0;
+for(const [observations,items,expandedFlag] of [[snapshot,books,false],
+  [correctedExpanded.snapshot,books.map(b=>b.key==="beketova"?correctedExpanded.book:b),true]]) {
+  for(const a of items)for(const b of items){
+    if(a.key===b.key)continue;
+    const historical=buildCompletePairExport(observations,a,b);
+    const fresh=correctedPair(observations,a,b,expandedFlag);
+    assert.equal(fresh.schema,"scriptorium-ru-complete-pair-v2");
+    assert.equal(fresh.source_snapshot_git_blob_sha1,"a84986fd72ad616006b8ce179d1653e5ecf13729");
+    assert.equal(fresh.expanded_beketova_receipt_sha256,expandedFlag?"c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69":null);
+    assert.equal(fresh.measurement_profiles,undefined);
+    const mixed=a.key==="anna"||b.key==="anna";
+    assert.equal(fresh.profile_relation,mixed?"MIXED_PROFILE":"SAME_PROFILE");
+    assert.equal(fresh.left.profiles.metrics,a.key==="anna"?"scriptorium-metrics-v3":"scriptorium-metrics-v4");
+    assert.equal(fresh.right.profiles.punctuation,b.key==="anna"?"scriptorium-punctuation-v1":"scriptorium-punctuation-v2");
+    fresh.metrics.forEach((row,i)=>{
+      assert.deepEqual(row,{...historical.metrics[i],delta_right_minus_left:mixed?null:historical.metrics[i].delta_right_minus_left});
+      correctedRows++;
+    });
+    assert.equal(a.profiles.metrics,"scriptorium-metrics-v4");
+    correctedCount++;if(mixed)mixedCount++;
+  }
+}
+assert.equal(correctedCount,220);assert.equal(correctedRows,6380);assert.equal(mixedCount,40);
+assert.equal(correctedPair(snapshot,anna,anna),null);
+assert.throws(()=>correctedPair(snapshot,{...anna,source_sha256:"0".repeat(64)},beketova));
+console.log("Corrected browser v2: 220 ordered pairs / 6380 rows, 40 mixed-profile pairs, exact data and historical nonmutation PASS");

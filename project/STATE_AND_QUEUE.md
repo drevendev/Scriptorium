@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 732
+STATE_REVISION: 733
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-12
-LAST_RESULT: #793 merged at a29313fd321b7e899cd85feae1c3a95afa6bd9fd; exact-main Reader and Pages build succeeded (49025136245 / 49025136157). New regression #794: historical Anna metrics-v3 / punctuation-v1 incorrectly labelled v4 / v2 in Reader exports; candidate versioned corrected CSV and explicit reader warnings.
+LAST_COMMITTED_RUN_AT: 2026-12-13
+LAST_RESULT: #795 merged at 034b782365bde8b2ef8a9d12f3ab239205cadb45; exact-main Reader and Pages workflows succeeded (49042952886 / 49042952867). #794 follow-up: opt-in corrected Reader snapshot v3 and installed pair JSON v2.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-ANNA-PROFILE-CORRECTION
+UNIT_ID: SCRIP-READER-PROFILE-JSON
 STATUS: PR_CANDIDATE
-BRANCH: anna-profile-provenance-20261212
-BASE: a29313fd321b7e899cd85feae1c3a95afa6bd9fd
+BRANCH: reader-profile-json-20261213
+BASE: 034b782365bde8b2ef8a9d12f3ab239205cadb45
 
-ACCEPTANCE: #794: source-bound historical/expanded catalogue v2 corrects 28 Anna profile rows while retaining all numeric/missing lexemes and exact legacy bytes; reject unpinned inputs and existing output. Explicit Russian reader warnings link to accepted v2 dash evidence. Local synthetic create-only regression passed; independent exact-input, hosted browser and later PR acceptance required. Versioned replacement of remaining snapshot/pair consumers is a separate follow-up; no silent change of historical values.
+ACCEPTANCE: #794: correct only pinned Anna profile metadata in both JSON snapshots, preserve other bytes by reversible projection, expose per-edition profiles in opt-in pair JSON v2 and suppress all mixed-profile deltas conservatively; verify all 220 ordered pairs across both inputs, refusal cases and unchanged default reports. Hosted CI and later acceptance required. Browser and other legacy consumers remain separate; no numeric or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 historical Anna profile correction | Accept exact-head v2 CSV export, preserved historic numbers, and visible warnings; then version remaining snapshot/pair consumers without relabeling historical metrics | #793 merged; source mismatch is profile metadata, not changed text or FantLab parity |
+| P1 | #794 corrected snapshot and installed pair JSON | Accept exact-head snapshot v3 / pair JSON v2, then explicitly version remaining web and other consumers | #795 merged; mixed profiles are diagnostic; no numerical change |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

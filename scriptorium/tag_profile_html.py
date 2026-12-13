@@ -14,7 +14,8 @@ import json
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import FEATURES, VERSION, CORRECTED_VERSION, _ID, _url, _valid_profile_ids
+from .tag_profile import (FEATURES, VERSION, CORRECTED_VERSION, _ID, _url,
+                          _valid_profile_ids, _measurement_values, _summarize_metric)
 from .reader_profile_correction import ANNA_EVIDENCE
 from .reader_profile_snapshot import EXPANDED_BLOB, correct_snapshot
 from .reader_snapshot import LEGACY_BLOB, git_blob, packaged_expanded_snapshot
@@ -97,7 +98,7 @@ def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tu
 
 
 def _corrected_replay_books(report: dict) -> dict:
-    """Check pinned source identities and member profiles, not curator authenticity."""
+    """Load pinned measurements; this does not authenticate curator assertions."""
     source = report["source_snapshot_git_blob_sha1"]
     if source == LEGACY_BLOB:
         raw = files("scriptorium").joinpath("data", "evidence-snapshot.json").read_bytes()
@@ -165,6 +166,7 @@ def _validated(report: dict) -> list[dict]:
         if tag.get("sample_warning") != warning:
             raise ValueError("inconsistent sample warning")
         seen_keys, seen_sources, seen_candidates = set(), set(), set()
+        corrected_observations = []
         for work in works:
             if (type(work) is not dict or set(work) != _WORK_FIELDS
                     or any(type(work.get(k)) is not str or not work[k]
@@ -178,6 +180,8 @@ def _validated(report: dict) -> list[dict]:
                         or any(book.get(field) != work[field] for field in
                                ("candidate_id", "edition_id", "source_sha256"))):
                     raise ValueError("corrected replay edition/profile mismatch")
+                measurements, _ = _measurement_values(book)
+                corrected_observations.append(measurements)
             if (work["key"] in seen_keys or work["source_sha256"] in seen_sources
                     or work["candidate_id"] in seen_candidates):
                 raise ValueError("duplicate edition/work provenance")
@@ -243,6 +247,12 @@ def _validated(report: dict) -> list[dict]:
                         lower, upper = _joint_dispersion_bounds(observed, low, high, mean)
                         if not lower - _STAT_ROUND_TOL <= std <= upper + _STAT_ROUND_TOL:
                             raise ValueError("impossible population dispersion for observed mean and range")
+            if corrected_books is not None:
+                expected = _summarize_metric(key, FEATURES[key],
+                                             [values[key] for values in corrected_observations],
+                                             count)
+                if row != expected:
+                    raise ValueError("corrected replay metric mismatch")
         if seen_metrics != set(FEATURES):
             raise ValueError("missing tag metrics")
     if any(tag["confirmed_work_count"] for tag in tags) and profiles is None:

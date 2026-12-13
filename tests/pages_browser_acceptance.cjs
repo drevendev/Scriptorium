@@ -310,7 +310,16 @@ async function inspectHome(page, origin, tag, evidenceDir = output) {
       & Node.DOCUMENT_POSITION_FOLLOWING);
     return after("#paired-graphic") && after("#share-pair") && after(".pair-starters");
   }), true, tag + ": action-first comparison");
-  await page.locator("#pairs .controls").screenshot({
+  // The corrected v2 panel has its own nested controls. Keep the v1 screenshot exact.
+  const historicalControls=page.locator("#pairs > .controls");
+  const correctedControls=page.locator("#profile-pair-v2 > .controls");
+  assert.equal(await historicalControls.count(),1);
+  assert.equal(await historicalControls.locator("#pair-left").count(),1);
+  assert.equal(await historicalControls.locator("#pair-right").count(),1);
+  assert.equal(await correctedControls.count(),1);
+  assert.equal(await correctedControls.locator("#profile-pair-v2-left").count(),1);
+  assert.equal(await correctedControls.locator("#profile-pair-v2-right").count(),1);
+  await historicalControls.screenshot({
     path: path.join(evidenceDir, tag + "-pair-controls.png"), animations: "disabled" });
   const fullPair=page.locator("#complete-pair");
   await fullPair.locator("summary").click();

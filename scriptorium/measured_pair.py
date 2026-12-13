@@ -12,6 +12,7 @@ from .analyze import _write_new
 from .metric_catalog import build_catalog
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .measured_pair_csv import render_csv
+from .reader_profile_snapshot import correct_snapshot
 from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
@@ -111,6 +112,28 @@ def build_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
         "source_text_included": False, "left": _identity(left), "right": _identity(right),
         "rows": rows,
     }
+
+
+def build_profile_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
+    """Version 2 JSON with per-edition profiles and conservative mixed-profile deltas."""
+    corrected = correct_snapshot(raw)
+    report = build_comparison(raw, left_key, right_key)
+    snapshot = json.loads(corrected, parse_float=Decimal)
+    books = {book["key"]: book for book in snapshot["books"]}
+    report["schema"] = "scriptorium-measured-pair-v2"
+    report["source_snapshot_git_blob_sha1"] = git_blob(raw)
+    report["snapshot_git_blob_sha1"] = git_blob(corrected)
+    report["profile_correction_evidence_url"] = snapshot["profile_correction_evidence_url"]
+    del report["profiles"]
+    for side in ("left", "right"):
+        report[side]["profiles"] = books[report[side]["key"]]["profiles"]
+    same = report["left"]["profiles"] == report["right"]["profiles"]
+    report["profile_relation"] = "SAME_PROFILE" if same else "MIXED_PROFILE"
+    report["delta_policy"] = "same complete profile only; descriptive, not parity"
+    if not same:
+        for row in report["rows"]:
+            row["delta_right_minus_left"] = None
+    return report
 
 
 def _availability_summary(report: dict) -> str:
@@ -323,10 +346,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("right", nargs="?")
     parser.add_argument("--expanded-beketova", action="store_true",
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
+    parser.add_argument("--corrected-profiles", action="store_true",
+                        help="version 2 JSON with historical profile correction; mixed-profile deltas omitted")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if args.corrected_profiles and (args.format != "json" or args.list):
+        parser.error("--corrected-profiles requires a pair and --format json")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:
@@ -340,7 +367,8 @@ def main(argv: list[str] | None = None) -> int:
                         "\n".join(f"{b['key']} — {b['display_title']} · {b['display_author']}"
                                   for b in catalog) + "\n")
         else:
-            report = build_comparison(raw, args.left, args.right)
+            builder = build_profile_comparison if args.corrected_profiles else build_comparison
+            report = builder(raw, args.left, args.right)
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else
                         render_html(report) if args.format == "html" else

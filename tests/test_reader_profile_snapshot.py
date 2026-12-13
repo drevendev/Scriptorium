@@ -70,7 +70,7 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
                     for row in historical["rows"]])
                 self.assertEqual(pair.build_comparison(raw, left, right), historical)
 
-    def test_cli_json_only(self):
+    def test_cli_corrected_json(self):
         args = ["measured-pair", "anna", "beketova"]
         for extra in ([], ["--expanded-beketova"]):
             with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -80,7 +80,71 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
             row = next(r for r in report["rows"] if r["id"] == "fantlab.punctuation.dash.per_1000_words")
             self.assertEqual(row["left_value"], "46.57370488346364")
             self.assertIsNone(row["delta_right_minus_left"])
-        for bad in (args, args + ["--format", "csv"], args + ["--format", "html"], ["measured-pair", "--list", "--format", "json"]):
+        for bad in (args, args + ["--format", "csv"], ["measured-pair", "--list", "--format", "json"]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
                 cli.main(bad + ["--corrected-profiles"])
             self.assertEqual(exc.exception.code, 2)
+
+    def test_corrected_html_exact_rows_and_profile_relation(self):
+        from html.parser import HTMLParser
+
+        class Cells(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.field = None
+                self.values = {}
+                self.meters = 0
+
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "tr":
+                    self.field = a.get("data-field")
+                if tag == "td" and "data-side" in a:
+                    key = (self.field, a["data-side"])
+                    if key in self.values:
+                        raise AssertionError("duplicate exact cell")
+                    self.values[key] = (a["data-exact"], a.get("data-status"))
+                if tag == "meter":
+                    self.meters += 1
+
+        for raw in self.snapshots():
+            keys = [b["key"] for b in json.loads(raw)["books"] if b["text_status"] == "measured"]
+            for left, right in permutations(keys, 2):
+                with self.subTest(left=left, right=right):
+                    report = pair.build_profile_comparison(raw, left, right)
+                    html = pair.render_html(report)
+                    self.assertEqual(html, pair.render_html(report))
+                    mixed = "anna" in (left, right)
+                    self.assertIn(report["profile_relation"], html)
+                    self.assertIn(report["schema"], html)
+                    self.assertIn(report["source_snapshot_git_blob_sha1"], html)
+                    self.assertIn(report["snapshot_git_blob_sha1"], html)
+                    self.assertIn(ANNA_EVIDENCE, html)
+                    for side in ("left", "right"):
+                        for version in report[side]["profiles"].values():
+                            self.assertIn(version, html)
+                    parsed = Cells()
+                    parsed.feed(html)
+                    self.assertEqual(parsed.meters, 0 if mixed else 6)
+                    self.assertEqual(len(parsed.values), 87)
+                    for row in report["rows"]:
+                        for side in ("left", "right"):
+                            value, status = row[side + "_value"], row[side + "_status"]
+                            self.assertEqual(parsed.values[(row["id"], side)],
+                                             (status if value is None else value, status))
+                        delta = row["delta_right_minus_left"]
+                        self.assertEqual(parsed.values[(row["id"], "delta")],
+                                         ("—" if delta is None else delta, None))
+
+    def test_corrected_html_cli(self):
+        for extra in ([], ["--expanded-beketova"]):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.main(["measured-pair", "anna", "beketova",
+                    "--corrected-profiles", "--format", "html"] + extra), 0)
+            html = out.getvalue()
+            self.assertIn("MIXED_PROFILE", html)
+            self.assertIn("46.57370488346364", html)
+            self.assertNotIn("<meter ", html)
+            self.assertIn("scriptorium-metrics-v3", html)
+            self.assertIn("scriptorium-metrics-v4", html)
+            self.assertIn("M2: 0/5", html)

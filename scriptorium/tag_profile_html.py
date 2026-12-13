@@ -8,10 +8,17 @@ from __future__ import annotations
 from collections import Counter
 from fractions import Fraction
 from html import escape
+from hashlib import sha256
+from importlib.resources import files
+import json
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import FEATURES, VERSION, _ID, _url, _valid_profile_ids
+from .tag_profile import (FEATURES, VERSION, CORRECTED_VERSION, _ID, _url,
+                          _valid_profile_ids, _measurement_values, _summarize_metric)
+from .reader_profile_correction import ANNA_EVIDENCE
+from .reader_profile_snapshot import EXPANDED_BLOB, correct_snapshot
+from .reader_snapshot import LEGACY_BLOB, git_blob, packaged_expanded_snapshot
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -27,6 +34,8 @@ _AGGREGATION = "unweighted per independently observed edition; population disper
 _STAT_ROUND_TOL = 0.5e-6 + 1e-12
 _REPORT_FIELDS = {"schema_version", "taxonomy_version", "source_snapshot_sha256",
                   "source_metric_profiles", "aggregation", "scientific_boundary", "tags"}
+_CORRECTED_FIELDS = {"source_snapshot_git_blob_sha1", "corrected_snapshot_git_blob_sha1",
+                     "profile_correction_evidence_url"}
 _TAG_FIELDS = {"tag_id", "label", "confirmed_work_count", "sample_warning", "works", "metrics"}
 _WORK_FIELDS = {"key", "candidate_id", "edition_id", "source_sha256", "rights_basis",
                 "rights_evidence_url", "tag_authority", "tag_evidence_url"}
@@ -88,10 +97,37 @@ def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tu
     return lower, upper
 
 
+def _corrected_replay_books(report: dict) -> dict:
+    """Load pinned measurements; this does not authenticate curator assertions."""
+    source = report["source_snapshot_git_blob_sha1"]
+    if source == LEGACY_BLOB:
+        raw = files("scriptorium").joinpath("data", "evidence-snapshot.json").read_bytes()
+    else:
+        raw = packaged_expanded_snapshot()
+    corrected = correct_snapshot(raw)
+    if (git_blob(raw) != source
+            or git_blob(corrected) != report["corrected_snapshot_git_blob_sha1"]
+            or sha256(corrected).hexdigest() != report["source_snapshot_sha256"]):
+        raise ValueError("corrected replay snapshot digest mismatch")
+    books = {book["key"]: book for book in json.loads(corrected)["books"]
+             if "profiles" in book}
+    profiles = report["source_metric_profiles"]
+    if profiles is not None and not any(book["profiles"] == profiles for book in books.values()):
+        raise ValueError("unknown corrected replay profile")
+    return books
+
+
 def _validated(report: dict) -> list[dict]:
-    if (type(report) is not dict or report.get("schema_version") != VERSION
-            or set(report) != _REPORT_FIELDS):
+    if type(report) is not dict or report.get("schema_version") not in (VERSION, CORRECTED_VERSION):
         raise ValueError("unsupported tag profile schema")
+    corrected = report["schema_version"] == CORRECTED_VERSION
+    if set(report) != (_REPORT_FIELDS | _CORRECTED_FIELDS if corrected else _REPORT_FIELDS):
+        raise ValueError("unsupported tag profile schema")
+    if corrected and (report["source_snapshot_git_blob_sha1"] not in (LEGACY_BLOB, EXPANDED_BLOB)
+                      or type(report["corrected_snapshot_git_blob_sha1"]) is not str
+                      or not re.fullmatch(r"[0-9a-f]{40}", report["corrected_snapshot_git_blob_sha1"])
+                      or report["profile_correction_evidence_url"] != ANNA_EVIDENCE):
+        raise ValueError("invalid corrected snapshot provenance")
     if report["aggregation"] != _AGGREGATION:
         raise ValueError("unknown tag aggregation method")
     profiles = report["source_metric_profiles"]
@@ -104,6 +140,7 @@ def _validated(report: dict) -> list[dict]:
         raise ValueError("private scientific/publication boundary must be preserved")
     if type(report.get("source_snapshot_sha256")) is not str or not _SHA.fullmatch(report["source_snapshot_sha256"]):
         raise ValueError("invalid source snapshot identity")
+    corrected_books = _corrected_replay_books(report) if corrected else None
     if type(report.get("taxonomy_version")) is not str or not _ID.fullmatch(report["taxonomy_version"]):
         raise ValueError("missing taxonomy identity")
     tags = report.get("tags")
@@ -129,6 +166,7 @@ def _validated(report: dict) -> list[dict]:
         if tag.get("sample_warning") != warning:
             raise ValueError("inconsistent sample warning")
         seen_keys, seen_sources, seen_candidates = set(), set(), set()
+        corrected_observations = []
         for work in works:
             if (type(work) is not dict or set(work) != _WORK_FIELDS
                     or any(type(work.get(k)) is not str or not work[k]
@@ -136,6 +174,14 @@ def _validated(report: dict) -> list[dict]:
                 raise ValueError("invalid edition provenance")
             if _SHA.fullmatch(work["source_sha256"]) is None:
                 raise ValueError("invalid edition hash")
+            if corrected_books is not None:
+                book = corrected_books.get(work["key"])
+                if (book is None or book["profiles"] != profiles
+                        or any(book.get(field) != work[field] for field in
+                               ("candidate_id", "edition_id", "source_sha256"))):
+                    raise ValueError("corrected replay edition/profile mismatch")
+                measurements, _ = _measurement_values(book)
+                corrected_observations.append(measurements)
             if (work["key"] in seen_keys or work["source_sha256"] in seen_sources
                     or work["candidate_id"] in seen_candidates):
                 raise ValueError("duplicate edition/work provenance")
@@ -201,6 +247,12 @@ def _validated(report: dict) -> list[dict]:
                         lower, upper = _joint_dispersion_bounds(observed, low, high, mean)
                         if not lower - _STAT_ROUND_TOL <= std <= upper + _STAT_ROUND_TOL:
                             raise ValueError("impossible population dispersion for observed mean and range")
+            if corrected_books is not None:
+                expected = _summarize_metric(key, FEATURES[key],
+                                             [values[key] for values in corrected_observations],
+                                             count)
+                if row != expected:
+                    raise ValueError("corrected replay metric mismatch")
         if seen_metrics != set(FEATURES):
             raise ValueError("missing tag metrics")
     if any(tag["confirmed_work_count"] for tag in tags) and profiles is None:
@@ -282,7 +334,18 @@ def _chart_overview(tags: list[dict]) -> str:
 def render_tag_profiles_html(report: dict) -> str:
     """Make a self-contained print-friendly research report with no manuscript prose."""
     tags = _validated(report)
-    content = [_chart_overview(tags)]
+    content = []
+    if report["schema_version"] == CORRECTED_VERSION:
+        profiles = report["source_metric_profiles"]
+        profile_text = "; ".join(f"{key}: {value}" for key, value in sorted(profiles.items())) if profiles else "NOT_RUN"
+        content.append('<p class="intro"><strong>Corrected profile preview v2.</strong> '
+                       'One compatible analysis profile per report; historical Anna observations '
+                       'are not relabelled as current measurements. Profile: <code>'
+                       + _esc(profile_text) + '</code>. Original snapshot Git blob: <code>'
+                       + _esc(report["source_snapshot_git_blob_sha1"]) + '</code>. Corrected snapshot Git blob: <code>'
+                       + _esc(report["corrected_snapshot_git_blob_sha1"]) + '</code>. Correction evidence: <code>'
+                       + _esc(report["profile_correction_evidence_url"]) + '</code>.</p>')
+    content.append(_chart_overview(tags))
     for tag in tags:
         count = tag["confirmed_work_count"]
         content.append('<section class="tag" aria-label="Tag profile">')

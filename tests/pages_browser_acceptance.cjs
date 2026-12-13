@@ -1512,6 +1512,20 @@ async function main() {
     const voiceResponse = await voice.goto(origin + "/voice/", { waitUntil: "networkidle" });
     assert.equal(voiceResponse.status(), 200);
     assert.ok(await voice.locator("table").count() > 0);
+    await voice.emulateMedia({reducedMotion:"reduce"});
+    for (const width of [1440,390]) {
+      await voice.setViewportSize({width,height:844});
+      await voice.locator('a[href="#corrected-voice"]').click();
+      const corrected = voice.locator("#corrected-voice");
+      assert.equal(await corrected.locator("tbody tr").count(),8);
+      assert.ok(await corrected.locator("#voice-profile-warning").isVisible());
+      assert.ok((await corrected.innerText()).includes("группа Толстого исключена"));
+      assert.equal(await voice.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
+      await corrected.locator('[role="region"]').focus();
+      assert.equal(await corrected.locator('[role="region"]').evaluate(el=>el===document.activeElement),true);
+      await corrected.screenshot({path:path.join(output,`voice-corrected-${width}.png`),animations:"disabled"});
+    }
+    await voice.setViewportSize({width:1280,height:720});
     await voice.screenshot({ path: path.join(output, "voice-evidence.png"),
       fullPage: true, animations: "disabled" });
 

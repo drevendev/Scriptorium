@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 736
+STATE_REVISION: 737
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-13
-LAST_RESULT: #798 merged at 0992729583973ec7bb3a7a7dc077c4402456a0d1; #794 follow-up: separate corrected interactive pair v2 panel.
+LAST_RESULT: #799 merged at c9f6229ee381df5964c10968b5b0f893b18ffb79; #794 follow-up: profile-compatible Grin/Dostoevsky voice preview v3.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PROFILE-INTERACTIVE
+UNIT_ID: SCRIP-READER-VOICE-PROFILE
 STATUS: PR_CANDIDATE
-BRANCH: reader-profile-interactive-20261213
-BASE: 0992729583973ec7bb3a7a7dc077c4402456a0d1
+BRANCH: reader-voice-profile-20261213
+BASE: c9f6229ee381df5964c10968b5b0f893b18ffb79
 
-ACCEPTANCE: #794: separate opt-in corrected v2 browser pair panel for all 11 measured editions, exact 29 rows and JSON with per-edition profiles, no mixed-profile differences or charts. Bind the historical snapshot and expanded Beketova receipt before enabling; preserve v1 controls and artifacts. Test 220 ordered pairs across both scopes and real desktop/mobile selection, download, missingness and overflow. Later exact-head and live acceptance required; voice/tag consumers remain separate. No numerical change or scientific promotion.
+ACCEPTANCE: #794: separate v3 voice preview, pinned corrected snapshot, complete compatible Grin/Dostoevsky groups only; explicitly exclude mixed Tolstoy group and preserve v1/v2 evidence. Verify 32 source observations, 16 means and 16 population dispersions, public accessible table and CLI JSON/Markdown; refuse drift and incompatible options. Later exact-head and live acceptance required; tag consumers remain separate. No scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected interactive pair panel | Later accept exact-head browser and JSON evidence; verify live, then address profile-aware voice/tag consumers | #798 merged; mixed profiles diagnostic; no numerical change |
+| P1 | #794 compatible voice preview v3 | Later accept exact-head CLI, public table and browser evidence; verify live | #799 merged; historical artifacts retained |
+| P1 | #794 profile-aware private tags | Validate per-edition profiles before aggregating and preserve historical reports | Mixed profiles must not be aggregated; separate versioned path |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

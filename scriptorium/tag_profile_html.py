@@ -8,13 +8,16 @@ from __future__ import annotations
 from collections import Counter
 from fractions import Fraction
 from html import escape
+from hashlib import sha256
+from importlib.resources import files
+import json
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
 from .tag_profile import FEATURES, VERSION, CORRECTED_VERSION, _ID, _url, _valid_profile_ids
 from .reader_profile_correction import ANNA_EVIDENCE
-from .reader_profile_snapshot import EXPANDED_BLOB
-from .reader_snapshot import LEGACY_BLOB
+from .reader_profile_snapshot import EXPANDED_BLOB, correct_snapshot
+from .reader_snapshot import LEGACY_BLOB, git_blob, packaged_expanded_snapshot
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -93,6 +96,26 @@ def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tu
     return lower, upper
 
 
+def _corrected_replay_books(report: dict) -> dict:
+    """Check pinned source identities and member profiles, not curator authenticity."""
+    source = report["source_snapshot_git_blob_sha1"]
+    if source == LEGACY_BLOB:
+        raw = files("scriptorium").joinpath("data", "evidence-snapshot.json").read_bytes()
+    else:
+        raw = packaged_expanded_snapshot()
+    corrected = correct_snapshot(raw)
+    if (git_blob(raw) != source
+            or git_blob(corrected) != report["corrected_snapshot_git_blob_sha1"]
+            or sha256(corrected).hexdigest() != report["source_snapshot_sha256"]):
+        raise ValueError("corrected replay snapshot digest mismatch")
+    books = {book["key"]: book for book in json.loads(corrected)["books"]
+             if "profiles" in book}
+    profiles = report["source_metric_profiles"]
+    if profiles is not None and not any(book["profiles"] == profiles for book in books.values()):
+        raise ValueError("unknown corrected replay profile")
+    return books
+
+
 def _validated(report: dict) -> list[dict]:
     if type(report) is not dict or report.get("schema_version") not in (VERSION, CORRECTED_VERSION):
         raise ValueError("unsupported tag profile schema")
@@ -116,6 +139,7 @@ def _validated(report: dict) -> list[dict]:
         raise ValueError("private scientific/publication boundary must be preserved")
     if type(report.get("source_snapshot_sha256")) is not str or not _SHA.fullmatch(report["source_snapshot_sha256"]):
         raise ValueError("invalid source snapshot identity")
+    corrected_books = _corrected_replay_books(report) if corrected else None
     if type(report.get("taxonomy_version")) is not str or not _ID.fullmatch(report["taxonomy_version"]):
         raise ValueError("missing taxonomy identity")
     tags = report.get("tags")
@@ -148,6 +172,12 @@ def _validated(report: dict) -> list[dict]:
                 raise ValueError("invalid edition provenance")
             if _SHA.fullmatch(work["source_sha256"]) is None:
                 raise ValueError("invalid edition hash")
+            if corrected_books is not None:
+                book = corrected_books.get(work["key"])
+                if (book is None or book["profiles"] != profiles
+                        or any(book.get(field) != work[field] for field in
+                               ("candidate_id", "edition_id", "source_sha256"))):
+                    raise ValueError("corrected replay edition/profile mismatch")
             if (work["key"] in seen_keys or work["source_sha256"] in seen_sources
                     or work["candidate_id"] in seen_candidates):
                 raise ValueError("duplicate edition/work provenance")

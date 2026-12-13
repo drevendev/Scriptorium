@@ -203,6 +203,60 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
         self.assertIn("ритм трёх авторов", voice.render_markdown(expanded))
         self.assertIn("Униженные и оскорбленные", voice.render_markdown(expanded))
 
+    def test_corrected_preview_excludes_mixed_group_and_replays_32_values(self):
+        raw = SNAPSHOT.read_bytes()
+        corrected = voice.build_corrected_preview(raw)
+        self.assertEqual(corrected["schema_version"], voice.CORRECTED_VERSION)
+        self.assertEqual(corrected["source_snapshot_git_blob_sha1"], self.git_sha)
+        from scriptorium.reader_profile_snapshot import correct_snapshot
+        self.assertEqual(corrected["corrected_snapshot_git_blob_sha1"],
+                         voice._git_blob_sha(correct_snapshot(raw)))
+        self.assertEqual([a["author_id"] for a in corrected["authors"]], ["grin", "dostoevsky"])
+        historical = voice.build_preview(self.input, source_blob_sha1=self.git_sha,
+                                         include_dostoevsky=True)
+        self.assertEqual(corrected["authors"], [historical["authors"][0], historical["authors"][2]])
+        self.assertEqual(corrected["scientific_boundary"], historical["scientific_boundary"])
+        self.assertEqual(corrected["source_metric_profiles"], historical["source_metric_profiles"])
+        excluded, = corrected["excluded_author_groups"]
+        self.assertEqual(excluded["reason"], "MIXED_MEASUREMENT_PROFILES")
+        self.assertEqual([w["key"] for w in excluded["works"]], ["anna", "resurrection"])
+        self.assertEqual([w["profiles"]["punctuation"] for w in excluded["works"]],
+                         ["scriptorium-punctuation-v1", "scriptorium-punctuation-v2"])
+        self.assertIn("Лев Толстой исключён", voice.render_markdown(corrected))
+        self.assertEqual(self.build(), self.retained)
+        self.assertEqual(voice.render_json(corrected),
+                         voice.render_json(voice.build_corrected_preview(raw)))
+        for corrupt in (raw + b" ", raw.replace(b"scriptorium-metrics-v4",
+                                                b"scriptorium-metrics-v3", 1)):
+            with self.assertRaisesRegex(ValueError, "unrecognized historical voice snapshot"):
+                voice.build_corrected_preview(corrupt)
+
+    def test_corrected_preview_public_table_and_cli(self):
+        from tempfile import TemporaryDirectory
+        corrected = voice.build_corrected_preview(SNAPSHOT.read_bytes())
+        html = SITE.read_text(encoding="utf-8")
+        section = html.split('id="corrected-voice"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("metrics-v3 / punctuation-v1", section)
+        self.assertIn("metrics-v4 / punctuation-v2", section)
+        self.assertIn("группа Толстого исключена", section)
+        self.assertEqual(section.count('<tr><th scope="row">'), 8)
+        for left, right in zip(*(a["metrics"] for a in corrected["authors"])):
+            cells = "".join(f"<td>{a[field]:.6f}</td>" for a in (left, right)
+                            for field in ("weighted_mean", "weighted_population_stddev"))
+            self.assertIn('<tr><th scope="row">' + left["label"] + "</th><td>"
+                          + left["unit"] + "</td>" + cells + "</tr>", section)
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "voice-v3.json"
+            self.assertEqual(voice.main(["--snapshot", str(SNAPSHOT), "--corrected-profiles",
+                                         "--output", str(output)]), 0)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), corrected)
+            self.assertEqual(voice.main(["--snapshot", str(SNAPSHOT), "--corrected-profiles",
+                                         "--check", str(output)]), 0)
+        for option in ("--holdout", "--ablate", "--include-dostoevsky"):
+            with self.assertRaises(SystemExit) as exc:
+                voice.main(["--corrected-profiles", option])
+            self.assertEqual(exc.exception.code, 2)
+
     def test_optional_dostoevsky_pair_fails_closed(self):
         keys = {book["key"]: i for i, book in enumerate(self.input["books"])}
         cases = (

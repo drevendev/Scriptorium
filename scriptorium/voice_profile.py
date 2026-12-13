@@ -16,6 +16,7 @@ import re
 
 VERSION = "scriptorium-author-rhythm-preview-v1"
 EXTENDED_VERSION = "scriptorium-author-rhythm-preview-v2"
+CORRECTED_VERSION = "scriptorium-author-rhythm-preview-v3"
 # Exact Git blob for the pinned, source-free wheel resource; drift must fail closed.
 _PACKAGED_SOURCE_BLOB_SHA1 = "a84986fd72ad616006b8ce179d1653e5ecf13729"
 _MIN_CHARACTERS = 300_000
@@ -134,12 +135,48 @@ def _frozen_work(book: Mapping[str, object], key: str, author: str) -> dict[str,
 
 def build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
                   include_dostoevsky: bool = False) -> dict[str, object]:
-    """Produce fixed-source weighted mean and population SD; no source text or M2 claims."""
+    """Replay the historical v1/v2 preview without changing its artifact contract."""
+    return _build_preview(snapshot, source_blob_sha1=source_blob_sha1,
+                          include_dostoevsky=include_dostoevsky)
+
+
+def build_corrected_preview(raw: bytes) -> dict[str, object]:
+    """Compare only complete two-work author groups with matching corrected profiles."""
+    from .reader_profile_snapshot import correct_snapshot
+
+    if _git_blob_sha(raw) != _PACKAGED_SOURCE_BLOB_SHA1:
+        raise ValueError("unrecognized historical voice snapshot")
+    corrected_raw = correct_snapshot(raw)
+    corrected = json.loads(corrected_raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    artifact = _build_preview(corrected, source_blob_sha1=_git_blob_sha(raw),
+                              include_dostoevsky=False, corrected_profiles=True)
+    by_key = {book["key"]: book for book in corrected["books"]}
+    artifact["corrected_snapshot_git_blob_sha1"] = _git_blob_sha(corrected_raw)
+    artifact["profile_correction_evidence_url"] = corrected["profile_correction_evidence_url"]
+    artifact["excluded_author_groups"] = [{
+        "author_id": "tolstoy", "display_name": "Лев Толстой",
+        "reason": "MIXED_MEASUREMENT_PROFILES",
+        "works": [
+            {field: by_key[key][field] for field in
+             ("key", "candidate_id", "edition_id", "source_sha256", "profiles")}
+            for key in ("anna", "resurrection")
+        ],
+    }]
+    return artifact
+
+
+def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
+                   include_dostoevsky: bool, corrected_profiles: bool = False) -> dict[str, object]:
+    """Aggregate only selected groups; the corrected entry point binds exact input bytes."""
     if type(include_dostoevsky) is not bool:
         raise ValueError("invalid optional author selection")
-    selected_authors = AUTHORS + (_DOSTOEVSKY_AUTHOR,) if include_dostoevsky else AUTHORS
+    if corrected_profiles:
+        selected_authors = (AUTHORS[0], _DOSTOEVSKY_AUTHOR)
+    else:
+        selected_authors = AUTHORS + (_DOSTOEVSKY_AUTHOR,) if include_dostoevsky else AUTHORS
     required_keys = {key for _, _, keys in selected_authors for key in keys}
-    if (not isinstance(snapshot, dict) or snapshot.get("schema") != "scriptorium-ru-reader-v2"
+    expected_schema = "scriptorium-ru-reader-v3" if corrected_profiles else "scriptorium-ru-reader-v2"
+    if (not isinstance(snapshot, dict) or snapshot.get("schema") != expected_schema
             or snapshot.get("language_module") != "ru"
             or snapshot.get("scientific_claim") != "DIAGNOSTIC_ONLY"
             or snapshot.get("fantlab_input_identity") != "UNKNOWN"
@@ -190,7 +227,8 @@ def build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
             "works": work_rows, "metrics": metrics,
         })
     return {
-        "schema_version": EXTENDED_VERSION if include_dostoevsky else VERSION,
+        "schema_version": (CORRECTED_VERSION if corrected_profiles else
+                           EXTENDED_VERSION if include_dostoevsky else VERSION),
         "language": "ru",
         "source_snapshot": "assets/evidence-snapshot.json",
         "source_snapshot_git_blob_sha1": source_blob_sha1,
@@ -227,7 +265,7 @@ def _markdown_cell(value: object) -> str:
 def render_markdown(artifact: Mapping[str, object]) -> str:
     """A source-free human report, not a FantLab or statistically accepted author profile."""
     selected_version = artifact.get("schema_version")
-    if (selected_version not in (VERSION, EXTENDED_VERSION)
+    if (selected_version not in (VERSION, EXTENDED_VERSION, CORRECTED_VERSION)
             or len(artifact.get("authors", [])) != (3 if selected_version == EXTENDED_VERSION else 2)
             or artifact.get("scientific_boundary", {}).get("m3_accepted") is not False
             or artifact.get("scientific_boundary", {}).get("m2_source_matched") != 0):
@@ -248,6 +286,17 @@ def render_markdown(artifact: Mapping[str, object]) -> str:
         + _markdown_cell(artifact["source_snapshot_git_blob_sha1"]) + "`.",
         "",
     ]
+    if selected_version == CORRECTED_VERSION:
+        lines[0] = "# Scriptorium — Грин и Достоевский (сопоставимые профили v3)"
+        lines[4:4] = [
+            "**Лев Толстой исключён:** «Анна Каренина» измерена в metrics-v3 / punctuation-v1, "
+            "а «Воскресение» — в metrics-v4 / punctuation-v2. Объединять эти измерения "
+            "в двухкнижный профиль нельзя. Исторические результаты сохранены.",
+            "",
+            "Для включённых книг: metrics-v4 / punctuation-v2. Исправленный снимок: Git blob "
+            "`" + _markdown_cell(artifact["corrected_snapshot_git_blob_sha1"]) + "`.",
+            "",
+        ]
     for author in artifact["authors"]:
         works = author["works"]
         if len(works) != 2:
@@ -295,6 +344,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--snapshot", type=Path, help="override the pinned bundled source-free snapshot")
     parser.add_argument("--include-dostoevsky", action="store_true",
                         help="opt-in source-bound third author from two Russian editions (v2)")
+    parser.add_argument("--corrected-profiles", action="store_true",
+                        help="compare only Grin and Dostoevsky with compatible corrected profiles (v3); "
+                             "the historical Tolstoy group mixes profiles")
     parser.add_argument("--format", choices=("json", "markdown", "csv"), default="json")
     analysis_group = parser.add_mutually_exclusive_group()
     analysis_group.add_argument("--holdout", action="store_true",
@@ -305,6 +357,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     group.add_argument("--output", type=Path, help="create a new derived report; never overwrite")
     group.add_argument("--check", type=Path, help="verify an existing JSON artifact")
     args = parser.parse_args(argv)
+    if args.corrected_profiles and (args.include_dostoevsky or args.holdout or args.ablate):
+        parser.error("--corrected-profiles is a separate descriptive preview; no holdout or ablation")
     if args.format == "csv" and not (args.holdout and args.include_dostoevsky):
         parser.error("CSV export requires --include-dostoevsky --holdout")
     if args.check is not None and args.format != "json":
@@ -318,11 +372,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         raw = _read_bounded_regular_file(source, 8 * 1024 * 1024, "snapshot")
         if args.snapshot is None and _git_blob_sha(raw) != _PACKAGED_SOURCE_BLOB_SHA1:
             raise ValueError("bundled source-free snapshot identity drift")
-        artifact = build_preview(
-            json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs),
-            source_blob_sha1=_git_blob_sha(raw),
-            include_dostoevsky=args.include_dostoevsky,
-        )
+        if args.corrected_profiles:
+            artifact = build_corrected_preview(raw)
+        else:
+            artifact = build_preview(
+                json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs),
+                source_blob_sha1=_git_blob_sha(raw),
+                include_dostoevsky=args.include_dostoevsky,
+            )
         if args.check is not None:
             reference = _read_bounded_regular_file(args.check, 8 * 1024 * 1024, "reference")
             actual = json.loads(reference.decode("utf-8"), object_pairs_hook=_unique_pairs)

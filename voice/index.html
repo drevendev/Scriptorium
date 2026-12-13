@@ -7,6 +7,11 @@
 <link rel="stylesheet" href="../assets/pages-reader.css">
 <style>
 .voice-wrap { max-width:1160px; margin:0 auto; padding:0 clamp(1rem,3.5vw,3rem) 5rem; }
+/* Keep provenance hashes and command tokens within narrow viewports; tables scroll independently. */
+.voice-wrap { overflow-wrap:anywhere; }
+.voice-wrap .scroll-table { max-width:100%; min-width:0; }
+.voice-meta span,.voice-actions a { min-width:0; max-width:100%; }
+.voice-actions a { white-space:normal; }
 .voice-hero { padding:clamp(3rem,6vw,6rem) 0 3rem; max-width:930px; }
 .voice-hero h1 { font:500 clamp(2.8rem,6.2vw,5.75rem)/1.08 Georgia,serif; letter-spacing:-.035em; margin:.65rem 0 1.5rem; }
 .voice-hero h1 em { color:var(--green); font-weight:400; }
@@ -146,18 +151,34 @@
 <p class="eyebrow">ЭКСПЕРИМЕНТАЛЬНАЯ МАСТЕРСКАЯ · РУССКИЙ КОРПУС</p>
 <h1 id="hero-title">Один язык.<br><em>Два авторских ритма.</em></h1>
 <p class="voice-lede">Чем отличаются предложения, диалоги и знаки препинания у Александра Грина и Льва Толстого? Здесь — только результаты анализа настоящих книг, а не оценки «хорошего стиля» или тексты, придуманные нейросетью.</p>
-<div class="voice-meta"><span>2 автора</span><span>4 полных произведения</span><span>8 сравнимых показателей</span><span>0 заявлений о паритете с FantLab</span></div>
-<div class="voice-actions"><a href="#charts">Смотреть диаграммы ↘</a><a href="#data">Читать сводку ↘</a><a href="#works">Проверить по книгам ↘</a><a href="#ranges">Оценить разброс ↘</a><a href="#holdout">Проверить устойчивость ↘</a><a href="#holdout-three">Проверить на трёх авторах ↘</a><a href="#sensitivity">Проверить влияние признаков ↘</a><a href="../assets/voice-preview.json">Исходные производные данные JSON ↗</a></div>
+<div class="voice-meta"><span>2 автора</span><span>4 полных произведения</span><span>8 исторических показателей</span><span>0 заявлений о паритете с FantLab</span></div>
+<div class="voice-actions"><a href="#corrected-voice">Сопоставимые профили v3 ↘</a><a href="#charts">Исторические диаграммы ↘</a><a href="#data">Читать сводку ↘</a><a href="#works">Проверить по книгам ↘</a><a href="#ranges">Оценить разброс ↘</a><a href="#holdout">Проверить устойчивость ↘</a><a href="#holdout-three">Проверить на трёх авторах ↘</a><a href="#sensitivity">Проверить влияние признаков ↘</a><a href="../assets/voice-preview.json">Исходные производные данные JSON ↗</a></div>
 <div class="voice-note" role="note"><strong>Предварительный описательный срез, не подтверждённый авторский профиль.</strong> Всего две книги каждого автора; результаты зависят от выбранных редакций. Внутренняя стресс-проверка на четырёх книгах дала только 1/4 совпадений; независимой внешней проверки и доверительных интервалов нет. Соответствие методике FantLab не доказано. <b>M2: 0/5 · M3: открыт.</b></div>
 </section>
-<section class="voice-section" id="charts" aria-labelledby="charts-title"><p class="eyebrow">01 / НАГЛЯДНО</p><h2 id="charts-title">Как звучит проза — в измерениях.</h2>
+<section class="voice-section" id="corrected-voice" aria-labelledby="corrected-voice-title">
+<p class="eyebrow">СОПОСТАВИМЫЕ ПРОФИЛИ / V3</p><h2 id="corrected-voice-title">Грин и Достоевский — по одной методике.</h2>
+<div class="voice-note" id="voice-profile-warning" role="note"><strong>Исторические сравнения ниже содержат разные версии алгоритмов.</strong> «Анна Каренина» измерена в metrics-v3 / punctuation-v1, «Воскресение» — в metrics-v4 / punctuation-v2. Поэтому группа Толстого исключена из нового сравнения целиком: одной книги недостаточно для двухкнижного профиля. Старые числа, диаграммы и эксперименты с исключением книг сохранены только как историческая диагностика. <a href="../profile-pair-anna-beketova.html">Подробнее о версиях измерений</a>.</div>
+<p>По две измеренные русские книги каждого автора: «Бегущая по волнам» и «Дорога никуда» у Грина; «Братья Карамазовы» и «Униженные и оскорблённые» у Достоевского. Все четыре измерены в metrics-v4 / punctuation-v2. Среднее (μ) взвешено по числу слов, σ показывает разброс двух книг, не доверительный интервал. Это описательный срез, не классификатор и не паритет с FantLab.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Сопоставимые средние и разброс Грина и Достоевского"><table><caption>Четыре книги · 8 показателей · M2: 0/5 · M3: открыт</caption><thead><tr><th scope="col">Показатель</th><th scope="col">Единица</th><th scope="col">Грин · μ</th><th scope="col">Грин · σ</th><th scope="col">Достоевский · μ</th><th scope="col">Достоевский · σ</th></tr></thead><tbody>
+<tr><th scope="row">Средняя длина слова</th><td>знаков/слово</td><td>5.284965</td><td>0.116286</td><td>4.819233</td><td>0.074902</td></tr>
+<tr><th scope="row">Средняя длина предложения</th><td>знаков/предложение</td><td>69.322264</td><td>2.992603</td><td>78.078315</td><td>6.714095</td></tr>
+<tr><th scope="row">Доля диалогов</th><td>%</td><td>40.963139</td><td>4.697026</td><td>51.051645</td><td>3.569085</td></tr>
+<tr><th scope="row">Авторские ремарки в диалогах</th><td>%</td><td>33.083610</td><td>1.369827</td><td>29.313783</td><td>2.061422</td></tr>
+<tr><th scope="row">Запятые</th><td>на 1000 слов</td><td>141.249483</td><td>2.247224</td><td>147.541024</td><td>4.736889</td></tr>
+<tr><th scope="row">Тире</th><td>на 1000 слов</td><td>49.342160</td><td>8.767496</td><td>31.882843</td><td>0.435032</td></tr>
+<tr><th scope="row">Вопросы</th><td>на 1000 слов</td><td>8.167149</td><td>2.266493</td><td>9.949982</td><td>0.427071</td></tr>
+<tr><th scope="row">Точка с запятой</th><td>на 1000 слов</td><td>3.235416</td><td>0.639627</td><td>4.348547</td><td>3.774359</td></tr>
+</tbody></table></div>
+<p>Воспроизвести без сети: <code>scriptorium voice --corrected-profiles --format markdown</code>. Для машинной проверки выберите <code>--format json</code>. <a href="../assets/evidence-snapshot.json">Исторический снимок измерений</a>; <a href="https://github.com/drevendev/Scriptorium/issues/794">исправление происхождения профилей</a>.</p>
+</section>
+<section class="voice-section" id="charts" aria-labelledby="charts-title"><p class="eyebrow">01 / НАГЛЯДНО</p><h2 id="charts-title">Исторические диаграммы — разные профили.</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p>На каждой паре полос значения нормированы по большему из двух средних только внутри своего показателя. Длина полосы не означает качество текста или научную достоверность. Точные средние, разброс и единицы — в таблице ниже.</p>
 <ul class="metric-grid"><li class="metric-card"><h3>Средняя длина предложения</h3><p class="unit">знаков/предложение · средневзвешенное</p><div class="series"><span>Грин</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:83.36%"></span></span><strong>69.32</strong></div><div class="series"><span>Толстой</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill amber" style="width:100.00%"></span></span><strong>83.16</strong></div></li>
 <li class="metric-card"><h3>Доля диалогов</h3><p class="unit">% · средневзвешенное</p><div class="series"><span>Грин</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:100.00%"></span></span><strong>40.96</strong></div><div class="series"><span>Толстой</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill amber" style="width:81.16%"></span></span><strong>33.25</strong></div></li>
 <li class="metric-card"><h3>Запятые</h3><p class="unit">на 1000 слов · средневзвешенное</p><div class="series"><span>Грин</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:95.74%"></span></span><strong>141.25</strong></div><div class="series"><span>Толстой</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill amber" style="width:100.00%"></span></span><strong>147.53</strong></div></li>
 <li class="metric-card"><h3>Тире</h3><p class="unit">на 1000 слов · средневзвешенное</p><div class="series"><span>Грин</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:100.00%"></span></span><strong>49.34</strong></div><div class="series"><span>Толстой</span><span class="bar-rail" aria-hidden="true"><span class="bar-fill amber" style="width:89.23%"></span></span><strong>44.03</strong></div></li></ul>
 </section>
-<section class="voice-section" id="data" aria-labelledby="data-title"><p class="eyebrow">02 / ВОСПРОИЗВОДИМЫЕ ЧИСЛА</p><h2 id="data-title">Восемь показателей. Два независимых набора книг.</h2>
+<section class="voice-section" id="data" aria-labelledby="data-title"><p class="eyebrow">02 / ВОСПРОИЗВОДИМЫЕ ЧИСЛА</p><h2 id="data-title">Восемь показателей. Два независимых набора книг.</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p>Средние вычислены с весами по числу слов Scriptorium в каждой книге. σ — <strong>взвешенное популяционное стандартное отклонение двух произведений</strong>, а не ошибка или доверительный интервал. Все наблюдения предварительные / inferred, значения округлены до 6 знаков и не равны общему анализу склеенных текстов.</p>
 <div class="scroll-table" tabindex="0" role="region" aria-label="Точные средневзвешенные показатели и стандартные отклонения авторов">
 <table><caption>Два автора · 8 версионированных показателей · русские оригиналы, без переводов</caption><thead><tr><th scope="col">Показатель</th><th scope="col">Единица</th><th scope="col">Грин · μ</th><th scope="col">Грин · σ</th><th scope="col">Толстой · μ</th><th scope="col">Толстой · σ</th></tr></thead><tbody>
@@ -172,7 +193,7 @@
 </tbody></table></div>
 </section>
 <section class="voice-section" id="works" aria-labelledby="works-title">
-<p class="eyebrow">03 / ЧЕТЫРЕ КНИГИ</p><h2 id="works-title">За каждым средним — две разные книги.</h2>
+<p class="eyebrow">03 / ЧЕТЫРЕ КНИГИ</p><h2 id="works-title">За каждым средним — две разные книги.</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p>Здесь видны <strong>32 самостоятельных наблюдения</strong> из четырёх закреплённых редакций. Например, доля диалогов в двух книгах Грина заметно различается. Не принимайте сводный показатель автора за неизменную черту его прозы. В таблице показаны значения с округлением до шести знаков; полная точность и связь каждого числа с книгой сохранены в <a href="../assets/voice-preview.json">исходном JSON</a>.</p>
 <div class="scroll-table work-detail-table" tabindex="0" role="region" aria-label="Восемь показателей по каждой из четырёх отдельных книг">
 <table><caption>Исходные измерения отдельных книг · измерительный профиль Scriptorium · не FantLab parity</caption>
@@ -191,7 +212,7 @@
 <p>Все четыре редакции и исходные SHA-256 перечислены ниже. Это отдельные диагностические измерения, а не результат анализа склеенных текстов. Совпадение с FantLab не установлено, внешняя проверка не проводилась, M3 не принят.</p>
 </section>
 <section class="voice-section" id="ranges" aria-labelledby="ranges-title">
-<p class="eyebrow">04 / РАЗБРОС МЕЖДУ КНИГАМИ</p><h2 id="ranges-title">Не только среднее: диапазон двух произведений.</h2>
+<p class="eyebrow">04 / РАЗБРОС МЕЖДУ КНИГАМИ</p><h2 id="ranges-title">Не только среднее: диапазон двух произведений.</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p>Для каждого показателя взяты <strong>минимальное и максимальное</strong> значения двух закреплённых книг каждого автора. Диапазон не является доверительным интервалом, оценкой всех произведений автора или критерием статистической значимости. Совпадение диапазонов означает только пересечение этих четырёх наблюдений. Все числа из <a href="../assets/voice-preview.json">исходного JSON</a>; отсутствующие и несовместимые данные запрещены проверками воспроизводимости.</p>
 <div class="voice-note" role="note"><strong>4 показателя с пересечением, 4 — без пересечения.</strong> При двух книгах каждого автора даже разделение диапазонов не доказывает устойчивого авторского различия. Ни паритет с FantLab, ни M3 не подтверждены.</div>
 <p>Два примера разных сценариев: доля диалогов (непересекающиеся наблюдения) и частота тире (пересекающиеся наблюдения). Каждая шкала нормирована только по минимуму и максимуму <em>четырёх книг для одного показателя</em>, а не от нуля; длину полос между разными показателями сравнивать нельзя.</p>
@@ -209,7 +230,7 @@
 <tr data-range-id="fantlab.punctuation.semicolon.per_1000_words"><th scope="row">Точка с запятой</th><td>на 1000 слов</td><td>2.643226–3.926279</td><td>2.108294–4.094922</td><td>пересекаются</td></tr></tbody></table></div>
 </section>
 <section class="voice-section" id="holdout" aria-labelledby="holdout-title">
-<p class="eyebrow">05 / ПРОВЕРКА УСТОЙЧИВОСТИ</p><h2 id="holdout-title">А если убрать одну книгу?</h2>
+<p class="eyebrow">05 / ПРОВЕРКА УСТОЙЧИВОСТИ</p><h2 id="holdout-title">А если убрать одну книгу?</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <div class="voice-note" role="note"><strong>Только 1 из 4 исключённых книг оказалась ближе к своему автору.</strong> Остальные 3 — к другому. Это отрицательный результат для <em>выбранных восьми характеристик и четырёх редакций</em>, а не опровержение существования авторского стиля и не оценка классификационной точности на новых книгах. <b>M2: 0/5 · M3: открыт.</b></div>
 <p>Для каждой строки исключаем книгу <strong>из обоих авторских центров</strong>. Обучение идёт только на оставшихся трёх книгах: одной своего автора и двух другого. Центры взвешены по числу слов. Расстояние — среднее восьми равновесных относительных расхождений: <strong>2 × |x − центр| / (x + центр)</strong> (если оба нули, берём ноль). Меньше означает ближе, но <strong>расстояние не является вероятностью</strong>.</p>
 <p class="holdout-scale">Все восемь полосных измерений ниже используют одну линейную шкалу <strong>0–0,25</strong>, начиная с нуля; меньшее расстояние означает большую близость. Цвета различают авторов, символ ✓ / × — исход. Точные расстояния приведены в таблице.</p>
@@ -232,7 +253,7 @@
 
 <section class="voice-section" id="holdout-three" aria-labelledby="holdout-three-title">
 <p class="eyebrow">05А / СТРЕСС-ПРОВЕРКА · ТРИ АВТОРА</p>
-<h2 id="holdout-three-title">А если добавить Достоевского?</h2>
+<h2 id="holdout-three-title">А если добавить Достоевского?</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p class="triad-lede">В отдельном <strong>шестикнижном</strong> эксперименте те же восемь показателей сопоставляют Грина, Толстого и Достоевского. Каждый из шести полных русских оригиналов заранее закреплён за известным автором; две книги на автора. Результат показывает слабость текущего подхода, а не способность определять авторство.</p>
 <ul class="triad-facts" aria-label="Результат шести исключений книги">
 <li><strong>2 из 6</strong><span>ближе к собственному автору</span></li>
@@ -264,7 +285,7 @@
 <p>Повторить без загрузки текста и без сети: <code>scriptorium voice --include-dostoevsky --holdout --format markdown</code> (или <code>--format json</code>). Алгоритм и проверки: <a href="https://github.com/drevendev/Scriptorium/blob/master/scriptorium/voice_holdout.py">версионированный Python</a>. Исходные <a href="../assets/evidence-snapshot.json">измерения шести редакций</a> связаны с SHA-256 в каждой записи; Git blob снимка: <code>a84986fd72ad616006b8ce179d1653e5ecf13729</code>. Страница содержит только производные числовые результаты, никаких текстов произведений. Прежний четырёхкнижный эксперимент выше и его вывод 1/4 остаются без изменений.</p>
 </section>
 <section class="voice-section" id="sensitivity" aria-labelledby="sensitivity-title">
-<p class="eyebrow">06 / ЧУВСТВИТЕЛЬНОСТЬ К ПРИЗНАКАМ</p><h2 id="sensitivity-title">А если убрать один показатель?</h2>
+<p class="eyebrow">06 / ЧУВСТВИТЕЛЬНОСТЬ К ПРИЗНАКАМ</p><h2 id="sensitivity-title">А если убрать один показатель?</h2><p class="control-note">Историческая диагностика: включает «Анну Каренину» с другой версией методики. <a href="#voice-profile-warning">Ограничение сравнимости</a>.</p>
 <p>Восемь отдельных пересчётов: каждый раз исключаем <strong>ровно один</strong> из восьми исходных показателей и повторяем четыре проверки с исключением книги. Семь оставшихся показателей имеют одинаковый вес; авторские центры для каждой проверки по-прежнему не содержат исключённую книгу. Здесь показано число книг, которые оказались <em>ближе</em> к собственному автору, <strong>не точность классификатора</strong>.</p>
 <ul class="sensitivity-key">
 <li><span class="eyebrow">ИСХОДНЫЕ 8 ПОКАЗАТЕЛЕЙ</span><strong>1 из 4</strong><span class="sensitivity-track" aria-hidden="true"><span class="sensitivity-fill" style="width:25%"></span></span><span class="sensitivity-label">Одна книга ближе к своему автору на тех же четырёх закреплённых редакциях.</span></li>

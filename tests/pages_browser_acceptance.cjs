@@ -1512,6 +1512,43 @@ async function main() {
     const voiceResponse = await voice.goto(origin + "/voice/", { waitUntil: "networkidle" });
     assert.equal(voiceResponse.status(), 200);
     assert.ok(await voice.locator("table").count() > 0);
+    await voice.emulateMedia({reducedMotion:"reduce"});
+    for (const width of [1440,390]) {
+      await voice.setViewportSize({width,height:844});
+      await voice.locator('a[href="#corrected-voice"]').click();
+      const corrected = voice.locator("#corrected-voice");
+      assert.equal(await corrected.locator("tbody tr").count(),8);
+      assert.ok(await corrected.locator("#voice-profile-warning").isVisible());
+      assert.ok((await corrected.innerText()).includes("группа Толстого исключена"));
+      const layout = await voice.evaluate(() => ({
+        viewport: innerWidth,
+        document: document.documentElement.scrollWidth,
+        outside: [...document.querySelectorAll("body *")].filter(el => {
+          if (el.closest(".scroll-table") && !el.matches(".scroll-table")) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1);
+        }).slice(0, 20).map(el => ({
+          tag: el.tagName, id: el.id, className: String(el.className),
+          right: Math.round(el.getBoundingClientRect().right)
+        }))
+      }));
+      assert.ok(layout.document <= layout.viewport + 1, JSON.stringify(layout));
+      const tableRegion = corrected.locator('[role="region"]');
+      if (width === 390) {
+        const scrollable = await tableRegion.evaluate(el => {
+          const original = el.scrollLeft;
+          el.scrollLeft = el.scrollWidth;
+          const result = el.scrollWidth > el.clientWidth && el.scrollLeft > 0;
+          el.scrollLeft = original;
+          return result;
+        });
+        assert.ok(scrollable, "Mobile corrected voice table must remain horizontally scrollable");
+      }
+      await corrected.locator('[role="region"]').focus();
+      assert.equal(await corrected.locator('[role="region"]').evaluate(el=>el===document.activeElement),true);
+      await corrected.screenshot({path:path.join(output,`voice-corrected-${width}.png`),animations:"disabled"});
+    }
+    await voice.setViewportSize({width:1280,height:720});
     await voice.screenshot({ path: path.join(output, "voice-evidence.png"),
       fullPage: true, animations: "disabled" });
 

@@ -12,6 +12,8 @@ on:
       - "klim-samgin.html"
       - "beketova-complete.html"
       - "dash-comparison.html"
+      - "profile-pair-anna-beketova.html"
+      - "profile-pair-resurrection-oblomov.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -37,6 +39,8 @@ on:
       - "klim-samgin.html"
       - "beketova-complete.html"
       - "dash-comparison.html"
+      - "profile-pair-anna-beketova.html"
+      - "profile-pair-resurrection-oblomov.html"
       - "metrics.html"
       - "assets/**"
       - "voice/**"
@@ -125,6 +129,10 @@ jobs:
           set -euo pipefail
           mkdir -p build/branch-root-preview/assets build/branch-root-preview/voice
           cp index.html build/branch-root-preview/index.html
+          cp profile-pair-anna-beketova.html build/branch-root-preview/profile-pair-anna-beketova.html
+          cmp profile-pair-anna-beketova.html build/branch-root-preview/profile-pair-anna-beketova.html
+          cp profile-pair-resurrection-oblomov.html build/branch-root-preview/profile-pair-resurrection-oblomov.html
+          cmp profile-pair-resurrection-oblomov.html build/branch-root-preview/profile-pair-resurrection-oblomov.html
           cp word-density.html build/branch-root-preview/word-density.html
           cp n-uncertainty.html build/branch-root-preview/n-uncertainty.html
           cp lexical-grin.html build/branch-root-preview/lexical-grin.html

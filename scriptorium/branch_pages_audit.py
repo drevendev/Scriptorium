@@ -24,6 +24,8 @@ PAGES = (
     "klim-samgin.html",
     "beketova-complete.html",
     "dash-comparison.html",
+    "profile-pair-anna-beketova.html",
+    "profile-pair-resurrection-oblomov.html",
     "voice/index.html",
 )
 REQUIRED_ASSETS = (

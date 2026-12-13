@@ -1156,6 +1156,38 @@ async function checkNativeNPage(browser, origin) {
   }
 }
 
+// Corrected static reports reuse the installed renderer and must work without JS.
+async function checkCorrectedExamples(browser, origin) {
+  for (const width of [1440,390]) {
+    const page=await browser.newPage({viewport:{width,height:900},
+      javaScriptEnabled:false,reducedMotion:"reduce"});
+    try {
+      for (const [name,relation,meters] of [
+        ["profile-pair-anna-beketova.html","MIXED_PROFILE",0],
+        ["profile-pair-resurrection-oblomov.html","SAME_PROFILE",6],
+      ]) {
+        await page.goto(origin+"/#pairs",{waitUntil:"load"});
+        const link=page.locator('#corrected-pair-examples a[href="./'+name+'"]');
+        assert.equal(await link.count(),1);
+        await link.click();
+        assert.equal(new URL(page.url()).pathname,"/"+name);
+        assert.match(await page.locator("#scientific-boundary").innerText(),/M2: 0\/5/);
+        assert.ok((await page.locator("#profile-relation").innerText()).includes(relation));
+        assert.equal(await page.locator("tbody tr[data-field]").count(),29);
+        assert.equal(await page.locator("meter").count(),meters);
+        const deltas=await page.locator('td[data-side="delta"]').evaluateAll(ns=>ns.map(n=>n.dataset.exact));
+        assert.equal(deltas.length,29);
+        assert.equal(deltas.every(v=>v==="—"),relation==="MIXED_PROFILE");
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await page.screenshot({path:path.join(output,name.replace(".html","-"+width+".png")),
+          fullPage:true,animations:"disabled"});
+        await page.getByRole("link",{name:"← К сравнению в Reader",exact:true}).click();
+        assert.equal(new URL(page.url()).hash,"#pairs");
+      }
+    } finally { await page.close(); }
+  }
+}
+
 async function main() {
   if (process.argv.includes("--live-only")) { await inspectLive(); return; }
   assert.ok(fs.existsSync(path.join(root, "index.html")), "Stage exact branch-root Reader first");
@@ -1170,6 +1202,7 @@ async function main() {
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await inspectHome(desktop, origin, "desktop");
     await checkNativeNPage(browser, origin);
+    await checkCorrectedExamples(browser, origin);
 
     // A failed source-bound snapshot must explain why controls are disabled
     // while preserving the already rendered no-JS evidence and table.

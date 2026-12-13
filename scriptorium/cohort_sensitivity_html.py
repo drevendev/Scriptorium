@@ -1,7 +1,7 @@
 """Self-contained private presentation of a freshly built cohort diagnostic."""
 from html import escape
 
-from .cohort_sensitivity import MEMBERS
+from .cohort_sensitivity import MEMBERS, CORRECTED_VERSION
 
 LABELS = {
     "anna": "Anna Karenina", "resurrection": "Resurrection",
@@ -59,6 +59,20 @@ def _table(caption, rows):
 def render_built_receipt(receipt):
     """Render only the result of build_receipt; this is not a saved-report input API."""
     works = receipt["works"]
+    corrected = receipt["schema_version"] == CORRECTED_VERSION
+    if corrected:
+        profile_notice = ('<p class="notice">Corrected v2: seven compatible works. Anna Karenina is explicitly excluded: '
+                          'its historical metrics-v3 / punctuation-v1 differ from the selected v4/v2 measurements. '
+                          'This changes membership, not measurements.</p>')
+        provenance = ('<p>Historical snapshot Git blob: <code>' + escape(receipt["source_snapshot_git_blob_sha1"]) +
+                      '</code></p><p>Corrected snapshot Git blob: <code>' +
+                      escape(receipt["corrected_snapshot_git_blob_sha1"]) + '</code></p><p>Original snapshot SHA-256: <code>' +
+                      escape(receipt["source_snapshot_sha256"]) + '</code></p>')
+    else:
+        profile_notice = ('<p class="notice">Historical v1: Anna Karenina was measured with metrics-v3 / punctuation-v1. '
+                          'The retained averages mix incompatible profiles and must not be interpreted as same-profile evidence. '
+                          'Use --corrected-profiles for the fixed seven-work subset.</p>')
+        provenance = ""
     authors = {group: name for group, name in MEMBERS.values()}
     sections = []
     for metric in receipt["metrics"]:
@@ -99,7 +113,7 @@ def render_built_receipt(receipt):
         '<body><main><p class="eyebrow">Scriptorium · private research diagnostic</p>'
         '<h1>How author representation changes the averages</h1>'
         f'<p>{len(works)} measured Russian originals · {len(set(row["author_group"] for row in works))} author groups · five metrics</p>'
-        '<p class="notice">Selected, nonrandom cohort; not a confirmed genre, rights clearance, '
+        + profile_notice + '<p class="notice">Selected, nonrandom cohort; not a confirmed genre, rights clearance, '
         'public Reader release or FantLab parity. Exclusion ranges are descriptive sensitivity, '
         'not confidence intervals or causal author effects.</p>'
         '<p>Equal work weight averages every book once. Equal author-group weight averages books '
@@ -108,7 +122,7 @@ def render_built_receipt(receipt):
         '<h2>Compare weighting choices</h2><div class="grid">' + "".join(sections) + '</div>'
         '<h2>Selected editions</h2><ul>' + membership + '</ul>'
         '<h2>Reproducibility</h2><p>Snapshot SHA-256: <code>' +
-        escape(receipt["snapshot_sha256"]) + '</code></p><p>Measurement profiles:</p><ul>' +
+        escape(receipt["snapshot_sha256"]) + '</code></p>' + provenance + '<p>Measurement profiles:</p><ul>' +
         profiles + '</ul><p>Canonical JSON generated from the same snapshot contains the full precision '
         'source observations, identifiers and rounded summaries. No book text is included.</p></main></body></html>\n'
     )

@@ -82,6 +82,13 @@ def _edition(snapshot, claimed):
     if rights["basis"] not in ("public_domain", "open_license", "explicit_permission") or rights["reviewed"] is not True:
         raise ValueError("rights not curator-reviewed")
     _url(rights["evidence_url"])
+    return _measurement_values(snapshot)
+
+
+def _measurement_values(snapshot):
+    """Read qualified numeric observations from a measured Russian edition."""
+    if snapshot.get("text_status") != "measured" or snapshot.get("language") != "ru":
+        raise ValueError("not a measured Russian edition")
     raw_metrics = snapshot.get("metrics")
     if type(raw_metrics) is not list:
         raise ValueError("missing measurement rows")
@@ -116,6 +123,19 @@ def _edition(snapshot, claimed):
             raise ValueError("invalid observed metric")
         observations[metric] = float(val)
     return observations, profiles
+
+
+def _summarize_metric(metric, unit, observations, count):
+    """Canonical six-decimal statistics; keep exact extrema and missingness."""
+    observed = [value for value in observations if value is not None]
+    average = fsum(observed) / len(observed) if observed else None
+    return {"id": metric, "unit": unit, "observed_count": len(observed),
+            "missing_count": count - len(observed),
+            "mean_per_work": round(average, 6) if average is not None else None,
+            "population_stddev_between_works": (round(sqrt(fsum((v-average)**2 for v in observed) / len(observed)), 6)
+                                                if len(observed) >= 2 else None),
+            "minimum": min(observed) if observed else None,
+            "maximum": max(observed) if observed else None}
 
 
 def build_tag_profiles(snapshot: dict, curation: dict, *, snapshot_sha256: str) -> dict:
@@ -225,15 +245,9 @@ def _build_tag_profiles(snapshot: dict, curation: dict, *, snapshot_sha256: str,
         group = sorted(matched[tag_id], key=lambda row: row["key"])
         values = []
         for metric, unit in FEATURES.items():
-            observed = [row["measurements"][metric] for row in group if row["measurements"][metric] is not None]
-            average = fsum(observed) / len(observed) if observed else None
-            values.append({"id": metric, "unit": unit, "observed_count": len(observed),
-                           "missing_count": len(group) - len(observed),
-                           "mean_per_work": round(average, 6) if average is not None else None,
-                           "population_stddev_between_works": (round(sqrt(fsum((v-average)**2 for v in observed) / len(observed)), 6)
-                                                               if len(observed) >= 2 else None),
-                           "minimum": min(observed) if observed else None,
-                           "maximum": max(observed) if observed else None})
+            values.append(_summarize_metric(metric, unit,
+                                            [row["measurements"][metric] for row in group],
+                                            len(group)))
         output.append({"tag_id": tag_id, "label": label, "confirmed_work_count": len(group),
                        "sample_warning": "NO_CONFIRMED_WORKS" if not group else ("SINGLE_WORK" if len(group) == 1 else "DESCRIPTIVE_ONLY"),
                        "works": [{k: v for k, v in row.items() if k != "measurements"} for row in group],
@@ -291,8 +305,8 @@ def main(argv=None):
         if args.report is not None:
             from .tag_profile_html import _validated
             _, result = _read_json_object(args.report, "private tag report")
-            # Validate even JSON-to-JSON replay; this is internal consistency,
-            # not recomputation, rights verification or publication clearance.
+            # Validate even JSON-to-JSON replay. V2 additionally recomputes
+            # pinned aggregate statistics; neither version authenticates curation.
             _validated(result)
         else:
             raw, snapshot = _read_json_object(args.snapshot, "snapshot")

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Scriptorium · Сравнение изданий</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f2e9;color:#262b2c;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:72rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.2}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.4em 0}
+h2{margin-top:2rem} h3{margin:.2em 0 .8em}
+.eyebrow{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.note{border-left:4px solid #95662d;padding:.5rem 1rem;background:#fffaf0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
+article{background:#fff;border:1px solid #d5cec2;border-radius:.5rem;padding:1rem;min-width:0}
+.measure{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+meter{width:100%;height:1.1rem;accent-color:#2b625b}
+.delta{font-size:.9rem;color:#3f4b4b}
+.scroll{overflow-x:auto;border:1px solid #d5cec2;border-radius:.4rem;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:44rem;font-variant-numeric:tabular-nums}
+caption{text-align:left;padding:.8rem;font-weight:bold}
+th,td{text-align:right;padding:.65rem;border-bottom:1px solid #e0dbd3}
+th:first-child{text-align:left} thead{background:#e8e4da} tbody th{font-weight:500}
+td.missing{font-size:.8rem;color:#555}
+a{color:#145c67;overflow-wrap:anywhere} code{overflow-wrap:anywhere;word-break:break-word}
+:focus-visible{outline:3px solid #145c67;outline-offset:3px}
+@media print{body{background:white}main{max-width:none;padding:0}.scroll{overflow:visible}
+table{min-width:0;font-size:9pt} th,td{padding:3pt;overflow-wrap:anywhere}
+article,tr{break-inside:avoid}.cards{display:block}article{margin:.5rem 0}}
+td,th{overflow-wrap:anywhere;vertical-align:top}
+.measure label,.measure strong{overflow-wrap:anywhere;min-width:0}
+small{display:block;color:#465251}
+@media print{table{table-layout:fixed}thead{display:table-header-group}}
+</style></head><body><main>
+<nav aria-label="Навигация"><a href="./index.html#pairs">← К сравнению в Reader</a></nav>
+<p class="eyebrow">Scriptorium · Измеренные произведения</p>
+<h1>Сравнение двух изданий</h1>
+<div class="note" id="scientific-boundary"><strong>DIAGNOSTIC_ONLY · M2: 0/5 · FantLab input UNKNOWN</strong>
+<p>Сохранённые описательные измерения, не новый анализ книг. Различия изданий,
+переводов и содержания не позволяют судить об авторстве, качестве или эффекте переводчика.</p></div>
+<h2>Выбранные издания</h2><div class="cards">
+<article><small>Левое</small><h3>Воскресение</h3><p>Лев Толстой · Оригинал</p>
+<p>Версии профиля:</p><ul><li>metrics: <code>scriptorium-metrics-v4</code></li><li>normalization: <code>scriptorium-text-v1</code></li><li>dialogue: <code>scriptorium-dialogue-v1</code></li><li>vocabulary: <code>scriptorium-vocabulary-v1</code></li><li>punctuation: <code>scriptorium-punctuation-v2</code></li></ul></article>
+<article><small>Правое</small><h3>Обломов</h3><p>Иван Гончаров · Оригинал</p>
+<p>Версии профиля:</p><ul><li>dialogue: <code>scriptorium-dialogue-v1</code></li><li>metrics: <code>scriptorium-metrics-v4</code></li><li>normalization: <code>scriptorium-text-v1</code></li><li>punctuation: <code>scriptorium-punctuation-v2</code></li><li>vocabulary: <code>scriptorium-vocabulary-v1</code></li></ul></article>
+</div><div class="note" id="profile-relation"><strong>SAME_PROFILE</strong><p>Версии алгоритмов совпадают; разности описательные, не доказательство паритета.</p><p><a href="https://github.com/drevendev/Scriptorium/blob/9ba8f36440b15fc41374209437048ae2e486d579/scriptorium/metrics.py">Основание исправления профиля</a></p></div><div>
+</div><h2>Три показателя стиля</h2>
+<p>Обе книги на общей шкале от нуля: 0–100% для доли диалогов,
+для длин — округлённый вверх максимум этой пары (не предел метрики).
+Шкалы длин могут отличаться между парами. Это не рейтинг.</p>
+<div class="cards">
+<article><h3>Средняя длина слова</h3><small>Шкала: 0–6 симв./слово</small>
+<div class="measure"><label for="meter-0-left">Левое: Воскресение (оригинал)</label><strong>5.204401707204196 симв./слово</strong></div><meter id="meter-0-left" data-field="fantlab.general.mean_word_length_chars" data-side="left" aria-label="Средняя длина слова — Левое: Воскресение (оригинал)" aria-valuetext="5.204401707204196 симв./слово" min="0" max="6" value="5.204401707204196">5.204401707204196 симв./слово</meter>
+<div class="measure"><label for="meter-0-right">Правое: Обломов (оригинал)</label><strong>4.880187457188007 симв./слово</strong></div><meter id="meter-0-right" data-field="fantlab.general.mean_word_length_chars" data-side="right" aria-label="Средняя длина слова — Правое: Обломов (оригинал)" aria-valuetext="4.880187457188007 симв./слово" min="0" max="6" value="4.880187457188007">4.880187457188007 симв./слово</meter>
+<p class="delta">Правое − левое: -0.324214250016189 (characters/word)</p></article>
+<article><h3>Средняя длина предложения</h3><small>Шкала: 0–92 симв./предл.</small>
+<div class="measure"><label for="meter-1-left">Левое: Воскресение (оригинал)</label><strong>91.4059375 симв./предл.</strong></div><meter id="meter-1-left" data-field="fantlab.general.mean_sentence_length_chars" data-side="left" aria-label="Средняя длина предложения — Левое: Воскресение (оригинал)" aria-valuetext="91.4059375 симв./предл." min="0" max="92" value="91.4059375">91.4059375 симв./предл.</meter>
+<div class="measure"><label for="meter-1-right">Правое: Обломов (оригинал)</label><strong>63.3700968438654 симв./предл.</strong></div><meter id="meter-1-right" data-field="fantlab.general.mean_sentence_length_chars" data-side="right" aria-label="Средняя длина предложения — Правое: Обломов (оригинал)" aria-valuetext="63.3700968438654 симв./предл." min="0" max="92" value="63.3700968438654">63.3700968438654 симв./предл.</meter>
+<p class="delta">Правое − левое: -28.0358406561346 (characters/sentence)</p></article>
+<article><h3>Доля диалогов</h3><small>Шкала: 0–100 %</small>
+<div class="measure"><label for="meter-2-left">Левое: Воскресение (оригинал)</label><strong>29.824824938941546 %</strong></div><meter id="meter-2-left" data-field="fantlab.dialogue.share_percent" data-side="left" aria-label="Доля диалогов — Левое: Воскресение (оригинал)" aria-valuetext="29.824824938941546 %" min="0" max="100" value="29.824824938941546">29.824824938941546 %</meter>
+<div class="measure"><label for="meter-2-right">Правое: Обломов (оригинал)</label><strong>41.849119265457624 %</strong></div><meter id="meter-2-right" data-field="fantlab.dialogue.share_percent" data-side="right" aria-label="Доля диалогов — Правое: Обломов (оригинал)" aria-valuetext="41.849119265457624 %" min="0" max="100" value="41.849119265457624">41.849119265457624 %</meter>
+<p class="delta">Правое − левое: +12.024294326516078 (percentage points)</p></article>
+</div><h2 id="exact-title">Все измерения</h2>
+<p class="note" id="metric-availability">Из 29 показателей: в обоих изданиях — 24; только в левом — 0; только в правом — 0; ни в одном — 5. Числовых разностей — 20.</p>
+<p id="scroll-note">На узком экране таблицу можно прокручивать горизонтально.
+ABSENT — нет записи; NOT_RUN — не выполнено; UNAVAILABLE — недоступно.
+Ни одно из них не является нулём. Разности долей — в процентных пунктах;
+абсолютные количества показаны без разности.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="exact-title" aria-describedby="scroll-note">
+<table><caption>29 зарегистрированных показателей, точные десятичные значения</caption>
+<thead><tr><th scope="col">Показатель</th><th scope="col">Единица</th>
+<th scope="col">Левое</th><th scope="col">Правое</th>
+<th scope="col">Разность</th></tr></thead><tbody>
+<tr data-field="fantlab.dialogue.author_text_inside_dialogue_percent"><th scope="row">Авторские ремарки внутри диалогов<small>inferred · public_surface</small></th><td>percent</td>
+<td data-side="left" data-status="MEASURED" data-exact="39.32446834822573">39.32446834822573</td>
+<td data-side="right" data-status="MEASURED" data-exact="29.608997659712195">29.608997659712195</td>
+<td data-side="delta" data-exact="-9.715470688513535">-9.715470688513535 (percentage points)</td></tr>
+<tr data-field="fantlab.dialogue.mean_dialogue_sentence_length_chars"><th scope="row">Длина реплики<small>inferred · public_surface</small></th><td>characters/sentence</td>
+<td data-side="left" data-status="MEASURED" data-exact="55.139174177321316">55.139174177321316</td>
+<td data-side="right" data-status="MEASURED" data-exact="41.36081358866169">41.36081358866169</td>
+<td data-side="delta" data-exact="-13.778360588659626">-13.778360588659626 (characters/sentence)</td></tr>
+<tr data-field="fantlab.dialogue.mean_narration_sentence_length_chars"><th scope="row">Авторская фраза<small>inferred · public_surface</small></th><td>characters/sentence</td>
+<td data-side="left" data-status="MEASURED" data-exact="125.001628001628">125.001628001628</td>
+<td data-side="right" data-status="MEASURED" data-exact="102.32259316770187">102.32259316770187</td>
+<td data-side="delta" data-exact="-22.67903483392613">-22.67903483392613 (characters/sentence)</td></tr>
+<tr data-field="fantlab.dialogue.share_percent"><th scope="row">Доля диалогов<small>inferred · public_surface</small></th><td>percent</td>
+<td data-side="left" data-status="MEASURED" data-exact="29.824824938941546">29.824824938941546</td>
+<td data-side="right" data-status="MEASURED" data-exact="41.849119265457624">41.849119265457624</td>
+<td data-side="delta" data-exact="12.024294326516078">+12.024294326516078 (percentage points)</td></tr>
+<tr data-field="fantlab.general.characters"><th scope="row">Символы с пробелами<small>inferred · public_surface</small></th><td>characters</td>
+<td data-side="left" data-status="MEASURED" data-exact="890835">890835</td>
+<td data-side="right" data-status="MEASURED" data-exact="930248">930248</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.general.mean_sentence_length_chars"><th scope="row">Средняя длина предложения<small>inferred · public_surface</small></th><td>characters/sentence</td>
+<td data-side="left" data-status="MEASURED" data-exact="91.4059375">91.4059375</td>
+<td data-side="right" data-status="MEASURED" data-exact="63.3700968438654">63.3700968438654</td>
+<td data-side="delta" data-exact="-28.0358406561346">-28.0358406561346 (characters/sentence)</td></tr>
+<tr data-field="fantlab.general.mean_word_length_chars"><th scope="row">Средняя длина слова<small>inferred · public_surface</small></th><td>characters/word</td>
+<td data-side="left" data-status="MEASURED" data-exact="5.204401707204196">5.204401707204196</td>
+<td data-side="right" data-status="MEASURED" data-exact="4.880187457188007">4.880187457188007</td>
+<td data-side="delta" data-exact="-0.324214250016189">-0.324214250016189 (characters/word)</td></tr>
+<tr data-field="fantlab.general.words"><th scope="row">Слова<small>inferred · public_surface</small></th><td>words</td>
+<td data-side="left" data-status="MEASURED" data-exact="136129">136129</td>
+<td data-side="right" data-status="MEASURED" data-exact="147447">147447</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.punctuation.colon.per_1000_words"><th scope="row">Двоеточия<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="3.3791477201771847">3.3791477201771847</td>
+<td data-side="right" data-status="MEASURED" data-exact="9.61701492739764">9.61701492739764</td>
+<td data-side="delta" data-exact="6.2378672072204553">+6.2378672072204553 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.comma.per_1000_words"><th scope="row">Запятые<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="149.94600709621022">149.94600709621022</td>
+<td data-side="right" data-status="MEASURED" data-exact="143.1972166269914">143.1972166269914</td>
+<td data-side="delta" data-exact="-6.74879046921882">-6.74879046921882 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.dash.per_1000_words"><th scope="row">Тире и дефисы<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="38.99242630152282">38.99242630152282</td>
+<td data-side="right" data-status="MEASURED" data-exact="58.30569628408852">58.30569628408852</td>
+<td data-side="delta" data-exact="19.31326998256570">+19.31326998256570 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.ellipsis.per_1000_words"><th scope="row">Многоточия<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="1.6087681537365293">1.6087681537365293</td>
+<td data-side="right" data-status="MEASURED" data-exact="11.034473404002794">11.034473404002794</td>
+<td data-side="delta" data-exact="9.4257052502662647">+9.4257052502662647 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.exclamation.per_1000_words"><th scope="row">Восклицания<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="1.9172990325353159">1.9172990325353159</td>
+<td data-side="right" data-status="MEASURED" data-exact="17.5656337531452">17.5656337531452</td>
+<td data-side="delta" data-exact="15.6483347206098841">+15.6483347206098841 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.exclamation_ellipsis.per_1000_words"><th scope="row">Восклицание + многоточие<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="0.036729866523665056">0.036729866523665056</td>
+<td data-side="right" data-status="MEASURED" data-exact="0.6714276994445462">0.6714276994445462</td>
+<td data-side="delta" data-exact="0.634697832920881144">+0.634697832920881144 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.parentheses.per_1000_words"><th scope="row">Скобки<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="0.5068721580265777">0.5068721580265777</td>
+<td data-side="right" data-status="MEASURED" data-exact="0.1559882534063087">0.1559882534063087</td>
+<td data-side="delta" data-exact="-0.3508839046202690">-0.3508839046202690 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.period.per_1000_words"><th scope="row">Точки<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="60.50143613778108">60.50143613778108</td>
+<td data-side="right" data-status="MEASURED" data-exact="52.812196924996776">52.812196924996776</td>
+<td data-side="delta" data-exact="-7.689239212784304">-7.689239212784304 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.question.per_1000_words"><th scope="row">Вопросы<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="6.662797787392841">6.662797787392841</td>
+<td data-side="right" data-status="MEASURED" data-exact="14.91383344523795">14.91383344523795</td>
+<td data-side="delta" data-exact="8.251035657845109">+8.251035657845109 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.question_ellipsis.per_1000_words"><th scope="row">Вопрос + многоточие<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="0.06611375974259709">0.06611375974259709</td>
+<td data-side="right" data-status="MEASURED" data-exact="0.6578635034961715">0.6578635034961715</td>
+<td data-side="delta" data-exact="0.59174974375357441">+0.59174974375357441 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.question_exclamation.per_1000_words"><th scope="row">Вопрос + восклицание<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="0.007345973304733011">0.007345973304733011</td>
+<td data-side="right" data-status="MEASURED" data-exact="0.01356419594837467">0.01356419594837467</td>
+<td data-side="delta" data-exact="0.006218222643641659">+0.006218222643641659 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.quote.per_1000_words"><th scope="row">Кавычки<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="5.494788031940292">5.494788031940292</td>
+<td data-side="right" data-status="MEASURED" data-exact="7.121202872896702">7.121202872896702</td>
+<td data-side="delta" data-exact="1.626414840956410">+1.626414840956410 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.semicolon.per_1000_words"><th scope="row">Точки с запятой<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="2.108294338458374">2.108294338458374</td>
+<td data-side="right" data-status="MEASURED" data-exact="8.260595332560174">8.260595332560174</td>
+<td data-side="delta" data-exact="6.152300994101800">+6.152300994101800 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.punctuation.triple_exclamation.per_1000_words"><th scope="row">Тройное восклицание<small>inferred · public_surface</small></th><td>occurrences/1000_words</td>
+<td data-side="left" data-status="MEASURED" data-exact="0">0</td>
+<td data-side="right" data-status="MEASURED" data-exact="0">0</td>
+<td data-side="delta" data-exact="0">0 (occurrences/1000_words)</td></tr>
+<tr data-field="fantlab.vocabulary.active_dictionary"><th scope="row">Словарные формы<small>inferred · public_definition</small></th><td>words</td>
+<td class="missing" data-side="left" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td class="missing" data-side="right" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.vocabulary.active_nondictionary"><th scope="row">Внесловарные формы<small>inferred · public_definition</small></th><td>words</td>
+<td class="missing" data-side="left" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td class="missing" data-side="right" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.vocabulary.uasz_10000"><th scope="row">УАСЗ · окно 10 000<small>inferred · public_definition</small></th><td>unique_dictionary_words/window</td>
+<td class="missing" data-side="left" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td class="missing" data-side="right" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.vocabulary.uasz_100000"><th scope="row">УАСЗ · окно 100 000<small>inferred · public_definition</small></th><td>unique_dictionary_words/window</td>
+<td class="missing" data-side="left" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td class="missing" data-side="right" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.vocabulary.uasz_3000"><th scope="row">УАСЗ · окно 3 000<small>inferred · public_definition</small></th><td>unique_dictionary_words/window</td>
+<td class="missing" data-side="left" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td class="missing" data-side="right" data-status="NOT_RUN" data-exact="NOT_RUN">NOT_RUN</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="fantlab.vocabulary.unique_words"><th scope="row">Уникальные словоформы<small>inferred · public_definition</small></th><td>words</td>
+<td data-side="left" data-status="MEASURED" data-exact="24082">24082</td>
+<td data-side="right" data-status="MEASURED" data-exact="25533">25533</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+<tr data-field="scriptorium.general.sentences"><th scope="row">Предложения Scriptorium<small>extension · scriptorium_extension</small></th><td>sentences</td>
+<td data-side="left" data-status="MEASURED" data-exact="9600">9600</td>
+<td data-side="right" data-status="MEASURED" data-exact="14353">14353</td>
+<td data-side="delta" data-exact="—">—</td></tr>
+</tbody></table></div>
+<h2>Происхождение данных</h2><div class="cards">
+<article><h3>Левое: Воскресение</h3><p>Издание: <code>ru-wikisource-129-chapters</code><br>Язык оригинала: ru; измеренный: ru<br>SHA-256: <code>2725a60a810d8aae4beff9dbc73ff85cf6da066b1c5272aaebf21addbe4ccaa0</code><br>Git blob SHA-1: <code>0cc4d3d96fa3573ef7714ce3655a3120853fba16</code></p><p><a href="https://github.com/drevendev/Scriptorium/blob/master/corpus/candidates/diagnostics/tolstoy-resurrection-ru.retained.json">Источник измерений</a></p></article>
+<article><h3>Правое: Обломов</h3><p>Издание: <code>ru-wikisource-az-lib-oldid-5724579</code><br>Язык оригинала: ru; измеренный: ru<br>SHA-256: <code>144a5ea17195e7ce10d69a5855a67781510dac51fd44237e1bc856536c3b3887</code><br>Git blob SHA-1: <code>98c9877658ab1dd7467e5a4b2fd0abb4103deb98</code></p><p><a href="https://github.com/drevendev/Scriptorium/blob/master/corpus/candidates/diagnostics/goncharov-oblomov-ru.json">Источник измерений</a></p></article>
+</div><p>Снимок: <code>b8dc27887ed563c98c61374642189ce8e6c2c965</code> · Контракт: <code>fantlab-2022-v1</code>.</p>
+<p>Формат: <code>scriptorium-measured-pair-v2</code> · Исходный снимок: <code>4ff1e99393af186764cf8927c64e2a9ecbb04196</code>.</p>
+<p>Только агрегаты; исходный текст не включён. Inferred — предположительная реализация; extension — расширение Scriptorium.</p></main></body></html>

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 734
+STATE_REVISION: 735
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-13
-LAST_RESULT: #796 merged at f080e604a1c0f318d7e3cba98c9a49d33d0121cc; exact-main Reader and Pages succeeded (49052959498 / 49052959476). #794 follow-up: opt-in corrected standalone pair HTML.
+LAST_RESULT: #797 merged at 93b2d1f60e8604655757165056640619dfa81687; #794 follow-up: publish two exact corrected expanded-snapshot pair examples with Reader navigation, replay and browser checks.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-PROFILE-HTML
+UNIT_ID: SCRIP-READER-PROFILE-PUBLIC-EXAMPLES
 STATUS: PR_CANDIDATE
-BRANCH: reader-profile-html-20261213
-BASE: f080e604a1c0f318d7e3cba98c9a49d33d0121cc
+BRANCH: reader-profile-public-20261213
+BASE: 93b2d1f60e8604655757165056640619dfa81687
 
-ACCEPTANCE: #794: render corrected JSON v2 evidence as offline HTML; show both edition profiles and source/corrected snapshot identities, omit mixed-profile charts and deltas without losing individual values, retain default historical output. Test 220 ordered pairs and CLI. Hosted CI and later acceptance required; public Reader and other legacy consumers remain separate. No numeric or scientific promotion.
+ACCEPTANCE: #794: two exact v2 expanded-snapshot static HTML reports, mixed and same profile, reachable from the Reader without JavaScript and with return links. Replay against the installed renderer, verify desktop/mobile navigation and exact live bytes after merge. Historical interactive comparisons, voice and tags remain separate. No numerical change or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected standalone pair HTML | Accept exact-head report, then explicitly version remaining web and other consumers | #796 merged; mixed profiles are diagnostic; no numerical change |
+| P1 | #794 corrected public pair examples | Later accept exact-head reports, verify live routes, then version arbitrary-pair web comparisons and other consumers | #797 merged; mixed profiles are diagnostic; no numerical change |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

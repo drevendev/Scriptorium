@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 738
+STATE_REVISION: 739
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-13
-LAST_RESULT: #800 merged at 8823c3a0a2e03f18bc0fed7c8c0572899c747a92; #794 follow-up: corrected private tag profile v2.
+LAST_RESULT: #801 merged at afb66f51d40bf7d0cb07a51fe81c8514e4bb201a; #794 follow-up: corrected cohort weighting v2 candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-TAG-PROFILE
+UNIT_ID: SCRIP-READER-CORRECTED-COHORT
 STATUS: PR_CANDIDATE
-BRANCH: reader-tag-profile-20261213
-BASE: 8823c3a0a2e03f18bc0fed7c8c0572899c747a92
+BRANCH: reader-corrected-cohort-794
+BASE: afb66f51d40bf7d0cb07a51fe81c8514e4bb201a
 
-ACCEPTANCE: #794/#563: private tag preview v2 binds exact historical/expanded Reader bytes, corrects profile provenance, refuses mixed claims and drift, preserves historical v1 outputs and private rights/label boundaries. Verify JSON/HTML/CSV generation and replay on real measurements with synthetic curation only. Later exact-head acceptance; no public tags or scientific promotion.
+ACCEPTANCE: #794: corrected private cohort v2 uses exact pinned snapshot bytes, explicitly excludes historical Anna, retains seven compatible observations and five author groups, verifies JSON/HTML and preserves historical v1 numerical output with a visible caveat. Later exact-head acceptance; no public tags or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,6 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 profile-aware private tags | Later accept exact-head v2 generation/replay and negative regressions | #800 merged; mixed profiles refused in corrected path, historical reports retained |
 | P1 | #794 corrected cohort sensitivity | Explicit versioned compatible cohort, preserve historical eight-work result and warn against mixed-profile inference | Existing cohort includes historical Anna; no silent substitution |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

@@ -1995,6 +1995,143 @@
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 
+
+  // Separate versioned browser projection; historical v1 controls stay unchanged.
+  const profilePairSourceBlob="a84986fd72ad616006b8ce179d1653e5ecf13729";
+  const profilePairReceipt="c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69";
+  const profilePairEvidence="https://github.com/drevendev/Scriptorium/blob/9ba8f36440b15fc41374209437048ae2e486d579/scriptorium/metrics.py";
+  function buildProfilePairV2(snapshot,a,b,expanded=false) {
+    const report=buildCompletePairExport(snapshot,a,b);
+    if (!report) return null;
+    const expected={metrics:"scriptorium-metrics-v4",normalization:"scriptorium-text-v1",
+      dialogue:"scriptorium-dialogue-v1",vocabulary:"scriptorium-vocabulary-v1",
+      punctuation:"scriptorium-punctuation-v2"};
+    const corrected=book=>{
+      if (Object.keys(book.profiles||{}).length!==5 ||
+          !Object.keys(expected).every(p=>book.profiles[p]===expected[p]))
+        throw Error("Unknown historical profile");
+      if (book.key!=="anna") return {...expected};
+      if (book.candidate_id!=="tolstoy-anna-karenina-ru" ||
+          book.source_sha256!=="1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205" ||
+          snapshot.get(book.key).size!==28) throw Error("Anna identity mismatch");
+      return {...expected,metrics:"scriptorium-metrics-v3",punctuation:"scriptorium-punctuation-v1"};
+    };
+    report.schema="scriptorium-ru-complete-pair-v2";
+    delete report.measurement_profiles;
+    report.left.profiles=corrected(a);
+    report.right.profiles=corrected(b);
+    const same=Object.keys(expected).every(p=>report.left.profiles[p]===report.right.profiles[p]);
+    report.profile_relation=same?"SAME_PROFILE":"MIXED_PROFILE";
+    report.delta_policy="same complete profile only; descriptive, not parity";
+    report.source_snapshot_git_blob_sha1=profilePairSourceBlob;
+    report.expanded_beketova_receipt_sha256=expanded?profilePairReceipt:null;
+    report.profile_correction_evidence_url=profilePairEvidence;
+    if (!same) for (const row of report.metrics) row.delta_right_minus_left=null;
+    return report;
+  }
+
+  function installProfilePairV2(raw) {
+    const panel=el("profile-pair-v2"),left=el("profile-pair-v2-left"),
+      right=el("profile-pair-v2-right"),status=el("profile-pair-v2-status"),
+      download=el("profile-pair-v2-json"),result=el("profile-pair-v2-result"),
+      tbody=el("profile-pair-v2-rows"),charts=el("profile-pair-v2-charts");
+    let expansion=null,loading=false,report=null;
+    const selected=key=>key==="beketova"?expansion.book:getBook(key);
+    function render() {
+      report=null;download.disabled=true;result.hidden=true;
+      tbody.replaceChildren();charts.replaceChildren();
+      if (!expansion) return;
+      if (left.value===right.value) {
+        status.textContent="Выберите две разные редакции.";return;
+      }
+      try {
+        report=buildProfilePairV2(expansion.snapshot,selected(left.value),selected(right.value),true);
+        if (!report) throw Error("Unknown pair");
+        const mixed=report.profile_relation==="MIXED_PROFILE";
+        for (const [side,caption] of [["left","Слева"],["right","Справа"]]) {
+          const book=report[side],target=el("profile-pair-v2-"+side+"-identity");
+          target.replaceChildren();
+          insertText(target,"strong",caption+" · "+book.title);
+          insertText(target,"p",book.author+" · "+(book.translator?"перевод: "+book.translator.name:"оригинал")+" · "+book.edition_id);
+          for (const [key,value] of Object.entries(book.profiles)) insertText(target,"p",key+": "+value);
+          const link=insertText(target,"a","Источник измерений ↗");link.href=book.evidence_url;
+        }
+        let count=0;
+        for (const row of report.metrics) {
+          const tr=document.createElement("tr");tr.dataset.profileMetric=row.id;
+          const th=insertText(tr,"th",row.label);th.scope="row";
+          insertText(tr,"td",row.left_actual??row.left_status);
+          insertText(tr,"td",row.right_actual??row.right_status);
+          insertText(tr,"td",row.delta_right_minus_left??"—");
+          insertText(tr,"td",completeUnitLabels[row.unit]+(row.unit==="percent"?" · Δ в п.п.":""));
+          tbody.appendChild(tr);
+          if (row.delta_right_minus_left!==null) count++;
+        }
+        if (!mixed) for (const id of ["fantlab.general.mean_word_length_chars",
+          "fantlab.general.mean_sentence_length_chars","fantlab.dialogue.share_percent"]) {
+          const row=report.metrics.find(m=>m.id===id);
+          if (row.left_actual===null||row.right_actual===null) continue;
+          const card=insertText(charts,"section","","pair-overview-metric");
+          insertText(card,"h4",row.label+" · "+completeUnitLabels[row.unit]);
+          const max=row.unit==="percent"?100:Math.max(1,Math.ceil(Number(row.left_actual)),Math.ceil(Number(row.right_actual)));
+          insertText(card,"p","Шкала: 0–"+max+" · "+completeUnitLabels[row.unit],"graph-caption");
+          for (const [side,tone] of [["left","a"],["right","b"]]) {
+            const item=insertText(card,"div","","pair-row"),value=row[side+"_actual"];
+            insertText(item,"span",report[side].title);
+            const track=insertText(item,"div","","pair-track");track.setAttribute("aria-hidden","true");
+            const fill=insertText(track,"span","","pair-fill-"+tone);
+            fill.style.width=(100*Number(value)/max).toFixed(2)+"%";
+            insertText(item,"strong",pretty(Number(value),2));
+          }
+        }
+        status.textContent=(mixed?"MIXED_PROFILE · Разные методики: разности и общие графики отключены. ":
+          "SAME_PROFILE · Методики совпадают; разности описательные. ")+
+          "29 показателей, числовых разностей: "+count+". M2: 0/5.";
+        result.hidden=false;download.disabled=false;
+      } catch (_) {
+        report=null;tbody.replaceChildren();charts.replaceChildren();
+        status.textContent="Сравнение не прошло проверку. Числа не показаны.";
+      }
+    }
+    async function open() {
+      if (!panel.open||loading||expansion) return;
+      loading=true;status.textContent="Проверяем точные версии измерений…";
+      try {
+        const bytes=new TextEncoder().encode(raw);
+        const header=new TextEncoder().encode("blob "+bytes.length+"\0");
+        const input=new Uint8Array(header.length+bytes.length);
+        input.set(header);input.set(bytes,header.length);
+        const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-1",input))]
+          .map(x=>x.toString(16).padStart(2,"0")).join("");
+        if (digest!==profilePairSourceBlob) throw Error("Historical snapshot digest mismatch");
+        expansion=await loadExpandedCompletePair();
+        for (const select of [left,right]) {
+          select.replaceChildren();
+          for (const book of data.books.filter(b=>b.text_status==="measured")) {
+            const option=document.createElement("option");option.value=book.key;
+            option.textContent=book.display_title;select.appendChild(option);
+          }
+          select.disabled=false;
+        }
+        left.value="anna";right.value="beketova";render();
+      } catch (_) {
+        expansion=null;left.disabled=true;right.disabled=true;result.hidden=true;
+        status.textContent="Данные v2 недоступны или не прошли проверку. Закройте и откройте этот раздел для повтора.";
+      } finally {loading=false;}
+    }
+    panel.addEventListener("toggle",open);
+    left.addEventListener("change",render);right.addEventListener("change",render);
+    download.addEventListener("click",()=>{
+      if (!report||download.disabled) return;
+      const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"}));
+      const link=document.createElement("a");link.href=url;
+      link.download="scriptorium-profile-pair-v2-"+report.left.key+"-"+report.right.key+".json";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    if (panel.open) void open();
+  }
+
   // View-only search across the complete registry, including absent definitions.
   function completePairMatchesQuery(metric,query) {
     const fold=value=>value.toLocaleLowerCase("ru").replace(/ё/g,"е");
@@ -2509,11 +2646,11 @@
     retryDataButton.hidden = true;
     readerDataStatus.dataset.state="loading";
     readerDataStatus.textContent="Проверяем измерения. Статическая диаграмма и точная таблица доступны.";
-    let incoming;
+    let incoming,raw;
     try {
       const res=await fetch(file,{cache:"no-store",credentials:"omit"});
       if (!res.ok) throw Error("HTTP "+res.status);
-      const raw=await res.text();
+      raw=await res.text();
       incoming=JSON.parse(raw);
       verify(incoming);
       completeSnapshot=parseCompleteSnapshot(raw,incoming);
@@ -2625,6 +2762,7 @@
       selectPair(left,right);
       selectBook(bookFromUrl());
       installCatalogComparisonActions();
+      installProfilePairV2(raw);
       readerDataStatus.dataset.state="ready";
       readerDataStatus.textContent="Данные 11 измеренных редакций проверены. Переключатели графика, поиск и сравнения доступны.";
     controlsInitialized = true;

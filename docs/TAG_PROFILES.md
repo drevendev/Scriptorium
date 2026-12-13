@@ -45,6 +45,8 @@ private curator-declared previews, not verified rights or public tags. Replay
 validates report consistency, not authenticity. The v2 replay also reconstructs the
 reviewed snapshot from bundled Reader resources, checks both corrected digests and
 refuses edition identities or profile maps inconsistent with that pinned snapshot.
+It recomputes every metric's observed/missing counts, mean, population dispersion
+and extrema from the exact declared members and refuses any numeric mismatch.
 No user-supplied snapshot or curation file is needed.
 
 ## Replay a saved private profile
@@ -64,9 +66,11 @@ structure, and applies the existing report consistency validator even for JSON o
 A work may appear under several tags with distinct tag evidence, but its edition key,
 work identity, edition ID, source hash and curator-declared rights must agree across
 all groups. Contradictory cross-tag bindings are rejected in JSON, HTML and CSV replay.
-It preserves the stored numeric values and source snapshot digest; it does not
-recompute those values from source measurements, establish authenticity, verify rights,
-or enable publication. The existing destination remains exclusive-create.
+It preserves the stored numeric values and source snapshot digest. Historical v1
+checks internal consistency only; v2 additionally recomputes the aggregates from
+the pinned measurements and checks equality. Neither version establishes curator
+authenticity, verifies rights, or enables publication. The existing destination
+remains exclusive-create.
 
 CSV uses version `scriptorium-private-tag-csv-v1` and the stable four-column layout `section,field,value,unit`. Filter `metric/<tag-id>/<metric-id>` rows for measurements; `tag/<tag-id>`, `edition/<tag-id>/<ordinal>`, `source_profile`, `report` and `scientific_boundary` preserve provenance and private-release caveats. Empty measurements are exactly `NOT_RUN` (not numeric zero); a measured zero remains `0.0`. Output is deterministic even if curated input rows are reordered. User-provided strings are CSV-quoted and spreadsheet-formula neutralized as a best-effort defense, not a guarantee about every spreadsheet application's import/reopen behavior. The exporter reuses the HTML report's structural and numeric acceptance gate; **neither export authenticates curator rights, enables public tag publication nor contains book prose**. JSON remains the canonical machine-readable report.
 

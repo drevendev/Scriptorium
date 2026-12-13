@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class BranchPagesAuditTests(unittest.TestCase):
     def test_real_reader_links_assets_and_fragments_resolve(self):
         pages, links = audit_site(ROOT)
-        self.assertEqual(pages, 11)
+        # Eleven historical routes plus both corrected-profile examples.
+        self.assertEqual(pages, 13)
         self.assertGreaterEqual(links, 40)
 
     def _run(self, html, *, voice=None, files=()):

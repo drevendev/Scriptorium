@@ -7,6 +7,11 @@
 <link rel="stylesheet" href="../assets/pages-reader.css">
 <style>
 .voice-wrap { max-width:1160px; margin:0 auto; padding:0 clamp(1rem,3.5vw,3rem) 5rem; }
+/* Keep provenance hashes and command tokens within narrow viewports; tables scroll independently. */
+.voice-wrap { overflow-wrap:anywhere; }
+.voice-wrap .scroll-table { max-width:100%; min-width:0; }
+.voice-meta span,.voice-actions a { min-width:0; max-width:100%; }
+.voice-actions a { white-space:normal; }
 .voice-hero { padding:clamp(3rem,6vw,6rem) 0 3rem; max-width:930px; }
 .voice-hero h1 { font:500 clamp(2.8rem,6.2vw,5.75rem)/1.08 Georgia,serif; letter-spacing:-.035em; margin:.65rem 0 1.5rem; }
 .voice-hero h1 em { color:var(--green); font-weight:400; }

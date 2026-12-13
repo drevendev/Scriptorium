@@ -1520,7 +1520,30 @@ async function main() {
       assert.equal(await corrected.locator("tbody tr").count(),8);
       assert.ok(await corrected.locator("#voice-profile-warning").isVisible());
       assert.ok((await corrected.innerText()).includes("группа Толстого исключена"));
-      assert.equal(await voice.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
+      const layout = await voice.evaluate(() => ({
+        viewport: innerWidth,
+        document: document.documentElement.scrollWidth,
+        outside: [...document.querySelectorAll("body *")].filter(el => {
+          if (el.closest(".scroll-table") && !el.matches(".scroll-table")) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1);
+        }).slice(0, 20).map(el => ({
+          tag: el.tagName, id: el.id, className: String(el.className),
+          right: Math.round(el.getBoundingClientRect().right)
+        }))
+      }));
+      assert.ok(layout.document <= layout.viewport + 1, JSON.stringify(layout));
+      const tableRegion = corrected.locator('[role="region"]');
+      if (width === 390) {
+        const scrollable = await tableRegion.evaluate(el => {
+          const original = el.scrollLeft;
+          el.scrollLeft = el.scrollWidth;
+          const result = el.scrollWidth > el.clientWidth && el.scrollLeft > 0;
+          el.scrollLeft = original;
+          return result;
+        });
+        assert.ok(scrollable, "Mobile corrected voice table must remain horizontally scrollable");
+      }
       await corrected.locator('[role="region"]').focus();
       assert.equal(await corrected.locator('[role="region"]').evaluate(el=>el===document.activeElement),true);
       await corrected.screenshot({path:path.join(output,`voice-corrected-${width}.png`),animations:"disabled"});

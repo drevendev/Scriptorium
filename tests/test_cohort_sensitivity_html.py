@@ -25,6 +25,7 @@ class CohortHtmlTests(unittest.TestCase):
         html = self.invoke("--format", "html")
         self.assertEqual(html, self.invoke("--format", "html"))
         self.assertIn("8 measured Russian originals", html)
+        self.assertIn("mix incompatible profiles", html)
         self.assertIn("not confidence intervals", html)
         self.assertIn(report["snapshot_sha256"], html)
         self.assertEqual(html.count('class="metric"'), 5)
@@ -35,6 +36,26 @@ class CohortHtmlTests(unittest.TestCase):
                 self.assertIn(f"{metric[field]:.6f}", html)
             for field in ("leave_one_work_out_means", "leave_one_author_group_out_means"):
                 for value in metric[field].values():
+                    self.assertIn(f"{value:.6f}", html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn("https://", html)
+
+    def test_corrected_html_discloses_exclusion_and_matches_receipt(self):
+        report = json.loads(self.invoke("--corrected-profiles"))
+        html = self.invoke("--corrected-profiles", "--format", "html")
+        self.assertEqual(html, self.invoke("--corrected-profiles", "--format", "html"))
+        self.assertIn("7 measured Russian originals", html)
+        self.assertIn("Anna Karenina is explicitly excluded", html)
+        self.assertIn("This changes membership, not measurements.", html)
+        self.assertIn(report["source_snapshot_git_blob_sha1"], html)
+        self.assertIn(report["corrected_snapshot_git_blob_sha1"], html)
+        self.assertIn(report["snapshot_sha256"], html)
+        self.assertEqual(html.count('<th scope="row">'), 95)
+        for metric in report["metrics"]:
+            for key in ("mean_per_work", "mean_per_author_group"):
+                self.assertIn(f"{metric[key]:.6f}", html)
+            for key in ("leave_one_work_out_means", "leave_one_author_group_out_means"):
+                for value in metric[key].values():
                     self.assertIn(f"{value:.6f}", html)
         self.assertNotIn("<script", html)
         self.assertNotIn("https://", html)

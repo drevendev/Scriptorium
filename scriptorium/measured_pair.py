@@ -201,6 +201,9 @@ CHART_UNITS = {
 
 def render_html(report: dict) -> str:
     """Standalone HTML from the same validated report as JSON and Markdown."""
+    corrected = report["schema"] == "scriptorium-measured-pair-v2"
+    mixed = corrected and report["profile_relation"] == "MIXED_PROFILE"
+
     def e(value):
         return escape(str(value), quote=True)
 
@@ -260,14 +263,29 @@ small{display:block;color:#465251}
         translator = b["translator"]
         name = "Оригинал" if translator is None else "Перевод: " + translator["name"]
         parts.append(f'<article><small>{label}</small><h3>{e(b["display_title"])}</h3>'
-                     f'<p>{e(b["display_author"])} · {e(name)}</p></article>')
-    parts.append('''</div><h2>Три показателя стиля</h2>
+                     f'<p>{e(b["display_author"])} · {e(name)}</p>')
+        if corrected:
+            parts.append('<p>Версии профиля:</p><ul>' + "".join(
+                f'<li>{e(k)}: <code>{e(v)}</code></li>' for k, v in b["profiles"].items()
+            ) + '</ul>')
+        parts[-1] += '</article>'
+    if corrected:
+        parts.append('</div><div class="note" id="profile-relation"><strong>' +
+                     e(report["profile_relation"]) + '</strong><p>' +
+                     ('Разные версии алгоритмов. Числа сохранены, но разности и общие графики отключены.'
+                      if mixed else 'Версии алгоритмов совпадают; разности описательные, не доказательство паритета.') +
+                     '</p><p><a href="' + e(report["profile_correction_evidence_url"]) +
+                     '">Основание исправления профиля</a></p></div><div>')
+    if mixed:
+        parts.append('</div><h2>Графики не построены</h2><p>См. отдельные измерения в таблице ниже.</p><div>')
+    else:
+        parts.append('''</div><h2>Три показателя стиля</h2>
 <p>Обе книги на общей шкале от нуля: 0–100% для доли диалогов,
 для длин — округлённый вверх максимум этой пары (не предел метрики).
 Шкалы длин могут отличаться между парами. Это не рейтинг.</p>
 <div class="cards">''')
     rows = {r["id"]: r for r in report["rows"]}
-    for index, field in enumerate(CHART_FIELDS):
+    for index, field in enumerate(() if mixed else CHART_FIELDS):
         row = rows[field]
         unit = CHART_UNITS[row["unit"]]
         values = [Decimal(row[s + "_value"]) for s in ("left", "right")
@@ -332,8 +350,13 @@ ABSENT — нет записи; NOT_RUN — не выполнено; UNAVAILABLE
                      f'<p><a href="{e(b["evidence_url"])}">Источник измерений</a></p></article>')
     parts.append(f'</div><p>Снимок: <code>{e(report["snapshot_git_blob_sha1"])}</code> · '
                  f'Контракт: <code>{e(report["metric_contract_id"])}</code>.</p>')
-    parts.append('<p>Версии: ' + "; ".join(f'{e(k)}: <code>{e(v)}</code>'
-                 for k, v in report["profiles"].items()) + '.</p>')
+    if corrected:
+        parts.append('<p>Формат: <code>' + e(report["schema"]) +
+                     '</code> · Исходный снимок: <code>' +
+                     e(report["source_snapshot_git_blob_sha1"]) + '</code>.</p>')
+    else:
+        parts.append('<p>Версии: ' + "; ".join(f'{e(k)}: <code>{e(v)}</code>'
+                     for k, v in report["profiles"].items()) + '.</p>')
     parts.append('<p>Только агрегаты; исходный текст не включён. '
                  'Inferred — предположительная реализация; extension — расширение Scriptorium.</p>'
                  '</main></body></html>')
@@ -347,13 +370,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expanded-beketova", action="store_true",
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
     parser.add_argument("--corrected-profiles", action="store_true",
-                        help="version 2 JSON with historical profile correction; mixed-profile deltas omitted")
+                        help="version 2 JSON or HTML with corrected profiles; mixed-profile deltas omitted")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    if args.corrected_profiles and (args.format != "json" or args.list):
-        parser.error("--corrected-profiles requires a pair and --format json")
+    if args.corrected_profiles and (args.format not in ("json", "html") or args.list):
+        parser.error("--corrected-profiles requires a pair and --format json or html")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:

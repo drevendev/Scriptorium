@@ -67,6 +67,12 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/reader-venv/bin/python" -I "$GITHUB_WORKSPACE/tools/reader_package_smoke.py" "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" --help
+      - name: Check installed CSV bytes outside checkout (Linux control)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/reader-venv/bin/python" -I "$GITHUB_WORKSPACE/tools/reader_csv_platform_smoke.py" --cli "$RUNNER_TEMP/reader-venv/bin/scriptorium"
       - name: Verify bundled author rhythm from outside checkout
         shell: bash
         run: |
@@ -213,6 +219,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - name: Preserve Git blob line endings on this runner
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}

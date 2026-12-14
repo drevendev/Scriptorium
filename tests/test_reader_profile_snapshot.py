@@ -80,7 +80,7 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
             row = next(r for r in report["rows"] if r["id"] == "fantlab.punctuation.dash.per_1000_words")
             self.assertEqual(row["left_value"], "46.57370488346364")
             self.assertIsNone(row["delta_right_minus_left"])
-        for bad in (args + ["--format", "csv"], ["measured-pair", "--list", "--format", "json"],
+        for bad in (["measured-pair", "--list", "--format", "csv"], ["measured-pair", "--list", "--format", "json"],
                     ["measured-pair", "--list"], ["measured-pair", "anna", "anna"]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
                 cli.main(bad + ["--corrected-profiles"])
@@ -208,3 +208,94 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     cli.main(args + ["--output", str(dest)])
                 self.assertEqual(dest.read_bytes(), expected.encode("utf-8"))
+
+    def test_corrected_csv_all_ordered_pairs(self):
+        import csv
+        from scriptorium.measured_pair_csv import CORRECTED_SCHEMA, SCHEMA as LEGACY_SCHEMA
+
+        for raw in self.snapshots():
+            keys = [b["key"] for b in json.loads(raw)["books"] if b["text_status"] == "measured"]
+            for left, right in permutations(keys, 2):
+                with self.subTest(left=left, right=right):
+                    report = pair.build_profile_comparison(raw, left, right)
+                    payload = pair.render_csv(report)
+                    self.assertTrue(payload.startswith("\ufeff"))
+                    self.assertTrue(payload.endswith("\r\n"))
+                    self.assertEqual(payload, pair.render_csv(report))
+                    rows = list(csv.DictReader(io.StringIO(payload[1:], newline="")))
+                    self.assertEqual(len(rows), 29)
+                    for actual, expected in zip(rows, report["rows"], strict=True):
+                        self.assertEqual(actual["schema"], CORRECTED_SCHEMA)
+                        self.assertEqual(actual["report_schema"], report["schema"])
+                        self.assertNotIn("profiles", actual)
+                        self.assertEqual(actual["source_text_included"], "false")
+                        for name in ("source_snapshot_git_blob_sha1", "snapshot_git_blob_sha1",
+                                     "profile_correction_evidence_url", "profile_relation",
+                                     "delta_policy", "metric_contract_id", "scientific_boundary",
+                                     "value_encoding"):
+                            self.assertEqual(actual[name], report[name])
+                        for side in ("left", "right"):
+                            book = report[side]
+                            self.assertEqual(json.loads(actual[side + "_profiles"]), book["profiles"])
+                            self.assertEqual(json.loads(actual[side + "_translator_json"]), book["translator"])
+                            for name in ("key", "candidate_id", "edition_id", "source_sha256",
+                                         "blob_sha1", "evidence_url", "original_language", "language"):
+                                self.assertEqual(actual[side + "_" + name], book[name])
+                        for name in ("id", "label", "unit", "definition_evidence", "compatibility_status",
+                                     "left_status", "right_status", "delta_unit", "left_value",
+                                     "right_value", "delta_right_minus_left"):
+                            self.assertEqual(actual[name], "" if expected[name] is None else expected[name])
+                        self.assertEqual(actual["dictionary_required"],
+                                         str(expected["dictionary_required"]).lower())
+                    if "anna" in (left, right):
+                        self.assertTrue(all(not row["delta_right_minus_left"] for row in rows))
+                    else:
+                        self.assertTrue(any(row["delta_right_minus_left"] for row in rows))
+                    historical = pair.render_csv(pair.build_comparison(raw, left, right))
+                    legacy = next(csv.DictReader(io.StringIO(historical[1:], newline="")))
+                    self.assertEqual(legacy["schema"], LEGACY_SCHEMA)
+                    self.assertIn("profiles", legacy)
+                    self.assertNotIn("left_profiles", legacy)
+
+    def test_corrected_csv_refusals_and_cli(self):
+        import csv
+        import tempfile
+        from pathlib import Path
+
+        raw = pair.packaged_snapshot()
+        report = pair.build_profile_comparison(raw, "anna", "beketova")
+        report["profile_relation"] = "SAME_PROFILE"
+        with self.assertRaises(ValueError):
+            pair.render_csv(report)
+        report["profile_relation"] = "MIXED_PROFILE"
+        report["rows"][0]["delta_right_minus_left"] = "1"
+        with self.assertRaises(ValueError):
+            pair.render_csv(report)
+        report["rows"][0]["delta_right_minus_left"] = None
+        report["rows"][0]["left_value"] = "=1+1"
+        with self.assertRaises(ValueError):
+            pair.render_csv(report)
+        report = pair.build_profile_comparison(raw, "anna", "beketova")
+        report["left"]["display_title"] = "@test"
+        first = next(csv.DictReader(io.StringIO(pair.render_csv(report)[1:], newline="")))
+        self.assertEqual(first["left_display_title"], "'@test")
+        report["source_text_included"] = True
+        with self.assertRaises(ValueError):
+            pair.render_csv(report)
+        for extra in ([], ["--expanded-beketova"]):
+            raw = self.snapshots()[bool(extra)]
+            args = ["measured-pair", "anna", "beketova", "--corrected-profiles", "--format", "csv"] + extra
+            expected = pair.render_csv(pair.build_profile_comparison(raw, "anna", "beketova")).encode("utf-8")
+            for encoding in ("utf-8", "cp1251"):
+                with io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline="\r\n") as stream:
+                    with contextlib.redirect_stdout(stream):
+                        self.assertEqual(cli.main(args), 0)
+                    stream.flush()
+                    self.assertEqual(stream.buffer.getvalue(), expected)
+            with tempfile.TemporaryDirectory() as directory:
+                dest = Path(directory) / "comparison.csv"
+                self.assertEqual(cli.main(args + ["--output", str(dest)]), 0)
+                self.assertEqual(dest.read_bytes(), expected)
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    cli.main(args + ["--output", str(dest)])
+                self.assertEqual(dest.read_bytes(), expected)

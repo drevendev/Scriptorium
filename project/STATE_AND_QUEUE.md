@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 740
+STATE_REVISION: 741
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-14
-LAST_RESULT: #802 merged at 7243a71d12e34680b800c9ecf0540c1b23d5661a; #794 follow-up: corrected measured-pair Markdown candidate.
+LAST_RESULT: #803 merged at 1caa770b3ead0394e05ab7e000c94d94cc945c7c; #794 follow-up: corrected measured-pair CSV candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CORRECTED-PAIR-MARKDOWN
+UNIT_ID: SCRIP-READER-CORRECTED-PAIR-CSV
 STATUS: PR_CANDIDATE
-BRANCH: reader-profile-pair-markdown-794
-BASE: 7243a71d12e34680b800c9ecf0540c1b23d5661a
+BRANCH: reader-profile-pair-csv-794
+BASE: 1caa770b3ead0394e05ab7e000c94d94cc945c7c
 
-ACCEPTANCE: #794: corrected Markdown uses the same pinned v2 pair builder, shows both snapshot identities and per-edition profiles before all 29 exact observations, suppresses mixed-profile deltas, preserves v1 Markdown and create-only behavior. Later exact-head acceptance; no public tags or scientific promotion.
+ACCEPTANCE: #794: corrected CSV uses the same pinned v2 pair builder, repeats both snapshot identities and per-edition profiles on all 29 exact observations, suppresses mixed-profile deltas, preserves v1 CSV, UTF-8 BOM / CRLF, and create-only behavior. Later exact-head acceptance; no public tags or scientific promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected pair Markdown | Verify both pinned snapshots, all ordered pairs, mixed-profile refusal of deltas, exact rows and CLI output | #802 merged; corrected CSV remains separate |
+| P1 | #794 corrected pair CSV | Verify both pinned snapshots, all ordered pairs, mixed-profile refusal of deltas, exact rows and CLI output | #803 merged; CSV candidate awaits independent acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

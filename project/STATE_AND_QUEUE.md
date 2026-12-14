@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 744
+STATE_REVISION: 745
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-14
-LAST_RESULT: #806 merged at dcca69ce706fc432e96a1208bec3b999e496c822; exact-head Reader and Pages push workflows succeeded. Corrected offline metric-neighbor candidate; later acceptance required.
+LAST_RESULT: #807 merged at f2556dc48c2d7c0aeae622bf91610cc16ce8cc4c; exact master Reader/Pages push runs succeeded. Candidate: opt-in metric-omission sensitivity; later acceptance required.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORRECTED-METRIC-NEIGHBORS
+UNIT_ID: SCRIP-NEIGHBOR-SENSITIVITY
 STATUS: PR_CANDIDATE
-BRANCH: feat-corrected-neighbor-report
-BASE: dcca69ce706fc432e96a1208bec3b999e496c822
+BRANCH: feat-neighbor-sensitivity
+BASE: f2556dc48c2d7c0aeae622bf91610cc16ce8cc4c
 
-ACCEPTANCE: #794: separate offline corrected same-profile neighbor rankings; exact historical observations unchanged, explicit pool/exclusions and no compatible Anna peers; verify all eleven anchors in both snapshots and refusal/replay tests. Historical browser untouched.
+ACCEPTANCE: #794 follow-on: exact three leave-one-metric-out rankings on both pinned snapshots, stable pool and ranges, legacy output unchanged, explicit unrankable state. No browser/corpus change.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected offline metric neighbors | Exact same-profile rankings for eleven anchors in both snapshots, refusal and installed CLI tests | Later exact-head acceptance; #806 merged |
+| P1 | #794 opt-in neighbor sensitivity | All three omissions for each rankable anchor, legacy output unchanged | Later exact-head acceptance; #807 merged |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

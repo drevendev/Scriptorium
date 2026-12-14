@@ -13,6 +13,7 @@ from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .reader_profile_snapshot import correct_snapshot
 
 SCHEMA = "scriptorium-measured-neighbors-v2"
+SENSITIVITY_SCHEMA = "scriptorium-measured-neighbors-sensitivity-v1"
 METRICS = (
     ("fantlab.dialogue.share_percent", "percent"),
     ("fantlab.general.mean_sentence_length_chars", "characters/sentence"),
@@ -31,7 +32,7 @@ def _decimal(value: Fraction) -> str:
         return format(Decimal(value.numerator) / Decimal(value.denominator), ".6f")
 
 
-def build_report(raw: bytes, anchor_key: str) -> dict:
+def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False) -> dict:
     """Rank only complete same-profile witnesses; historical numbers stay unchanged."""
     _books(raw)  # Existing pinned Reader/scientific contract.
     corrected = correct_snapshot(raw)
@@ -44,7 +45,7 @@ def build_report(raw: bytes, anchor_key: str) -> dict:
     pool = [b for b in books if b["profiles"] == anchor["profiles"]
             and all(v is not None for v in values[b["key"]])]
     report = {
-        "schema": SCHEMA,
+        "schema": SENSITIVITY_SCHEMA if sensitivity else SCHEMA,
         "source_snapshot_git_blob_sha1": git_blob(raw),
         "snapshot_git_blob_sha1": git_blob(corrected),
         "profile_correction_evidence_url": doc["profile_correction_evidence_url"],
@@ -64,6 +65,15 @@ def build_report(raw: bytes, anchor_key: str) -> dict:
         "neighbors": [],
         "status": "INSUFFICIENT_METRICS",
     }
+    if sensitivity:
+        report["sensitivity"] = {
+            "method": "Omit one metric at a time; retain the complete baseline pool and its ranges; "
+                      "equally weight the remaining two metrics. Descriptive, not confidence.",
+            "status": "NOT_RUN",
+            "folds": [],
+            "baseline_top1_retained_in_all_folds": None,
+            "baseline_top3_membership_retained_in_all_folds": None,
+        }
     if anchor not in pool:
         return report
     if len(pool) < 2:
@@ -77,11 +87,11 @@ def build_report(raw: bytes, anchor_key: str) -> dict:
     if not any(spans):
         report["status"] = "NO_VARIATION"
         return report
-    def distance(book):
-        return sum((abs(a - b) / span if span else Fraction(0)
-                    for a, b, span in zip(numbers[anchor_key], numbers[book["key"]], spans)),
-                   Fraction(0)) / len(METRICS)
-    ranked = sorted((b for b in pool if b is not anchor), key=distance)[:3]
+    def distance(book, indices=tuple(range(len(METRICS)))):
+        return sum((abs(numbers[anchor_key][j] - numbers[book["key"]][j]) / spans[j]
+                    if spans[j] else Fraction(0) for j in indices), Fraction(0)) / len(indices)
+    peers = [b for b in pool if b is not anchor]
+    ranked = sorted(peers, key=distance)[:3]
     report["status"] = "RANKED"
     report["neighbors"] = [
         {"edition": {**_identity(b), "profiles": b["profiles"]},
@@ -89,6 +99,26 @@ def build_report(raw: bytes, anchor_key: str) -> dict:
          "values": list(values[b["key"]])}
         for b in ranked
     ]
+    if sensitivity:
+        audit = report["sensitivity"]
+        baseline_keys = [b["key"] for b in ranked]
+        for omitted, (metric_id, _) in enumerate(METRICS):
+            indices = tuple(j for j in range(len(METRICS)) if j != omitted)
+            fold = {"omitted_metric_id": metric_id, "status": "NO_VARIATION", "neighbors": []}
+            if any(spans[j] for j in indices):
+                order = sorted(peers, key=lambda b: distance(b, indices))[:3]
+                fold["status"] = "RANKED"
+                fold["neighbors"] = [
+                    {"edition": {**_identity(b), "profiles": b["profiles"]},
+                     "distance": _decimal(distance(b, indices))} for b in order
+                ]
+            audit["folds"].append(fold)
+        complete = all(f["status"] == "RANKED" for f in audit["folds"])
+        audit["status"] = "COMPLETE" if complete else "PARTIAL"
+        if complete:
+            keys = [[n["edition"]["key"] for n in f["neighbors"]] for f in audit["folds"]]
+            audit["baseline_top1_retained_in_all_folds"] = all(k[0] == baseline_keys[0] for k in keys)
+            audit["baseline_top3_membership_retained_in_all_folds"] = all(set(k) == set(baseline_keys) for k in keys)
     return report
 
 
@@ -115,6 +145,22 @@ def render_markdown(report: dict) -> str:
     lines.append(row(anchor, [m["anchor_value"] for m in report["metrics"]], "anchor"))
     for neighbor in report["neighbors"]:
         lines.append(row(neighbor["edition"], neighbor["values"], neighbor["distance"]))
+    if "sensitivity" in report:
+        audit = report["sensitivity"]
+        lines += ["", "## Metric sensitivity", "", audit["method"], "",
+                  "Status: " + audit["status"], "",
+                  "| Omitted metric | Status | Ranked neighbors (distance) |",
+                  "| --- | --- | --- |"]
+        for fold in audit["folds"]:
+            names = "; ".join(name(n["edition"]) + " (" + n["distance"] + ")"
+                              for n in fold["neighbors"])
+            lines.append("| " + " | ".join([fold["omitted_metric_id"], fold["status"], names or "—"]) + " |")
+        def verdict(value):
+            return "NOT_RUN" if value is None else ("yes" if value else "no")
+        lines += ["", "Baseline first neighbor retained in all folds: " +
+                  verdict(audit["baseline_top1_retained_in_all_folds"]),
+                  "Baseline top-three membership retained in all folds (ignoring order): " +
+                  verdict(audit["baseline_top3_membership_retained_in_all_folds"])]
     return "\n".join(lines) + "\n"
 
 
@@ -122,12 +168,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Rank up to three measured editions with corrected compatible profiles.")
     parser.add_argument("anchor")
     parser.add_argument("--expanded-beketova", action="store_true")
+    parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
-        report = build_report(raw, args.anchor)
+        report = build_report(raw, args.anchor, sensitivity=args.sensitivity)
         output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                   if args.format == "json" else render_markdown(report))
         if args.output is None:

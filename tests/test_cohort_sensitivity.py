@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-from scriptorium.cohort_sensitivity import build_receipt, MEMBERS
+from scriptorium.cohort_sensitivity import build_receipt, build_corrected_receipt, MEMBERS, CORRECTED_VERSION
 
 
 class CohortSensitivityTests(unittest.TestCase):
@@ -44,6 +44,47 @@ class CohortSensitivityTests(unittest.TestCase):
             self.assertEqual(row["mean_per_work"], per_work)
             self.assertEqual(row["mean_per_author_group"], per_author)
             self.assertEqual(row["leave_one_author_group_out_range"], fold_range)
+
+    def test_corrected_cohort_exact_membership_and_independent_means(self):
+        from scriptorium.reader_snapshot import packaged_expanded_snapshot, git_blob
+        from scriptorium.reader_profile_snapshot import correct_snapshot
+        raw = (Path(__file__).resolve().parents[1] /
+               "scriptorium/data/evidence-snapshot.json").read_bytes()
+        expected = [
+            (5.108031, 5.139210, [5.036188, 5.227971]),
+            (72.435359, 72.511843, [67.788320, 74.816082]),
+            (41.662535, 39.662888, [36.397993, 42.122403]),
+            (141.685857, 141.010933, [138.777165, 144.972389]),
+            (43.252543, 44.403083, [40.927430, 47.482230]),
+        ]
+        for source in (raw, packaged_expanded_snapshot()):
+            with self.subTest(source=git_blob(source)):
+                report = build_corrected_receipt(source)
+                self.assertEqual(report["schema_version"], CORRECTED_VERSION)
+                self.assertEqual(report["source_snapshot_git_blob_sha1"], git_blob(source))
+                self.assertEqual(report["source_snapshot_sha256"], sha256(source).hexdigest())
+                corrected = correct_snapshot(source)
+                self.assertEqual(report["snapshot_sha256"], sha256(corrected).hexdigest())
+                self.assertEqual(report["corrected_snapshot_git_blob_sha1"], git_blob(corrected))
+                self.assertEqual({row["key"] for row in report["works"]}, set(MEMBERS) - {"anna"})
+                self.assertEqual([row["key"] for row in report["excluded_works"]], ["anna"])
+                self.assertEqual(report["excluded_works"][0]["profiles"]["metrics"], "scriptorium-metrics-v3")
+                self.assertEqual(report["source_metric_profiles"]["metrics"], "scriptorium-metrics-v4")
+                self.assertEqual(report["source_metric_profiles"]["punctuation"], "scriptorium-punctuation-v2")
+                self.assertFalse(report["scientific_boundary"]["public_release_ready"])
+                for row, (work, author, fold_range) in zip(report["metrics"], expected, strict=True):
+                    self.assertEqual((row["observed_works"], row["observed_author_groups"]), (7, 5))
+                    self.assertEqual(len(row["leave_one_work_out_means"]), 7)
+                    self.assertEqual(len(row["leave_one_author_group_out_means"]), 5)
+                    self.assertEqual(row["mean_per_work"], work)
+                    self.assertEqual(row["mean_per_author_group"], author)
+                    self.assertEqual(row["leave_one_author_group_out_range"], fold_range)
+                historical = self.build()
+                self.assertEqual(report["works"], [row for row in historical["works"] if row["key"] != "anna"])
+        with self.assertRaises(ValueError):
+            build_corrected_receipt(raw + b" ")
+        with self.assertRaises(ValueError):
+            build_corrected_receipt(correct_snapshot(raw))
 
     def test_order_invariance_and_source_free_projection(self):
         snapshot = deepcopy(self.snapshot)

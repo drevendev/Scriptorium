@@ -112,7 +112,21 @@ For each confirmed tag the report contains the exact sample size and source bind
 
 
 
-## Eight-work weighting sensitivity (separate diagnostic)
+## Cohort weighting sensitivity (separate diagnostic)
+
+Recommended same-profile preview: `scriptorium cohort-weighting --corrected-profiles --format html --output cohort-v2.html`. JSON is the default. The fixed seven-work v2 subset excludes Anna explicitly after applying the reviewed profile correction to either exact historical or expanded snapshot. It retains all seven original observations and five author groups, verifies the complete profile map, refuses modified input bytes and records both snapshot identities and the exclusion. There are 60 exclusion folds. It is not a new measurement, genre admission or public release.
+
+| Metric | Equal work weight | Equal author-group weight |
+| --- | ---: | ---: |
+| Characters/word | 5.108031 | 5.139210 |
+| Characters/sentence | 72.435359 | 72.511843 |
+| Dialogue share (%) | 41.662535 | 39.662888 |
+| Commas/1,000 words | 141.685857 | 141.010933 |
+| Dashes/1,000 words | 43.252543 | 44.403083 |
+
+### Historical v1 (mixed profiles; reproducibility only)
+
+The retained eight-work result includes Anna measured with metrics-v3 / punctuation-v1 despite the historical v4/v2 labels. Do not interpret these aggregates as same-profile evidence. The following commands and numeric results describe the historical contract.
 
 A private, source-free calculation can examine the effect of unequal author
 representation before admitting any real tag labels. From the checkout:
@@ -142,7 +156,7 @@ The default reuses the measured-pair snapshot's exact Git blob and profile check
 `--snapshot PATH` still accepts an explicitly supplied source-free snapshot under
 the existing diagnostic validation; it does not imply the supplied bytes are the
 bundled snapshot. The original module invocation remains supported. Both formats
-are byte-identical to the explicit invocation on the exact bundled bytes.
+are deterministic and identical to their corresponding explicit invocation on the exact bundled bytes. The historical HTML now displays the profile warning; historical JSON values and schema are retained.
 
 The self-contained private report compares both weights in five readable cards,
 shows both exclusion ranges and expands to all individual observations and 65

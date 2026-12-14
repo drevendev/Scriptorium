@@ -15,6 +15,7 @@ from statistics import fmean
 from .tag_profile import FEATURES, MIN_CHARS, _HASH, _PROFILE_ID, _read_json_object, _valid_profile_ids
 
 VERSION = "scriptorium-eight-work-weighting-v1"
+CORRECTED_VERSION = "scriptorium-seven-work-weighting-v2"
 MEMBERS = {
     "anna": ("leo-tolstoy", "Лев Толстой"),
     "resurrection": ("leo-tolstoy", "Лев Толстой"),
@@ -54,10 +55,37 @@ def _summarize(rows, metric):
 
 
 def build_receipt(snapshot, *, snapshot_sha256):
+    """Historical v1 diagnostic; its Anna-containing averages are not same-profile evidence."""
+    return _build_receipt(snapshot, snapshot_sha256=snapshot_sha256, members=MEMBERS,
+                          schema="scriptorium-ru-reader-v2", version=VERSION)
+
+
+def build_corrected_receipt(raw: bytes):
+    """Fixed seven-work subset of the exact reviewed historical or expanded snapshot."""
+    from .reader_profile_snapshot import correct_snapshot, SCHEMA
+    from .reader_snapshot import git_blob
+    corrected = correct_snapshot(raw)
+    snapshot = json.loads(corrected)
+    members = {key: value for key, value in MEMBERS.items() if key != "anna"}
+    report = _build_receipt(snapshot, snapshot_sha256=sha256(corrected).hexdigest(),
+                            members=members, schema=SCHEMA, version=CORRECTED_VERSION)
+    anna, = (book for book in snapshot["books"] if book["key"] == "anna")
+    if anna["profiles"] == report["source_metric_profiles"]:
+        raise ValueError("expected historical profile split")
+    report.update(source_snapshot_sha256=sha256(raw).hexdigest(),
+                  source_snapshot_git_blob_sha1=git_blob(raw),
+                  corrected_snapshot_git_blob_sha1=git_blob(corrected),
+                  profile_correction_evidence_url=snapshot["profile_correction_evidence_url"],
+                  excluded_works=[{"key": "anna", "reason": "incompatible historical measurement profile",
+                                   "profiles": anna["profiles"]}])
+    return report
+
+
+def _build_receipt(snapshot, *, snapshot_sha256, members, schema, version):
     """Measure weighting sensitivity; incomplete observations fail closed, not imputed."""
     if (type(snapshot_sha256) is not str or not _HASH.fullmatch(snapshot_sha256)
             or type(snapshot) is not dict
-            or snapshot.get("schema") != "scriptorium-ru-reader-v2"
+            or snapshot.get("schema") != schema
             or snapshot.get("scientific_claim") != "DIAGNOSTIC_ONLY"
             or snapshot.get("fantlab_input_identity") != "UNKNOWN"
             or type(snapshot.get("counts")) is not dict
@@ -74,18 +102,18 @@ def build_receipt(snapshot, *, snapshot_sha256):
         if type(book) is not dict or type(book.get("key")) is not str:
             raise ValueError("malformed edition")
         key = book["key"]
-        if key in MEMBERS:
+        if key in members:
             if key in selected:
                 raise ValueError("duplicate selected key")
             selected[key] = book
-    if set(selected) != set(MEMBERS):
+    if set(selected) != set(members):
         raise ValueError("incomplete selected cohort")
 
     rows = []
     profiles = None
     seen = {field: set() for field in ("candidate_id", "family_id", "source_sha256")}
     for key, book in sorted(selected.items()):
-        group, display_author = MEMBERS[key]
+        group, display_author = members[key]
         if (book.get("display_author") != display_author
                 or book.get("language") != "ru" or book.get("original_language") != "ru"
                 or "translator" not in book or book["translator"] is not None
@@ -128,7 +156,7 @@ def build_receipt(snapshot, *, snapshot_sha256):
                         ("candidate_id", "family_id", "edition_id", "source_sha256")},
                      "characters_including_spaces": chars, "observations": values})
     return {
-        "schema_version": VERSION, "snapshot_sha256": snapshot_sha256,
+        "schema_version": version, "snapshot_sha256": snapshot_sha256,
         "source_metric_profiles": profiles, "works": rows,
         "metrics": [_summarize(rows, metric) for metric in FEATURES],
         "scientific_boundary": {
@@ -145,6 +173,8 @@ def build_receipt(snapshot, *, snapshot_sha256):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, help="explicit source-free snapshot; defaults to the verified installed snapshot")
+    parser.add_argument("--corrected-profiles", action="store_true",
+                        help="use the pinned same-profile seven-work subset; exclude historical Anna explicitly")
     parser.add_argument("--format", choices=("json", "html"), default="json")
     parser.add_argument("--output", type=Path, help="exclusive-create local report destination")
     args = parser.parse_args(argv)
@@ -156,7 +186,10 @@ def main(argv=None):
             snapshot = json.loads(raw)
         else:
             raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
-        receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())
+        if args.corrected_profiles:
+            receipt = build_corrected_receipt(raw)
+        else:
+            receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())
         if args.format == "html":
             from .cohort_sensitivity_html import render_built_receipt
             rendered = render_built_receipt(receipt)

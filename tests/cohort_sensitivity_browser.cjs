@@ -14,46 +14,54 @@ async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "scriptorium-cohort-"));
   let browser;
   try {
-    const file = path.join(temp, "cohort.html");
-    const args = ["-m", "scriptorium.cohort_sensitivity", "--snapshot",
-      "scriptorium/data/evidence-snapshot.json"];
-    const expected = JSON.parse(execFileSync("python", args, {cwd:root, encoding:"utf8"}));
-    execFileSync("python", [...args, "--format", "html", "--output", file], {cwd:root});
-    fs.mkdirSync(evidence, {recursive:true});
-    const url = pathToFileURL(file).href;
     browser = await chromium.launch({headless:true});
-    for (const [label,width,height] of [["desktop",1024,768],["mobile",390,844]]) {
-      const page = await browser.newPage({viewport:{width,height}, javaScriptEnabled:false});
-      try {
-        const external = [];
-        page.on("request", req => {if(req.url() !== url) external.push(req.url());});
-        await page.goto(url, {waitUntil:"load"});
-        assert.match(await page.title(), /Private cohort weighting/);
-        assert.match(await page.locator(".notice").innerText(), /not a confirmed genre/);
-        assert.equal(await page.locator(".metric").count(), 5);
-        for (const [index,metric] of expected.metrics.entries()) {
-          const card = page.locator(".metric").nth(index);
-          assert.deepEqual(await card.locator(".means strong").allTextContents(),
-            [metric.mean_per_work.toFixed(6), metric.mean_per_author_group.toFixed(6)]);
-          assert.equal(await card.locator("tbody tr").count(),21);
-        }
-        await page.screenshot({path:path.join(evidence,"cohort-"+label+".png"),fullPage:true});
-        await page.keyboard.press("Tab");
-        assert.equal(await page.locator("summary").first().evaluate(n=>n===document.activeElement),true);
-        await page.keyboard.press("Enter");
-        assert.equal(await page.locator("details").first().getAttribute("open"),"");
-        assert.equal(await page.locator("details").first().locator("tbody tr").first().isVisible(),true);
-        const dims = await page.evaluate(()=>({
-          page:document.documentElement.scrollWidth, viewport:innerWidth,
-          cards:[...document.querySelectorAll(".metric")].map(n=>[n.scrollWidth,n.clientWidth])
-        }));
-        assert.ok(dims.page <= dims.viewport+2 && dims.cards.every(([w,c])=>w<=c+2),
-          label+": no horizontal overflow "+JSON.stringify(dims));
-        await page.screenshot({path:path.join(evidence,"cohort-"+label+"-expanded.png"),fullPage:true});
-        assert.deepEqual(external,[]);
-      } finally {await page.close();}
+    for (const corrected of [false,true]) {
+      const prefix = corrected ? "cohort-v2-" : "cohort-";
+      const file = path.join(temp, prefix + "report.html");
+      const args = ["-m", "scriptorium.cohort_sensitivity", "--snapshot",
+        "scriptorium/data/evidence-snapshot.json", ...(corrected ? ["--corrected-profiles"] : [])];
+      const expected = JSON.parse(execFileSync("python", args, {cwd:root, encoding:"utf8"}));
+      execFileSync("python", [...args, "--format", "html", "--output", file], {cwd:root});
+      fs.mkdirSync(evidence, {recursive:true});
+      const url = pathToFileURL(file).href;
+      for (const [label,width,height] of [["desktop",1024,768],["mobile",390,844]]) {
+        const page = await browser.newPage({viewport:{width,height}, javaScriptEnabled:false});
+        try {
+          const external = [];
+          page.on("request", req => {if(req.url() !== url) external.push(req.url());});
+          await page.goto(url, {waitUntil:"load"});
+          assert.match(await page.title(), /Private cohort weighting/);
+          assert.match(await page.locator(".notice").last().innerText(), /not a confirmed genre/);
+          assert.match(await page.locator(".notice").first().innerText(), corrected ? /Anna Karenina is explicitly excluded/ : /mix incompatible profiles/);
+          if (corrected) {
+            assert.ok((await page.locator("main").innerText()).includes(expected.corrected_snapshot_git_blob_sha1));
+            assert.ok((await page.locator("main").innerText()).includes(expected.source_snapshot_git_blob_sha1));
+          }
+          assert.equal(await page.locator(".metric").count(), 5);
+          for (const [index,metric] of expected.metrics.entries()) {
+            const card = page.locator(".metric").nth(index);
+            assert.deepEqual(await card.locator(".means strong").allTextContents(),
+              [metric.mean_per_work.toFixed(6), metric.mean_per_author_group.toFixed(6)]);
+            assert.equal(await card.locator("tbody tr").count(), corrected ? 19 : 21);
+          }
+          await page.screenshot({path:path.join(evidence,prefix+label+".png"),fullPage:true});
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator("summary").first().evaluate(n=>n===document.activeElement),true);
+          await page.keyboard.press("Enter");
+          assert.equal(await page.locator("details").first().getAttribute("open"),"");
+          assert.equal(await page.locator("details").first().locator("tbody tr").first().isVisible(),true);
+          const dims = await page.evaluate(()=>({
+            page:document.documentElement.scrollWidth, viewport:innerWidth,
+            cards:[...document.querySelectorAll(".metric")].map(n=>[n.scrollWidth,n.clientWidth])
+          }));
+          assert.ok(dims.page <= dims.viewport+2 && dims.cards.every(([w,c])=>w<=c+2),
+            label+": no horizontal overflow "+JSON.stringify(dims));
+          await page.screenshot({path:path.join(evidence,prefix+label+"-expanded.png"),fullPage:true});
+          assert.deepEqual(external,[]);
+        } finally {await page.close();}
+      }
     }
-    console.log("Private cohort report: five exact means pairs, desktop/mobile, keyboard disclosure, no external requests.");
+    console.log("Historical and corrected private cohort reports: five exact means pairs each, desktop/mobile, keyboard disclosure, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

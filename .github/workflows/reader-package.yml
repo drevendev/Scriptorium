@@ -7,6 +7,7 @@ on:
       - "scriptorium/**"
       - "tests/**"
       - "tools/reader_package_smoke.py"
+      - "tools/reader_csv_platform_smoke.py"
       - "docs/LEXICAL_PAIRS_OFFLINE.md"
       - "assets/grin-lexical-diagnostic.json"
       - "assets/bely-tolstoy-lexical-diagnostic.json"
@@ -22,6 +23,7 @@ on:
       - "scriptorium/**"
       - "tests/**"
       - "tools/reader_package_smoke.py"
+      - "tools/reader_csv_platform_smoke.py"
       - "docs/LEXICAL_PAIRS_OFFLINE.md"
       - "assets/grin-lexical-diagnostic.json"
       - "assets/bely-tolstoy-lexical-diagnostic.json"
@@ -65,6 +67,12 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/reader-venv/bin/python" -I "$GITHUB_WORKSPACE/tools/reader_package_smoke.py" "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/reader-venv/bin/scriptorium" --help
+      - name: Check installed CSV bytes outside checkout (Linux control)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/reader-venv/bin/python" -I "$GITHUB_WORKSPACE/tools/reader_csv_platform_smoke.py" --cli "$RUNNER_TEMP/reader-venv/bin/scriptorium"
       - name: Verify bundled author rhythm from outside checkout
         shell: bash
         run: |
@@ -206,3 +214,35 @@ jobs:
           path: ${{ runner.temp }}/lexical-pairs-offline/
           if-no-files-found: error
           retention-days: 7
+
+  windows-csv:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Preserve Git blob line endings on this runner
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.13"
+      - name: Record platform and verify immutable catalogue
+        run: |
+          python -c "import platform,sys; print(platform.platform(),sys.version)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -p test_expanded_catalog_csv.py -v
+      - name: Build and install Reader without runtime dependencies
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $wheels = @(Get-ChildItem dist/*.whl)
+          if ($wheels.Count -ne 1) { throw "Expected one wheel" }
+          python -m venv "$env:RUNNER_TEMP/reader-windows-venv"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/reader-windows-venv/Scripts/python.exe" -m pip --disable-pip-version-check --isolated install --no-index --no-deps $wheels[0].FullName
+      - name: Check installed CSV bytes outside checkout
+        run: |
+          Set-Location "$env:RUNNER_TEMP"
+          & "$env:RUNNER_TEMP/reader-windows-venv/Scripts/python.exe" -I "$env:GITHUB_WORKSPACE/tools/reader_csv_platform_smoke.py" --cli "$env:RUNNER_TEMP/reader-windows-venv/Scripts/scriptorium.exe"

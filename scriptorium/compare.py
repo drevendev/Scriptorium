@@ -268,6 +268,25 @@ def validate_report(report: object) -> None:
     if words + punctuation_events > length:
         raise CompareError("word and punctuation event totals exceed normalized source")
 
+    # A compound event can require more than one character even when its
+    # raw_count and derived rate are both internally consistent. For the
+    # current greedy scanner, ?…/!… and ?! require at least two characters,
+    # and !!! requires three. Ellipsis alone can be one character (U+2026).
+    # Do not impose these version-specific widths on unknown future profiles.
+    if all(profiles[key] == canonical["profiles"][key]
+           for key in ("normalization", "metrics", "punctuation")):
+        extra_characters = sum(
+            rows[f"fantlab.punctuation.{key}.per_1000_words"]["raw_count"] * extra
+            for key, extra in (
+                ("question_ellipsis", 1),
+                ("exclamation_ellipsis", 1),
+                ("triple_exclamation", 2),
+                ("question_exclamation", 1),
+            )
+        )
+        if words + punctuation_events + extra_characters > length:
+            raise CompareError("compound punctuation exceeds normalized character budget")
+
     if dictionary is None:
         if any(rows[mid]["value"] is not None for mid in _DICTIONARY_METRICS):
             raise CompareError("dictionary-dependent value without dictionary")

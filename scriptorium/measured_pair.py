@@ -384,13 +384,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expanded-beketova", action="store_true",
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
     parser.add_argument("--corrected-profiles", action="store_true",
-                        help="version 2 JSON, HTML or Markdown with corrected profiles; mixed-profile deltas omitted")
+                        help="version 2 JSON, HTML, Markdown or CSV with corrected profiles; mixed-profile deltas omitted")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    if args.corrected_profiles and (args.format not in ("json", "html", "markdown") or args.list):
-        parser.error("--corrected-profiles requires a pair and --format json, html or markdown")
+    if args.corrected_profiles and args.list:
+        parser.error("--corrected-profiles requires a pair")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:

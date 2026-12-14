@@ -308,16 +308,31 @@ def analyze_vocabulary(
     dictionary-dependent FantLab fields are ``None`` rather than guessed.
     """
 
+    def lexemes() -> Iterator[str]:
+        yield from _iter_vocabulary_lexemes(text)
+
+    return _analyze_vocabulary_lexemes(
+        lexemes(), dictionary_words=dictionary_words, dictionary_profile=dictionary_profile
+    )
+
+
+def _analyze_vocabulary_lexemes(
+    lexemes: Iterable[str],
+    *,
+    dictionary_words: Iterable[str] | None = None,
+    dictionary_profile: str | None = None,
+) -> dict[str, object]:
+    """Aggregate a single stream of already normalized v1 lexical identities."""
     dictionary, dependency = _resolve_dictionary_dependency(dictionary_words, dictionary_profile)
 
     if dictionary is None:
-        unique_count = len(frozenset(_iter_vocabulary_lexemes(text)))
+        unique_count = len(frozenset(lexemes))
         active_dictionary = None
         active_nondictionary = None
         uasz = {size: None for size in UASZ_WINDOW_SIZES}
     else:
         active_dictionary, active_nondictionary, uasz = _dictionary_vocabulary_summary(
-            _iter_vocabulary_lexemes(text), dictionary, UASZ_WINDOW_SIZES
+            lexemes, dictionary, UASZ_WINDOW_SIZES
         )
         unique_count = active_dictionary + active_nondictionary
 

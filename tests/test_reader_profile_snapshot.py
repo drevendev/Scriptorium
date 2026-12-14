@@ -80,7 +80,8 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
             row = next(r for r in report["rows"] if r["id"] == "fantlab.punctuation.dash.per_1000_words")
             self.assertEqual(row["left_value"], "46.57370488346364")
             self.assertIsNone(row["delta_right_minus_left"])
-        for bad in (args, args + ["--format", "csv"], ["measured-pair", "--list", "--format", "json"]):
+        for bad in (args + ["--format", "csv"], ["measured-pair", "--list", "--format", "json"],
+                    ["measured-pair", "--list"], ["measured-pair", "anna", "anna"]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
                 cli.main(bad + ["--corrected-profiles"])
             self.assertEqual(exc.exception.code, 2)
@@ -148,3 +149,62 @@ class CorrectedReaderProfilesTests(unittest.TestCase):
             self.assertIn("scriptorium-metrics-v3", html)
             self.assertIn("scriptorium-metrics-v4", html)
             self.assertIn("M2: 0/5", html)
+
+    def test_corrected_markdown_all_ordered_pairs(self):
+        for raw in self.snapshots():
+            keys = [b["key"] for b in json.loads(raw)["books"] if b["text_status"] == "measured"]
+            for left, right in permutations(keys, 2):
+                with self.subTest(left=left, right=right):
+                    report = pair.build_profile_comparison(raw, left, right)
+                    markdown = pair.render_markdown(report)
+                    self.assertEqual(markdown, pair.render_markdown(report))
+                    header, table = markdown.split("| Показатель |", 1)
+                    for key in ("schema", "metric_contract_id", "profile_relation",
+                                "source_snapshot_git_blob_sha1", "snapshot_git_blob_sha1",
+                                "profile_correction_evidence_url"):
+                        self.assertIn(report[key], header)
+                    for side in ("left", "right"):
+                        b = report[side]
+                        for k, v in b["profiles"].items():
+                            self.assertIn(f"{k}: `{v}`", header)
+                        self.assertIn(b["source_sha256"], header)
+                        self.assertIn(b["edition_id"], header)
+                    rows = [line for line in table.splitlines()[2:] if line.startswith("| ")]
+                    self.assertEqual(len(rows), 29)
+                    for line, row in zip(rows, report["rows"], strict=True):
+                        lv = row["left_value"] if row["left_value"] is not None else row["left_status"]
+                        rv = row["right_value"] if row["right_value"] is not None else row["right_status"]
+                        delta = row["delta_right_minus_left"]
+                        d = "—" if delta is None else (
+                            ("+" if Decimal(delta) > 0 else "") + delta + f" ({row['delta_unit']})")
+                        self.assertEqual(line, f"| {row['label']} | {row['unit']} | {lv} | {rv} | {d} |")
+                    self.assertIn("M2: 0/5", header)
+                    if "anna" in (left, right):
+                        self.assertIn("разности отключены", header)
+                        self.assertTrue(all(r["delta_right_minus_left"] is None for r in report["rows"]))
+                    else:
+                        self.assertIn("разности описательные", header)
+                        self.assertTrue(any(r["delta_right_minus_left"] is not None for r in report["rows"]))
+                    historical = pair.render_markdown(pair.build_comparison(raw, left, right))
+                    self.assertNotIn("MIXED_PROFILE", historical)
+                    self.assertNotIn("SAME_PROFILE", historical)
+
+    def test_corrected_markdown_cli_and_create_only(self):
+        from pathlib import Path
+        import tempfile
+
+        for extra in ([], ["--expanded-beketova"]):
+            raw = self.snapshots()[bool(extra)]
+            args = ["measured-pair", "anna", "beketova", "--corrected-profiles"] + extra
+            expected = pair.render_markdown(pair.build_profile_comparison(raw, "anna", "beketova"))
+            for format_args in ([], ["--format", "markdown"]):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(cli.main(args + format_args), 0)
+                self.assertEqual(out.getvalue(), expected)
+            with tempfile.TemporaryDirectory() as directory:
+                dest = Path(directory) / "comparison.md"
+                self.assertEqual(cli.main(args + ["--output", str(dest)]), 0)
+                self.assertEqual(dest.read_bytes(), expected.encode("utf-8"))
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    cli.main(args + ["--output", str(dest)])
+                self.assertEqual(dest.read_bytes(), expected.encode("utf-8"))

@@ -69,14 +69,21 @@ def normalize_dictionary_lexemes(words: Iterable[str]) -> frozenset[str]:
 
 
 def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:
-    """Return a stable digest for a normalized dictionary lexeme set."""
-
-    canonical = json.dumps(
-        sorted(set(_iter_dictionary_words(dictionary_lexemes))),
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return sha256(canonical).hexdigest()
+    """Return the v1 digest without materializing the complete JSON byte string."""
+    ordered = sorted(set(_iter_dictionary_words(dictionary_lexemes)))
+    digest = sha256(b"[")
+    batch_size = 1024
+    for start in range(0, len(ordered), batch_size):
+        if start:
+            digest.update(b",")
+        batch = json.dumps(
+            ordered[start:start + batch_size],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        digest.update(batch[1:-1].encode("utf-8"))
+    digest.update(b"]")
+    return digest.hexdigest()
 
 
 def _iter_rolling_unique_counts(

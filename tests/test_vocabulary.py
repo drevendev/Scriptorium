@@ -149,6 +149,66 @@ class VocabularyTests(unittest.TestCase):
             dictionary_lexemes_sha256(reversed(sorted(dictionary))),
         )
 
+    def test_dictionary_digest_matches_original_canonical_json_across_batches(self):
+        from hashlib import sha256
+
+        random = Random(437)
+        alphabet = (
+            "а", "Ё", "𐐷", "e\u0301", "é", '"', "\\", "\n",
+            "\x00", "\t", "\u2028", ",", "[", "]", "",
+        )
+        for length in (0, 1, 2, 20, 1023, 1024, 1025, 2048, 2049, 8000):
+            words = [
+                "".join(random.choices(alphabet, k=6)) + str(i)
+                for i in range(length)
+            ]
+            words += words[:10]
+            random.shuffle(words)
+            expected = sha256(json.dumps(
+                sorted(set(words)), ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")).hexdigest()
+            for factory in (list, tuple, set, frozenset, iter):
+                with self.subTest(length=length, factory=factory):
+                    self.assertEqual(dictionary_lexemes_sha256(factory(words)), expected)
+
+    def test_dictionary_digest_serializes_bounded_batches(self):
+        from hashlib import sha256
+
+        words = [f"слово{i:06d}" for i in range(4097)]
+        expected = sha256(json.dumps(
+            words, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")).hexdigest()
+        original_dumps = json.dumps
+        batch_lengths = []
+
+        def observe_batch(value, **kwargs):
+            batch_lengths.append(len(value))
+            return original_dumps(value, **kwargs)
+
+        with patch("scriptorium.vocabulary.json.dumps", side_effect=observe_batch):
+            self.assertEqual(dictionary_lexemes_sha256(iter(words)), expected)
+        self.assertEqual(sum(batch_lengths), len(words))
+        self.assertTrue(all(0 < size <= 1024 for size in batch_lengths))
+
+    def test_dictionary_digest_keeps_single_pass_and_strict_utf8(self):
+        class OneShot:
+            started = False
+
+            def __iter__(self):
+                if self.started:
+                    raise AssertionError("dictionary consumed twice")
+                self.started = True
+                return iter(("ёж", "кот", "ёж"))
+
+        self.assertEqual(
+            dictionary_lexemes_sha256(OneShot()),
+            dictionary_lexemes_sha256(["кот", "ёж"]),
+        )
+        with self.assertRaises(UnicodeEncodeError):
+            dictionary_lexemes_sha256(
+                [f"а{i:06d}" for i in range(1025)] + ["\ud800"]
+            )
+
     def test_dictionary_unicode_composition_has_one_identity_and_digest(self):
         composed = normalize_dictionary_lexemes(["ёж"])
         decomposed = normalize_dictionary_lexemes(["е\u0308ж"])

@@ -157,11 +157,19 @@ def _availability_summary(report: dict) -> str:
 
 
 def render_markdown(report: dict) -> str:
+    corrected = report["schema"] == "scriptorium-measured-pair-v2"
     lines = ["# Scriptorium — сравнение измеренных изданий", "",
              "Описательные измерения, не рейтинг качества, не эффект автора или переводчика.",
              "Исходный текст FantLab неизвестен; M2: 0/5.", "",
              "Разность = правое минус левое. Доли — в процентных пунктах. "
              "Абсолютные количества показаны без разности.", ""]
+    if corrected:
+        relation = report["profile_relation"]
+        lines += [f"**{relation}** — " +
+                  ("Разные версии алгоритмов. Числа сохранены; разности отключены."
+                   if relation == "MIXED_PROFILE" else
+                   "Версии алгоритмов совпадают; разности описательные, не доказательство паритета."),
+                  f"[Основание исправления профиля]({report['profile_correction_evidence_url']})", ""]
     for side, label in (("left", "Левое"), ("right", "Правое")):
         b = report[side]
         translator = b["translator"]
@@ -169,6 +177,12 @@ def render_markdown(report: dict) -> str:
         lines += [f"**{label}: {b['display_author']} — {b['display_title']}** ({name})",
                   f"- Издание: `{b['edition_id']}`; SHA-256: `{b['source_sha256']}`.",
                   f"- [Источник измерений]({b['evidence_url']})", ""]
+        if corrected:
+            lines += ["Версии профиля: " + "; ".join(
+                f"{k}: `{v}`" for k, v in b["profiles"].items()) + ".", ""]
+    if corrected:
+        lines += [f"Формат: `{report['schema']}`; контракт: `{report['metric_contract_id']}`.",
+                  f"Исходный снимок: `{report['source_snapshot_git_blob_sha1']}`.", ""]
     lines += [f"Снимок: `{report['snapshot_git_blob_sha1']}`.", "",
               _availability_summary(report), "",
               "| Показатель | Единица | Левое | Правое | Разность (единица) |",
@@ -370,13 +384,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expanded-beketova", action="store_true",
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
     parser.add_argument("--corrected-profiles", action="store_true",
-                        help="version 2 JSON or HTML with corrected profiles; mixed-profile deltas omitted")
+                        help="version 2 JSON, HTML or Markdown with corrected profiles; mixed-profile deltas omitted")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    if args.corrected_profiles and (args.format not in ("json", "html") or args.list):
-        parser.error("--corrected-profiles requires a pair and --format json or html")
+    if args.corrected_profiles and (args.format not in ("json", "html", "markdown") or args.list):
+        parser.error("--corrected-profiles requires a pair and --format json, html or markdown")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:

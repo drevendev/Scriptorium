@@ -443,6 +443,42 @@ class LocalComparisonTests(unittest.TestCase):
                     with self.assertRaises(compare.CompareError):
                         compare.validate_report(invalid)
 
+    def test_compound_punctuation_minimum_widths(self):
+        # Actual greedy scanner: both Unicode and ASCII ellipses, every
+        # multi-character event, lexical hyphens, and wordless inputs.
+        for body in ("а?!б", "а?…б", "а?..б", "а!…б", "а!..б", "а!!!б",
+                     "а…б", "а...б", "?!", "?…", "!…", "!!!", "…", "кто-то?!"):
+            with self.subTest(valid=body):
+                compare.validate_report(build_local_analysis(body.encode("utf-8")))
+
+        # The old one-character-per-event bound accepts these: two word
+        # tokens and one event fit three source characters. Reassigning
+        # the comma to a compound cannot fit, despite exact derived rates.
+        for name in ("question_ellipsis", "exclamation_ellipsis",
+                     "triple_exclamation", "question_exclamation"):
+            with self.subTest(forged=name):
+                artifact = build_local_analysis("а,б".encode("utf-8"))
+                prefix = "fantlab.punctuation."
+                comma = artifact["metrics"][prefix + "comma.per_1000_words"]
+                comma.update(raw_count=0, value=0.0)
+                compound = artifact["metrics"][prefix + name + ".per_1000_words"]
+                compound.update(raw_count=1, value=500.0)
+                with self.assertRaisesRegex(compare.CompareError, "compound punctuation"):
+                    compare.validate_report(artifact)
+                with self.assertRaises(compare.CompareError):
+                    compare.build_comparison(artifact, self.b)
+
+                # Keep the new width assumption limited to known profiles.
+                artifact["analyzer"]["profiles"]["punctuation"] = "future-punctuation"
+                compare.validate_report(artifact)
+
+        # Wordless reports have null rates but still consume source glyphs.
+        artifact = build_local_analysis(b"!")
+        artifact["metrics"]["fantlab.punctuation.exclamation.per_1000_words"]["raw_count"] = 0
+        artifact["metrics"]["fantlab.punctuation.triple_exclamation.per_1000_words"]["raw_count"] = 1
+        with self.assertRaisesRegex(compare.CompareError, "compound punctuation"):
+            compare.validate_report(artifact)
+
     def test_punctuation_rates_are_unavailable_without_words(self):
         punctuation_only = build_local_analysis("?! ... —".encode("utf-8"))
         self.assertEqual(punctuation_only["metrics"]["fantlab.general.words"]["value"], 0)

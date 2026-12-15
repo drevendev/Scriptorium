@@ -54,8 +54,37 @@ async function inspect(page, url, expected, label) {
     assert.equal(await table.locator("caption").textContent(),t.caption);
     assert.deepEqual(await table.locator("thead th[scope=col]").allTextContents(),t.headers);
     assert.deepEqual(await table.locator("tbody tr").evaluateAll(rs=>rs.map(r=>
-      Array.from(r.children,c=>c.textContent))),t.rows);
+      Array.from(r.children,c=>c.querySelector(".cell-value")?.textContent ?? c.textContent))),t.rows);
     assert.equal(await table.locator("tbody th[scope=row]").count(),t.rows.length);
+    const stacked = t.caption === wanted[0].caption || t.caption.startsWith("Exact normalization ranges");
+    assert.equal(await table.getAttribute("class"),stacked?"stacked-table":"ranking-table");
+    assert.equal(await table.getAttribute("role"),"table");
+    if (stacked) {
+      const narrow = label.endsWith("-mobile") || label.endsWith("-narrow");
+      const layouts = await table.locator("tbody tr").evaluateAll(rs=>rs.map(r=>({
+        row:getComputedStyle(r).display,
+        width:r.getBoundingClientRect().width,
+        heading:r.firstElementChild.getBoundingClientRect().width,
+        cells:Array.from(r.querySelectorAll("td"),c=>({
+          display:getComputedStyle(c).display,
+          label:c.querySelector(".mobile-label").textContent,
+          hidden:c.querySelector(".mobile-label").getAttribute("aria-hidden"),
+          labelDisplay:getComputedStyle(c.querySelector(".mobile-label")).display,
+          valueWidth:c.querySelector(".cell-value").getBoundingClientRect().width
+        }))
+      })));
+      for (const row of layouts) {
+        assert.deepEqual(row.cells.map(c=>c.label),t.headers.slice(1));
+        assert.ok(row.cells.every(c=>c.hidden==="true"));
+        assert.equal(row.row,narrow?"block":"table-row");
+        assert.ok(row.cells.every(c=>c.labelDisplay===(narrow?"block":"none")));
+        if(narrow) {
+          assert.ok(row.heading>=row.width-3,label+": full-width edition/metric name");
+          assert.ok(row.cells.every(c=>c.display==="grid" && c.valueWidth>=130),
+            label+": insufficient room for exact numeric values "+JSON.stringify(row));
+        }
+      }
+    }
   }
   const mainText = await page.locator("main").textContent();
   for (const fragment of [expected.status,expected.snapshot_git_blob_sha1,

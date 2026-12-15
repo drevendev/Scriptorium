@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 746
+STATE_REVISION: 747
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-14
-LAST_RESULT: #808 merged at ce027ea690784a977f457d03d7cea1f39f3435ae; exact master Reader/Pages push runs 49301912278/49301912262 succeeded. Candidate: #809 native Windows installed CSV byte check with matching Linux control; later acceptance required.
+LAST_COMMITTED_RUN_AT: 2026-12-15
+LAST_RESULT: #810 merged at bc3ecdb8c6fe37a4b762e241148db74263604371; #809 closed; exact master Reader package run 49413213947 succeeded. Candidate: shared scalar general/vocabulary token pass, distinct later acceptance required.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CSV-WINDOWS-809
+UNIT_ID: SCRIP-METRIC-SHARED-TOKEN-PASS
 STATUS: PR_CANDIDATE
-BRANCH: ci-reader-csv-windows-809
-BASE: ce027ea690784a977f457d03d7cea1f39f3435ae
+BRANCH: perf-scalar-word-vocabulary
+BASE: bc3ecdb8c6fe37a4b762e241148db74263604371
 
-ACCEPTANCE: #809: preserve pinned checkout bytes; run existing catalogue regression and a fresh installed wheel on native Windows. Match binary stdout with file output for analysis and measured-pair v1/v2 under UTF-8/CP1251; retain BOM/LF/CRLF, quoted Unicode, 29 unique rows and mixed-profile blank deltas. Same smoke on Linux. No required-check policy changes. Record runner duration before later acceptance.
+ACCEPTANCE: share one token stream for scalar word count/length and vocabulary; preserve surface-form normalization, explicit dictionary identity and every metric value, including complete UASZ windows and missingness. Keep the independent punctuation-v2 hyphen scan. Focused Python 3.13.5 wheel-based regressions passed; 3,042 baseline/candidate serialized artifacts matched. Full exact-head CI and later acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #809 installed CSV platform check | Native Windows and Linux exact byte smoke, negative controls and runner duration | Later exact-head acceptance; #808 merged |
+| P1 | Shared scalar word/vocabulary token pass | One general/vocabulary scan, identical artifacts, dictionary refusal and complete-window regressions | Later exact-head acceptance; #810 merged |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

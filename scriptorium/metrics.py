@@ -19,7 +19,7 @@ from .dialogue import (
     _iter_paragraph_spans,
 )
 from .text import NORMALIZATION_PROFILE, _iter_sentence_spans, _iter_word_tokens, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, analyze_vocabulary
+from .vocabulary import VOCABULARY_PROFILE, _analyze_vocabulary_lexemes, normalize_lexeme
 
 
 METRIC_PROFILE: Final = "scriptorium-metrics-v4"
@@ -165,9 +165,19 @@ def analyze_deterministic_metrics(
 
     normalized = normalize_text(text)
     word_count = word_characters = 0
-    for token in _iter_word_tokens(normalized):
-        word_count += 1
-        word_characters += len(token.text)
+
+    def counted_lexemes() -> Iterator[str]:
+        nonlocal word_count, word_characters
+        for token in _iter_word_tokens(normalized):
+            word_count += 1
+            word_characters += len(token.text)
+            yield normalize_lexeme(token.text)
+
+    vocabulary = _analyze_vocabulary_lexemes(
+        counted_lexemes(),
+        dictionary_words=dictionary_words,
+        dictionary_profile=dictionary_profile,
+    )
     sentence_characters, sentence_count = _sentence_totals((normalized,))
 
     narration_characters = narration_count = 0
@@ -187,11 +197,6 @@ def analyze_deterministic_metrics(
             narration_characters += characters
             narration_count += count
     non_whitespace_characters = _non_whitespace_count(normalized)
-    vocabulary = analyze_vocabulary(
-        normalized,
-        dictionary_words=dictionary_words,
-        dictionary_profile=dictionary_profile,
-    )
 
     metrics: dict[str, dict[str, object]] = {
         "fantlab.general.characters": _metric(len(normalized), "fantlab.general.characters"),

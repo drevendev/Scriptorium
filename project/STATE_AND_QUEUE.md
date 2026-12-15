@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 747
+STATE_REVISION: 748
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-15
-LAST_RESULT: #810 merged at bc3ecdb8c6fe37a4b762e241148db74263604371; #809 closed; exact master Reader package run 49413213947 succeeded. Candidate: shared scalar general/vocabulary token pass, distinct later acceptance required.
+LAST_RESULT: #811 merged at 0060bae9cac9c0800c296505347cd11690b8a114; exact master Reader 49433753505 and Pages 49433753632 succeeded. Candidate: local-neighbor lexical hyphen stream; distinct later acceptance required.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-SHARED-TOKEN-PASS
+UNIT_ID: SCRIP-METRIC-LOCAL-HYPHEN-STREAM
 STATUS: PR_CANDIDATE
-BRANCH: perf-scalar-word-vocabulary
-BASE: bc3ecdb8c6fe37a4b762e241148db74263604371
+BRANCH: perf-hyphen-local-neighbors
+BASE: 0060bae9cac9c0800c296505347cd11690b8a114
 
-ACCEPTANCE: share one token stream for scalar word count/length and vocabulary; preserve surface-form normalization, explicit dictionary identity and every metric value, including complete UASZ windows and missingness. Keep the independent punctuation-v2 hyphen scan. Focused Python 3.13.5 wheel-based regressions passed; 3,042 baseline/candidate serialized artifacts matched. Full exact-head CI and later acceptance required.
+ACCEPTANCE: lexical ASCII hyphen offsets equal the text-v1 tokenizer oracle, including Unicode numbers, combining marks, normalization and consecutive hyphens; retain the greedy punctuation-v2 scanner and bounded auxiliary memory. Standalone Python 3.13.5 differential: 113,111 inputs and 1,114,112 character predicate checks passed; sparse/dense offset scan timing improved on synthetic text. Full package regression and distinct later CI acceptance pending; local checkout DNS unavailable.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Shared scalar word/vocabulary token pass | One general/vocabulary scan, identical artifacts, dictionary refusal and complete-window regressions | Later exact-head acceptance; #810 merged |
+| P1 | Local-neighbor lexical hyphen stream | Exact token-oracle offsets, unchanged punctuation/metric artifacts, no full word scan, bounded memory | Later exact-head acceptance; #811 merged and integration green |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

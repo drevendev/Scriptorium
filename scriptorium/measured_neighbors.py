@@ -147,7 +147,8 @@ def render_markdown(report: dict) -> str:
              "", "| Edition | Dialogue (%) | Sentence (characters) | Commas / 1000 words | Distance |",
              "| --- | ---: | ---: | ---: | ---: |"]
     if "anna_current_receipt_url" in report:
-        lines[lines.index("Profile correction: " + report["profile_correction_evidence_url"]) + 1:lines.index("Profile correction: " + report["profile_correction_evidence_url"]) + 1] = [
+        evidence_end = lines.index("Profile correction: " + report["profile_correction_evidence_url"]) + 1
+        lines[evidence_end:evidence_end] = [
             "Current Anna receipt: " + report["anna_current_receipt_url"],
             "Current Anna receipt blob: " + report["anna_current_receipt_git_blob_sha1"],
             "Snapshot mode: current Anna replay (not historical measurements).",

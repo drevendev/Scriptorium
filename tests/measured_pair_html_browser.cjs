@@ -13,7 +13,7 @@ const cli = ["-c", "from scriptorium.measured_pair import main; raise SystemExit
 const fields = ["fantlab.general.mean_word_length_chars",
   "fantlab.general.mean_sentence_length_chars", "fantlab.dialogue.share_percent"];
 
-async function inspect(page, url, label, expected) {
+async function inspect(page, url, label, expected, prefix = "") {
   const unexpected = [];
   page.on("request", r => {if (r.url() !== url) unexpected.push(r.url());});
   await page.goto(url, {waitUntil:"load"});
@@ -85,18 +85,40 @@ async function inspect(page, url, label, expected) {
     }
   }
   assert.equal(await page.locator("script,link,img,iframe,object,embed,form").count(), 0);
+  const current = expected.schema === "scriptorium-measured-pair-v3";
+  const evidenceLinks = current ? [expected.profile_correction_evidence_url,
+    expected.anna_current_receipt_url] : [];
   assert.deepEqual(await page.locator("a[href]").evaluateAll(ns=>ns.map(n=>n.getAttribute("href"))),
-    [expected.left.evidence_url, expected.right.evidence_url]);
+    [...evidenceLinks, expected.left.evidence_url, expected.right.evidence_url]);
+  if (current) {
+    assert.match(await page.locator("#profile-relation").innerText(), /SAME_PROFILE/);
+    const provenance = page.locator("#current-anna-evidence");
+    assert.ok(await provenance.isVisible());
+    assert.match(await provenance.innerText(), /7a6c6fd90f90be42465638017ab4872a54029463/);
+    assert.equal(await provenance.locator("a").getAttribute("href"), expected.anna_current_receipt_url);
+    const dash = expected.rows.find(r=>r.id==="fantlab.punctuation.dash.per_1000_words");
+    assert.equal(dash.left_value,"40.59281699448318");
+  } else {
+    assert.equal(await page.locator("#current-anna-evidence").count(),0);
+  }
   const region = page.locator(".scroll");
   const dims = await region.evaluate(n => ({width:document.documentElement.scrollWidth,
     viewport:innerWidth, scroll:n.scrollWidth, client:n.clientWidth}));
   assert.ok(dims.width <= dims.viewport+2, label+": page overflow "+JSON.stringify(dims));
   if (label === "print") {
     assert.ok(dims.scroll <= dims.client+2, "A4 table must fit "+JSON.stringify(dims));
-    await page.pdf({path:path.join(evidence,"standalone-measured-pair-a4.pdf"),format:"A4",
+    await page.pdf({path:path.join(evidence,"standalone-measured-pair-"+prefix+"a4.pdf"),format:"A4",
       printBackground:true,margin:{top:"10mm",bottom:"10mm",left:"10mm",right:"10mm"}});
   } else {
-    await page.screenshot({path:path.join(evidence,"standalone-measured-pair-"+label+".png"),fullPage:true});
+    await page.screenshot({path:path.join(evidence,"standalone-measured-pair-"+prefix+label+".png"),fullPage:true});
+    if (current) {
+      for (const selector of ["#profile-relation a", "#current-anna-evidence a"]) {
+        await page.keyboard.press("Tab");
+        const link = page.locator(selector);
+        assert.equal(await link.evaluate(n=>n===document.activeElement),true);
+        assert.equal(await link.evaluate(n=>getComputedStyle(n).outlineStyle),"solid");
+      }
+    }
     await page.keyboard.press("Tab");
     assert.equal(await region.evaluate(n=>n===document.activeElement),true);
     assert.equal(await region.evaluate(n=>getComputedStyle(n).outlineStyle),"solid");
@@ -113,7 +135,7 @@ async function inspect(page, url, label, expected) {
       }
       assert.ok(after>before,label+": native ArrowRight must scroll");
       assert.equal(await region.evaluate(n=>n===document.activeElement),true);
-      await page.screenshot({path:path.join(evidence,"standalone-measured-pair-"+label+"-keyboard.png")});
+      await page.screenshot({path:path.join(evidence,"standalone-measured-pair-"+prefix+label+"-keyboard.png")});
     }
   }
   assert.deepEqual(unexpected,[],label+": no external requests");
@@ -123,24 +145,30 @@ async function main() {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),"scriptorium-measured-pair-"));
   let browser;
   try {
-    const report=path.join(temp,"pair.html");
-    const keys=["anna","beketova"];
-    const expected=JSON.parse(execFileSync("python",[...cli,...keys,"--format","json"],
-      {cwd:root,encoding:"utf8"}));
-    execFileSync("python",[...cli,...keys,"--format","html","--output",report],
-      {cwd:root,stdio:"inherit"});
+    const receipt=path.join(root,"benchmarks","fantlab","work270306-current-profile-diagnostic.json");
     fs.mkdirSync(evidence,{recursive:true});
     browser=await chromium.launch({headless:true});
-    for (const [label,width,height] of [["desktop",1280,900],["mobile",390,844],
-      ["narrow",320,700],["print",718,1047]]) {
-      const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,
-        javaScriptEnabled:false,offline:true});
-      try {
-        if(label==="print") await page.emulateMedia({media:"print"});
-        await inspect(page,pathToFileURL(report).href,label,expected);
-      } finally {await page.close();}
+    for (const [prefix,keys] of [
+      ["",["anna","beketova"]],
+      ["current-",["anna","beketova","--current-anna-receipt",receipt]],
+      ["current-expanded-",["anna","beketova","--expanded-beketova","--current-anna-receipt",receipt]]
+    ]) {
+      const report=path.join(temp,prefix+"pair.html");
+      const expected=JSON.parse(execFileSync("python",[...cli,...keys,"--format","json"],
+        {cwd:root,encoding:"utf8"}));
+      execFileSync("python",[...cli,...keys,"--format","html","--output",report],
+        {cwd:root,stdio:"inherit"});
+      for (const [label,width,height] of [["desktop",1280,900],["mobile",390,844],
+        ["narrow",320,700],["print",718,1047]]) {
+        const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,
+          javaScriptEnabled:false,offline:true});
+        try {
+          if(label==="print") await page.emulateMedia({media:"print"});
+          await inspect(page,pathToFileURL(report).href,label,expected,prefix);
+        } finally {await page.close();}
+      }
     }
-    console.log("Standalone measured-pair Chromium PASS: 87 exact cells, numeric availability, six meters, native keyboard, desktop/mobile/320px/A4, no external requests.");
+    console.log("Standalone measured-pair Chromium PASS: historical and both current snapshots, 87 exact cells, numeric availability, six meters, native keyboard, desktop/mobile/320px/A4, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

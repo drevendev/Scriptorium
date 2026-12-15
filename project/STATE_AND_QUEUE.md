@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 748
+STATE_REVISION: 749
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-15
-LAST_RESULT: #811 merged at 0060bae9cac9c0800c296505347cd11690b8a114; exact master Reader 49433753505 and Pages 49433753632 succeeded. Candidate: local-neighbor lexical hyphen stream; distinct later acceptance required.
+LAST_RESULT: #812 merged at 3b44bb80b55cf51b5ac013ac97b7aff480a56bbe; exact master Reader 49457658667, Pages 49457658785 and native deployment 49457657167 succeeded. Candidate: standalone metric-neighbor HTML under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-METRIC-LOCAL-HYPHEN-STREAM
+UNIT_ID: SCRIP-READER-NEIGHBOR-HTML
 STATUS: PR_CANDIDATE
-BRANCH: perf-hyphen-local-neighbors
-BASE: 0060bae9cac9c0800c296505347cd11690b8a114
+BRANCH: feat-neighbor-html-794
+BASE: 3b44bb80b55cf51b5ac013ac97b7aff480a56bbe
 
-ACCEPTANCE: lexical ASCII hyphen offsets equal the text-v1 tokenizer oracle, including Unicode numbers, combining marks, normalization and consecutive hyphens; retain the greedy punctuation-v2 scanner and bounded auxiliary memory. Standalone Python 3.13.5 differential: 113,111 inputs and 1,114,112 character predicate checks passed; sparse/dense offset scan timing improved on synthetic text. Full package regression and distinct later CI acceptance pending; local checkout DNS unavailable.
+ACCEPTANCE: opt-in standalone HTML presents exact pinned same-profile ranking, omission folds, missing/empty states, provenance and scientific limits without changing JSON/Markdown or public Pages. Create-only output, escaped labels, responsive tables; later exact-head CI and browser review required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Local-neighbor lexical hyphen stream | Exact token-oracle offsets, unchanged punctuation/metric artifacts, no full word scan, bounded memory | Later exact-head acceptance; #811 merged and integration green |
+| P1 | #794 offline neighbor HTML | Exact baseline and sensitivity data, no compatible peer state, source-free standalone report | Later independent CI and browser acceptance; #812 merged and integration green |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

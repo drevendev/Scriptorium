@@ -17,18 +17,27 @@ class Document(HTMLParser):
         self.tags = []
         self.cells = []
         self.cell = None
+        self.label = None
+        self.mobile_labels = []
         self.feed(source)
 
     def handle_starttag(self, tag, attrs):
         self.tags.append((tag, dict(attrs)))
         if tag in ("td", "th"):
             self.cell = []
+        if tag == "span" and dict(attrs).get("class") == "mobile-label":
+            self.label = []
 
     def handle_data(self, data):
-        if self.cell is not None:
+        if self.label is not None:
+            self.label.append(data)
+        elif self.cell is not None:
             self.cell.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "span" and self.label is not None:
+            self.mobile_labels.append("".join(self.label))
+            self.label = None
         if tag in ("td", "th"):
             self.cells.append("".join(self.cell))
             self.cell = None
@@ -47,6 +56,14 @@ class NeighborHtmlTests(unittest.TestCase):
                 self.assertIn(report["source_snapshot_git_blob_sha1"], html)
                 self.assertIn("M2 0/5", html)
                 self.assertIn("Metric sensitivity", html)
+                labels = ["Dialogue (%)", "Sentence (characters)", "Commas / 1000 words", "Distance"]
+                expected_labels = labels * (1 + len(report["neighbors"]))
+                if report["ranges"] is not None:
+                    expected_labels += ["Minimum", "Maximum"] * len(report["ranges"])
+                self.assertEqual(doc.mobile_labels, expected_labels)
+                self.assertTrue(all(attrs.get("aria-hidden") == "true"
+                                    for tag, attrs in doc.tags
+                                    if attrs.get("class") == "mobile-label"))
                 self.assertFalse(any(t in ("script", "iframe", "img", "link")
                                      or "src" in attrs or "href" in attrs
                                      for t, attrs in doc.tags))

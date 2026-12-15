@@ -1239,6 +1239,30 @@ async function main() {
         await page.keyboard.press("Enter");
         assert.equal(await panel.evaluate(e=>e.open),false);
         assert.equal(await panel.locator('[data-neighbor-anchor="waves"]').isVisible(),false);
+
+        // Current v4 is a separate opt-in projection of the accepted Anna replay.
+        const current = page.locator("#current-neighbor-preview");
+        const currentSummary = current.locator("summary");
+        assert.equal(await current.evaluate(e=>e.open),false);
+        await currentSummary.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await current.evaluate(e=>e.open),true);
+        assert.equal(await current.locator("[data-current-neighbor-anchor]").count(),11);
+        assert.equal(await current.locator("ol li").count(),33);
+        const anna = current.locator('[data-current-neighbor-anchor="anna"]');
+        assert.deepEqual(await anna.locator("li strong").allTextContents(),
+          ["0.066010","0.131704","0.143697"]);
+        assert.match(await anna.innerText(),/Первое место: да; состав тройки: нет/);
+        assert.match(await current.innerText(),/7a6c6fd90f90be42465638017ab4872a54029463/);
+        assert.equal(await current.locator('a[href="#corrected-neighbor-preview"]').count(),1);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),
+          "Current neighbor summary must not overflow");
+        await anna.screenshot({path:path.join(output,"current-neighbors-"+width+".png"),
+          animations:"disabled"});
+        await currentSummary.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await current.evaluate(e=>e.open),false);
+        assert.equal(await anna.isVisible(),false);
       } finally { await page.close(); }
     }
 

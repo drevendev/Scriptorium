@@ -7,18 +7,29 @@ from scriptorium.reader_snapshot import LEGACY_BLOB, git_blob
 
 START = '<!-- BEGIN corrected-neighbor-preview -->'
 END = '<!-- END corrected-neighbor-preview -->'
+CURRENT_START = '<!-- BEGIN current-neighbor-preview -->'
+CURRENT_END = '<!-- END current-neighbor-preview -->'
 
 
-def render_preview(raw: bytes) -> str:
+def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
     if git_blob(raw) != LEGACY_BLOB:
         raise ValueError('expected the exact historical Reader snapshot')
     keys = [b['key'] for b in json.loads(raw)['books'] if b['text_status'] == 'measured']
-    reports = [build_report(raw, key, sensitivity=True) for key in keys]
+    reports = [build_report(raw, key, sensitivity=True, anna_receipt=anna_receipt) for key in keys]
+    current = anna_receipt is not None
+    if current and any(r['status'] != 'RANKED' or len(r['pool_keys']) != 11
+                       or r['sensitivity']['status'] != 'COMPLETE' for r in reports):
+        raise ValueError('unexpected current ranking coverage')
     lines = [START, '<details class="complete-pair neighbor-v2" id="corrected-neighbor-preview">',
              '<summary>Похожие книги v2 · исправленные профили · 11 редакций</summary>',
              '<p>По трём показателям: доля диалогов (%), средняя длина предложения (символов / предложение), запятые на 1000 слов. Меньшее безразмерное расстояние означает большее сходство только по этим показателям. Сравниваются полные наборы измерений с одинаковыми профилями; каждый показатель нормирован по диапазону совместимых книг. Это не жанр, сюжет, авторство или оценка качества.</p>',
              '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. 10 редакций имеют рейтинг; у одной нет совместимых соседей. Исторический снимок (298 полей), без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>',
              '<div class="pair-editions neighbor-v2-grid">']
+    if current:
+        lines[0] = CURRENT_START
+        lines[1] = '<details class="complete-pair neighbor-v2" id="current-neighbor-preview">'
+        lines[2] = '<summary>Похожие книги v4 · актуальная «Анна Каренина» · 11 редакций</summary>'
+        lines[4] = '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. Все 11 редакций имеют рейтинг: по три соседа. Повторный анализ «Анны Карениной» на metrics-v4 / punctuation-v2; остальные измерения прежние. Снимок из 298 полей, без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>'
     for r in reports:
         a = r['anchor']
         def title(book):
@@ -26,7 +37,8 @@ def render_preview(raw: bytes) -> str:
             if book['translator']:
                 name += ' · пер. ' + book['translator']['name']
             return escape(name, quote=True)
-        lines.append(f'<section class="pair-edition" data-neighbor-anchor="{escape(a["key"], quote=True)}"><h3>{title(a)}</h3>')
+        attr = 'data-current-neighbor-anchor' if current else 'data-neighbor-anchor'
+        lines.append(f'<section class="pair-edition" {attr}="{escape(a["key"], quote=True)}"><h3>{title(a)}</h3>')
         if r['status'] == 'NO_COMPATIBLE_PEERS':
             lines.append('<p>Нет совместимых редакций: исторические metrics-v3 / punctuation-v1. Устойчивость: NOT_RUN.</p>')
         elif r['status'] == 'RANKED' and r['sensitivity']['status'] == 'COMPLETE':
@@ -46,4 +58,14 @@ def render_preview(raw: bytes) -> str:
                   + '<a href="' + escape(reports[0]['profile_correction_evidence_url'], quote=True)
                   + '">Доказательство исправления профиля ↗</a>. Полный автономный отчёт: <code>scriptorium metric-neighbors waves --sensitivity --format html --output neighbors.html</code>.</p>',
                   '</details>', END])
+    if current:
+        r = reports[0]
+        lines[-3] = ('<p class="control-note">Исходный снимок: <code>' + r['source_snapshot_git_blob_sha1']
+                     + '</code> · актуальный v4: <code>' + r['snapshot_git_blob_sha1'] + '</code>. '
+                     + '<a href="' + escape(r['anna_current_receipt_url'], quote=True)
+                     + '">Проверенный повторный анализ Анны ↗</a> · blob: <code>'
+                     + r['anna_current_receipt_git_blob_sha1'] + '</code>. '
+                     + '<a href="#corrected-neighbor-preview">Исторический рейтинг v2 сохранён ниже</a>. '
+                     + 'Другие сравнения и фильтры Reader остаются историческими.</p>')
+        lines[-1] = CURRENT_END
     return '\n'.join(lines) + '\n'

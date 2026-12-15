@@ -169,14 +169,18 @@ def main(argv=None) -> int:
     parser.add_argument("anchor")
     parser.add_argument("--expanded-beketova", action="store_true")
     parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         report = build_report(raw, args.anchor, sensitivity=args.sensitivity)
-        output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                  if args.format == "json" else render_markdown(report))
+        if args.format == "html":
+            from .measured_neighbors_html import render_html
+            output = render_html(report)
+        else:
+            output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                      if args.format == "json" else render_markdown(report))
         if args.output is None:
             print(output, end="")
         else:

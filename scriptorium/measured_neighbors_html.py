@@ -17,6 +17,20 @@ dt{font-weight:700}dd{margin:0 0 .6rem;overflow-wrap:anywhere}
 details{border-top:1px solid #cfc5b5;padding:.5rem 0}
 summary{cursor:pointer;min-height:44px;padding:.6rem 0;font-weight:700}
 summary:focus-visible{outline:2px solid #694525;outline-offset:3px}
+.mobile-label{display:none}
+.cell-value{min-width:0;overflow-wrap:anywhere}
+.ranking-table th[scope=col]:first-child{width:14%}
+.ranking-table th[scope=col]:nth-child(2){width:56%}
+.ranking-table th[scope=col]:last-child{width:30%}
+@media screen and (max-width:40rem){
+  .stacked-table,.stacked-table caption,.stacked-table tbody,.stacked-table tbody tr{display:block;width:100%}
+  .stacked-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .stacked-table tbody tr{margin-bottom:.75rem;border:1px solid #d6cec1;background:#fff9ed}
+  .stacked-table tbody th{display:block;padding:.6rem .65rem;background:#e8dfd1}
+  .stacked-table td{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.5rem;padding:.45rem .65rem}
+  .stacked-table td:last-child{border-bottom:0}
+  .stacked-table .mobile-label{display:block;font-weight:600;color:#5a493b}
+}
 @media print{body{background:white;color:black}main{padding:0}tr{break-inside:avoid}h2,h3,caption{break-after:avoid}}
 """
 LABELS = {
@@ -38,13 +52,22 @@ def _name(book):
     return _e(name)
 
 
-def _table(caption, headers, rows):
+def _table(caption, headers, rows, *, stacked=False):
+    # Explicit table roles retain header associations when small-screen CSS
+    # changes the visual display of rows and cells. Duplicate labels are visual only.
+    kind = "stacked-table" if stacked else "ranking-table"
+    def cell_html(header, cell):
+        label = ('<span class="mobile-label" aria-hidden="true">' + _e(header)
+                 + '</span>') if stacked else ""
+        return '<td role="cell">' + label + '<span class="cell-value">' + cell + '</span></td>'
     return (
-        '<table><caption>' + _e(caption) + '</caption><thead><tr>'
-        + "".join('<th scope="col">' + _e(h) + '</th>' for h in headers)
-        + '</tr></thead><tbody>'
-        + "".join('<tr><th scope="row">' + row[0] + '</th>'
-                  + "".join('<td>' + cell + '</td>' for cell in row[1:]) + '</tr>'
+        '<table role="table" class="' + kind + '"><caption>' + _e(caption)
+        + '</caption><thead role="rowgroup"><tr role="row">'
+        + "".join('<th scope="col" role="columnheader">' + _e(h) + '</th>' for h in headers)
+        + '</tr></thead><tbody role="rowgroup">'
+        + "".join('<tr role="row"><th scope="row" role="rowheader">' + row[0] + '</th>'
+                  + "".join(cell_html(header, cell)
+                            for header, cell in zip(headers[1:], row[1:])) + '</tr>'
                   for row in rows)
         + '</tbody></table>'
     )
@@ -69,7 +92,7 @@ def render_html(report):
         rows.append((_name(book), *map(_value, item["values"]), _e(item["distance"])))
     baseline = _table("Anchor and ranked compatible editions",
                       ("Edition", "Dialogue (%)", "Sentence (characters)",
-                       "Commas / 1000 words", "Distance"), rows)
+                       "Commas / 1000 words", "Distance"), rows, stacked=True)
     sensitivity = ""
     if "sensitivity" in report:
         audit = report["sensitivity"]
@@ -108,7 +131,7 @@ def render_html(report):
         _table("Exact normalization ranges (rational values)",
                ("Metric", "Minimum", "Maximum"),
                [(_e(LABELS[m["id"]]), _e(v["minimum"]), _e(v["maximum"]))
-                for m, v in zip(report["metrics"], ranges)])
+                for m, v in zip(report["metrics"], ranges)], stacked=True)
         if ranges is not None else '<p>Normalization ranges unavailable.</p>'
     )
     return (

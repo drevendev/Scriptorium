@@ -1561,6 +1561,80 @@ async function main() {
       } finally {await page.close();}
     }
 
+    // Current-profile panel is independent of historical v2, including errors.
+    for (const width of [1440,390,320]) {
+      const page=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce",acceptDownloads:true});
+      try {
+        assert.equal((await page.goto(origin+"/#pairs",{waitUntil:"networkidle"})).status(),200);
+        const panel=page.locator("#profile-pair-v3");
+        await panel.locator("summary").focus();
+        await page.keyboard.press("Enter");
+        const button=panel.locator("#profile-pair-v3-json");
+        await button.waitFor({state:"visible"});
+        assert.equal(await panel.locator("#profile-pair-v3-left option").count(),11);
+        assert.equal(await panel.locator("#profile-pair-v3-rows tr").count(),29);
+        assert.match(await panel.locator("#profile-pair-v3-status").innerText(),/SAME_PROFILE/);
+        assert.equal(await panel.locator("#profile-pair-v3-charts .pair-row").count(),6);
+        async function download() {
+          const [file]=await Promise.all([page.waitForEvent("download"),button.click()]);
+          return JSON.parse(fs.readFileSync(await file.path(),"utf8"));
+        }
+        const report=await download();
+        assert.equal(report.schema,"scriptorium-ru-complete-pair-v3");
+        assert.equal(report.anna_current_receipt_git_blob_sha1,"7a6c6fd90f90be42465638017ab4872a54029463");
+        assert.equal(report.left.evidence_blob_sha1,report.anna_current_receipt_git_blob_sha1);
+        assert.equal(report.left.profiles.metrics,"scriptorium-metrics-v4");
+        assert.equal(report.right.profiles.metrics,"scriptorium-metrics-v4");
+        assert.equal(report.m2_source_matched,0);
+        assert.equal(report.text_included,false);
+        const dash=report.metrics.find(m=>m.id==="fantlab.punctuation.dash.per_1000_words");
+        assert.equal(dash.left_actual,"40.59281699448318");
+        assert.equal(report.metrics.filter(m=>m.left_status==="MEASURED").length,23);
+        assert.equal(report.metrics.filter(m=>m.right_status==="MEASURED").length,24);
+        for (const row of report.metrics) {
+          const cells=await panel.locator('tr[data-profile-metric="'+row.id+'"] td').allTextContents();
+          assert.deepEqual(cells.slice(0,3),[row.left_actual??row.left_status,row.right_actual??row.right_status,row.delta_right_minus_left??"—"]);
+        }
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await panel.screenshot({path:path.join(output,"profile-pair-v3-"+width+".png"),animations:"disabled"});
+        await panel.locator("#profile-pair-v3-left").selectOption("beketova");
+        assert.equal(await button.isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v3-rows tr").count(),0);
+        await panel.locator("#profile-pair-v3-right").selectOption("anna");
+        const reverse=await download();
+        for (const [i,row] of report.metrics.entries()) {
+          const other=reverse.metrics[i];
+          assert.equal(other.left_actual,row.right_actual);
+          assert.equal(other.right_actual,row.left_actual);
+          if (row.delta_right_minus_left===null) assert.equal(other.delta_right_minus_left,null);
+          else assert.equal(Number(other.delta_right_minus_left),-Number(row.delta_right_minus_left));
+        }
+        const historic=page.locator("#profile-pair-v2");
+        await historic.locator("summary").click();
+        await historic.locator("#profile-pair-v2-json").waitFor({state:"visible"});
+        assert.match(await historic.locator("#profile-pair-v2-status").innerText(),/MIXED_PROFILE/);
+        assert.equal(await historic.locator('tr[data-profile-metric="fantlab.punctuation.dash.per_1000_words"] td').first().innerText(),"46.57370488346364");
+      } finally {await page.close();}
+    }
+    {
+      const page=await browser.newPage({reducedMotion:"reduce"});
+      try {
+        await page.route("**/assets/anna-current-profile-diagnostic.json",route=>route.fulfill({
+          contentType:"application/json",body:fs.readFileSync(path.join(root,"assets/anna-current-profile-diagnostic.json"),"utf8")+"\n"}));
+        assert.equal((await page.goto(origin+"/#pairs",{waitUntil:"networkidle"})).status(),200);
+        const panel=page.locator("#profile-pair-v3");
+        await panel.locator("summary").click();
+        await page.waitForFunction(()=>document.getElementById("profile-pair-v3-status").textContent.includes("не прошли проверку"));
+        assert.equal(await panel.locator("#profile-pair-v3-left").isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v3-json").isDisabled(),true);
+        assert.equal(await panel.locator("#profile-pair-v3-rows tr").count(),0);
+        const historic=page.locator("#profile-pair-v2");
+        await historic.locator("summary").click();
+        await historic.locator("#profile-pair-v2-json").waitFor({state:"visible"});
+        assert.match(await historic.locator("#profile-pair-v2-status").innerText(),/MIXED_PROFILE/);
+      } finally {await page.close();}
+    }
+
     const voice = await browser.newPage();
     const voiceResponse = await voice.goto(origin + "/voice/", { waitUntil: "networkidle" });
     assert.equal(voiceResponse.status(), 200);

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 752
+STATE_REVISION: 753
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-15
-LAST_RESULT: #818 merged at c1990ee12704f1bdbff7f46d861c3413bedc95ce with accepted current-profile catalogue and CLI neighbors. Candidate: separate static current v4 Pages ranking under #794.
+LAST_RESULT: #819 merged at 7625c0aab9099beb0212ca2946a89db748f7fe95; exact public routes LIVE_VERIFIED in run 49631272271 and PR comment. Candidate: current-profile offline pair v3 under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-SITE-CURRENT-NEIGHBOR-V4
+UNIT_ID: SCRIP-READER-CURRENT-PAIR-V3
 STATUS: PR_CANDIDATE
-BRANCH: feat-current-neighbor-pages-v4
-BASE: c1990ee12704f1bdbff7f46d861c3413bedc95ce
+BRANCH: feat-current-pair-v3
+BASE: 7625c0aab9099beb0212ca2946a89db748f7fe95
 
-ACCEPTANCE: separate static current v4 ranking from exact legacy snapshot and #817 receipt using merged #818 CLI. All 11 ranked anchors and 33 positions, 3/11 top-one and 1/11 top-three stable, preserve byte-identical historical v2 fragment and existing Reader behavior. Exact projection tests, input refusal, desktop/mobile/320px keyboard and overflow acceptance, later merge and live verification. No parity or corpus promotion.
+ACCEPTANCE: separate measured-pair v3 JSON/CSV/Markdown/HTML from exact legacy/expanded snapshots and #817 receipt. All 220 ordered pairs across two snapshots; exact values, per-edition profiles, receipt and snapshot hashes, unchanged v1/v2 outputs, tampered-input and create-only refusal. Later exact-head CI, browser review for current HTML; no Pages or corpus/parity promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current static neighbor ranking | 33 positions from pinned #818 current replay, historical v2 unchanged, browser and live acceptance | Current Pages candidate |
-| P1 | #794 current Reader pair/cohort consumers | Versioned current projections, independently verify each projection | Preserve historical outputs and distinguish current/historical UI |
+| P1 | #794 current offline pair consumer | Current v3 opt-in JSON/CSV/Markdown/HTML, all ordered pairs, both snapshot variants | Candidate; exact-head CI and visual acceptance |
+| P1 | #794 current web pair and cohort consumers | Versioned current projections, independently verify each projection | Preserve historical outputs and distinguish current/historical UI |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

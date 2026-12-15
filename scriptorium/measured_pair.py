@@ -13,9 +13,11 @@ from .metric_catalog import build_catalog
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .measured_pair_csv import render_csv
 from .reader_profile_snapshot import correct_snapshot
+from .reader_current_snapshot import refresh_anna_snapshot
 from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
+CURRENT_SCHEMA = "scriptorium-measured-pair-v3"
 SNAPSHOT_BLOB = "a84986fd72ad616006b8ce179d1653e5ecf13729"
 EXPANDED_SNAPSHOT_BLOB = "4ff1e99393af186764cf8927c64e2a9ecbb04196"
 DELTA_UNITS = {
@@ -81,7 +83,10 @@ def _observation(row: dict | None) -> tuple[str, str | None]:
 
 def build_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
     """Return exact decimal strings; no source text or inferred missing values."""
-    books = _books(raw)
+    return _build_comparison(raw, _books(raw), left_key, right_key)
+
+
+def _build_comparison(raw: bytes, books: dict, left_key: str, right_key: str) -> dict:
     if left_key == right_key or left_key not in books or right_key not in books:
         raise ValueError("select two different measured keys; see --list")
     left, right = books[left_key], books[right_key]
@@ -136,6 +141,28 @@ def build_profile_comparison(raw: bytes, left_key: str, right_key: str) -> dict:
     return report
 
 
+def build_current_comparison(raw: bytes, left_key: str, right_key: str, receipt: bytes) -> dict:
+    """Compare the reviewed current snapshot, without modifying either historical mode."""
+    _books(raw)
+    refreshed = refresh_anna_snapshot(raw, receipt)
+    snapshot = json.loads(refreshed, parse_float=Decimal)
+    books = {b["key"]: b for b in snapshot["books"] if b["text_status"] == "measured"}
+    if len(books) != 11 or any(b["profiles"] != PROFILES for b in books.values()):
+        raise ValueError("current measured profile mismatch")
+    report = _build_comparison(refreshed, books, left_key, right_key)
+    report["schema"] = CURRENT_SCHEMA
+    report["source_snapshot_git_blob_sha1"] = git_blob(raw)
+    for key in ("profile_correction_evidence_url", "anna_current_receipt_git_blob_sha1",
+                "anna_current_receipt_url"):
+        report[key] = snapshot[key]
+    del report["profiles"]
+    for side in ("left", "right"):
+        report[side]["profiles"] = books[report[side]["key"]]["profiles"]
+    report["profile_relation"] = "SAME_PROFILE"
+    report["delta_policy"] = "same complete profile only; descriptive, not parity"
+    return report
+
+
 def _availability_summary(report: dict) -> str:
     """Describe numeric coverage, not comparability or scientific confidence."""
     both = left_only = right_only = neither = deltas = 0
@@ -157,7 +184,7 @@ def _availability_summary(report: dict) -> str:
 
 
 def render_markdown(report: dict) -> str:
-    corrected = report["schema"] == "scriptorium-measured-pair-v2"
+    corrected = report["schema"] in ("scriptorium-measured-pair-v2", CURRENT_SCHEMA)
     lines = ["# Scriptorium — сравнение измеренных изданий", "",
              "Описательные измерения, не рейтинг качества, не эффект автора или переводчика.",
              "Исходный текст FantLab неизвестен; M2: 0/5.", "",
@@ -170,6 +197,10 @@ def render_markdown(report: dict) -> str:
                    if relation == "MIXED_PROFILE" else
                    "Версии алгоритмов совпадают; разности описательные, не доказательство паритета."),
                   f"[Основание исправления профиля]({report['profile_correction_evidence_url']})", ""]
+    if report["schema"] == CURRENT_SCHEMA:
+        lines += ["Актуальный снимок: повторный анализ Анны Карениной.",
+                  f"[Источник актуального измерения]({report['anna_current_receipt_url']})",
+                  f"Git blob: `{report['anna_current_receipt_git_blob_sha1']}`.", ""]
     for side, label in (("left", "Левое"), ("right", "Правое")):
         b = report[side]
         translator = b["translator"]
@@ -215,7 +246,7 @@ CHART_UNITS = {
 
 def render_html(report: dict) -> str:
     """Standalone HTML from the same validated report as JSON and Markdown."""
-    corrected = report["schema"] == "scriptorium-measured-pair-v2"
+    corrected = report["schema"] in ("scriptorium-measured-pair-v2", CURRENT_SCHEMA)
     mixed = corrected and report["profile_relation"] == "MIXED_PROFILE"
 
     def e(value):
@@ -290,6 +321,11 @@ small{display:block;color:#465251}
                       if mixed else 'Версии алгоритмов совпадают; разности описательные, не доказательство паритета.') +
                      '</p><p><a href="' + e(report["profile_correction_evidence_url"]) +
                      '">Основание исправления профиля</a></p></div><div>')
+    if report["schema"] == CURRENT_SCHEMA:
+        parts.append('<p id="current-anna-evidence">Актуальный снимок: повторный анализ Анны Карениной. '
+                     '<a href="' + e(report["anna_current_receipt_url"]) +
+                     '">Источник актуального измерения</a> · Git blob: <code>' +
+                     e(report["anna_current_receipt_git_blob_sha1"]) + '</code>.</p>')
     if mixed:
         parts.append('</div><h2>Графики не построены</h2><p>См. отдельные измерения в таблице ниже.</p><div>')
     else:
@@ -385,12 +421,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
     parser.add_argument("--corrected-profiles", action="store_true",
                         help="version 2 JSON, HTML, Markdown or CSV with corrected profiles; mixed-profile deltas omitted")
+    parser.add_argument("--current-anna-receipt", type=Path,
+                        help="version 3 report from exact reviewed current-profile Anna JSON (#817)")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.corrected_profiles and args.list:
         parser.error("--corrected-profiles requires a pair")
+    if args.current_anna_receipt and (args.list or args.corrected_profiles):
+        parser.error("--current-anna-receipt requires a pair and excludes --corrected-profiles")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:
@@ -405,7 +445,9 @@ def main(argv: list[str] | None = None) -> int:
                                   for b in catalog) + "\n")
         else:
             builder = build_profile_comparison if args.corrected_profiles else build_comparison
-            report = builder(raw, args.left, args.right)
+            report = (build_current_comparison(raw, args.left, args.right,
+                                               args.current_anna_receipt.read_bytes())
+                      if args.current_anna_receipt else builder(raw, args.left, args.right))
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else
                         render_html(report) if args.format == "html" else

@@ -11,9 +11,12 @@ from .analyze import _write_new
 from .measured_pair import _books, _identity, _observation, packaged_snapshot
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .reader_profile_snapshot import correct_snapshot
+from .reader_current_snapshot import refresh_anna_snapshot
 
 SCHEMA = "scriptorium-measured-neighbors-v2"
 SENSITIVITY_SCHEMA = "scriptorium-measured-neighbors-sensitivity-v1"
+CURRENT_SCHEMA = "scriptorium-measured-neighbors-current-v1"
+CURRENT_SENSITIVITY_SCHEMA = "scriptorium-measured-neighbors-current-sensitivity-v1"
 METRICS = (
     ("fantlab.dialogue.share_percent", "percent"),
     ("fantlab.general.mean_sentence_length_chars", "characters/sentence"),
@@ -32,10 +35,12 @@ def _decimal(value: Fraction) -> str:
         return format(Decimal(value.numerator) / Decimal(value.denominator), ".6f")
 
 
-def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False) -> dict:
-    """Rank only complete same-profile witnesses; historical numbers stay unchanged."""
+def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
+                 anna_receipt: bytes | None = None) -> dict:
+    """Rank complete same-profile witnesses; opt in to the accepted current Anna replay."""
     _books(raw)  # Existing pinned Reader/scientific contract.
-    corrected = correct_snapshot(raw)
+    corrected = (correct_snapshot(raw) if anna_receipt is None else
+                 refresh_anna_snapshot(raw, anna_receipt))
     doc = json.loads(corrected, parse_float=Decimal)
     books = [b for b in doc["books"] if b["text_status"] == "measured"]
     anchor = next((b for b in books if b["key"] == anchor_key), None)
@@ -65,6 +70,10 @@ def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False) -> d
         "neighbors": [],
         "status": "INSUFFICIENT_METRICS",
     }
+    if anna_receipt is not None:
+        report["schema"] = CURRENT_SENSITIVITY_SCHEMA if sensitivity else CURRENT_SCHEMA
+        for key in ("anna_current_receipt_git_blob_sha1", "anna_current_receipt_url"):
+            report[key] = doc[key]
     if sensitivity:
         report["sensitivity"] = {
             "method": "Omit one metric at a time; retain the complete baseline pool and its ranges; "
@@ -137,6 +146,12 @@ def render_markdown(report: dict) -> str:
              "Profile correction: " + report["profile_correction_evidence_url"],
              "", "| Edition | Dialogue (%) | Sentence (characters) | Commas / 1000 words | Distance |",
              "| --- | ---: | ---: | ---: | ---: |"]
+    if "anna_current_receipt_url" in report:
+        lines[lines.index("Profile correction: " + report["profile_correction_evidence_url"]) + 1:lines.index("Profile correction: " + report["profile_correction_evidence_url"]) + 1] = [
+            "Current Anna receipt: " + report["anna_current_receipt_url"],
+            "Current Anna receipt blob: " + report["anna_current_receipt_git_blob_sha1"],
+            "Snapshot mode: current Anna replay (not historical measurements).",
+        ]
     def name(book):
         translator = book["translator"]
         return book["display_title"] + (" (" + translator["name"] + ")" if translator else "")
@@ -168,13 +183,16 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Rank up to three measured editions with corrected compatible profiles.")
     parser.add_argument("anchor")
     parser.add_argument("--expanded-beketova", action="store_true")
+    parser.add_argument("--current-anna-receipt", type=Path,
+                        help="opt in to exact reviewed current-profile Anna JSON (#817)")
     parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
-        report = build_report(raw, args.anchor, sensitivity=args.sensitivity)
+        receipt = args.current_anna_receipt.read_bytes() if args.current_anna_receipt else None
+        report = build_report(raw, args.anchor, sensitivity=args.sensitivity, anna_receipt=receipt)
         if args.format == "html":
             from .measured_neighbors_html import render_html
             output = render_html(report)

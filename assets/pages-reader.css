@@ -573,3 +573,12 @@ footer a { color:#ffdaa3; }
  .complete-pair th,.complete-pair td { overflow-wrap:anywhere; }
  .complete-pair tr { break-inside:avoid; }
 }
+
+/* Static corrected neighbor summary; no script or historical rank changes. */
+.neighbor-v2 { overflow-wrap:anywhere; }
+.neighbor-v2 .pair-edition { min-width:0; }
+.neighbor-v2 .pair-edition h3 { font-size:1.05rem; line-height:1.4; margin:0 0 .45rem; }
+.neighbor-v2 ol { padding-inline-start:1.4rem; margin:.55rem 0; }
+.neighbor-v2 li { margin:.4rem 0; }
+.neighbor-v2 strong { font-variant-numeric:tabular-nums; white-space:nowrap; }
+@media print { .neighbor-v2::details-content { content-visibility:visible !important; } .neighbor-v2 .pair-edition { break-inside:avoid; } }

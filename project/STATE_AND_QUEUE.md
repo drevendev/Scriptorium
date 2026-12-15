@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 749
+STATE_REVISION: 750
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-15
-LAST_RESULT: #812 merged at 3b44bb80b55cf51b5ac013ac97b7aff480a56bbe; exact master Reader 49457658667, Pages 49457658785 and native deployment 49457657167 succeeded. Candidate: standalone metric-neighbor HTML under #794.
+LAST_RESULT: #813 merged at 81b5026a3043839cae79127ad3b4e8daa95ab3dd; exact master Reader 49491252753 and Pages 49491252738 succeeded. Candidate: corrected static neighbor summary under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-NEIGHBOR-HTML
+UNIT_ID: SCRIP-SITE-NEIGHBOR-V2
 STATUS: PR_CANDIDATE
-BRANCH: feat-neighbor-html-794
-BASE: 3b44bb80b55cf51b5ac013ac97b7aff480a56bbe
+BRANCH: feat-neighbor-public-v2
+BASE: 81b5026a3043839cae79127ad3b4e8daa95ab3dd
 
-ACCEPTANCE: opt-in standalone HTML presents exact pinned same-profile ranking, omission folds, missing/empty states, provenance and scientific limits without changing JSON/Markdown or public Pages. Create-only output, escaped labels, responsive tables; later exact-head CI and browser review required.
+ACCEPTANCE: static corrected neighbor summary on branch-root Reader, reproducible from the exact pinned CLI ranking, all eleven anchors, ten ranked and one no-peer state. Preserve historical browser ranking and snapshots with explicit warning, label omission sensitivity and evidence boundaries. Later exact-head browser acceptance and live readback required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 offline neighbor HTML | Exact baseline and sensitivity data, no compatible peer state, source-free standalone report | Later independent CI and browser acceptance; #812 merged and integration green |
+| P1 | #794 corrected static neighbor summary | Eleven anchors, exact 30 ranked positions, sensitivity verdicts and explicit no-peer state; no JavaScript | #813 merged, local pinned replay passes; later CI and visual acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

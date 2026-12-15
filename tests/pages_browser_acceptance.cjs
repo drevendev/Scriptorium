@@ -1213,6 +1213,35 @@ async function main() {
     await checkNativeNPage(browser, origin);
     await checkCorrectedExamples(browser, origin);
 
+    // Corrected static neighbor summary is separate from historical JS rankings.
+    for (const width of [1440, 390, 320]) {
+      const page = await browser.newPage({javaScriptEnabled:false,
+        reducedMotion:"reduce", viewport:{width,height:844}});
+      try {
+        await page.bringToFront();
+        assert.equal((await page.goto(origin+"/", {waitUntil:"networkidle"})).status(),200);
+        const panel = page.locator("#corrected-neighbor-preview");
+        const summary = panel.locator("summary");
+        assert.equal(await panel.evaluate(e=>e.open),false);
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await panel.evaluate(e=>e.open),true);
+        assert.equal(await panel.locator("[data-neighbor-anchor]").count(),11);
+        assert.equal(await panel.locator("ol li").count(),30);
+        assert.match(await panel.locator('[data-neighbor-anchor="anna"]').innerText(),/Нет совместимых редакций/);
+        assert.deepEqual(await panel.locator('[data-neighbor-anchor="waves"] li strong').allTextContents(),
+          ["0.086600","0.134011","0.186321"]);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),
+          "Corrected neighbor summary must not overflow");
+        await panel.locator('[data-neighbor-anchor="waves"]').screenshot({
+          path:path.join(output,"corrected-neighbors-"+width+".png"),animations:"disabled"});
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await panel.evaluate(e=>e.open),false);
+        assert.equal(await panel.locator('[data-neighbor-anchor="waves"]').isVisible(),false);
+      } finally { await page.close(); }
+    }
+
     // A failed source-bound snapshot must explain why controls are disabled
     // while preserving the already rendered no-JS evidence and table.
     const unavailable = await browser.newPage({ viewport: { width: 1440, height: 900 } });

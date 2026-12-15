@@ -10,11 +10,14 @@ from .csv_safety import safe_csv_text
 
 SCHEMA = "scriptorium-measured-pair-csv-v1"
 CORRECTED_SCHEMA = "scriptorium-measured-pair-csv-v2"
+CURRENT_SCHEMA = "scriptorium-measured-pair-csv-v3"
 METADATA = ("schema", "report_schema", "snapshot_git_blob_sha1", "metric_contract_id",
             "scientific_boundary", "source_text_included", "value_encoding", "profiles")
 CORRECTED_METADATA = (*METADATA[:-1], "source_snapshot_git_blob_sha1",
                       "profile_correction_evidence_url", "profile_relation", "delta_policy",
                       "left_profiles", "right_profiles")
+CURRENT_METADATA = (*CORRECTED_METADATA, "anna_current_receipt_git_blob_sha1",
+                    "anna_current_receipt_url")
 IDENTITY = ("key", "candidate_id", "display_title", "display_author", "family_id",
             "edition_id", "original_language", "language", "translator_id", "translator_name",
             "translator_json", "source_sha256", "blob_sha1", "evidence_url")
@@ -53,7 +56,7 @@ def render_csv(report: dict) -> str:
     """Export all definitions, exact decimals and explicit missing states without floats."""
     if report["source_text_included"] is not False:
         raise ValueError("expected a source-free measured pair")
-    if report["schema"] == "scriptorium-measured-pair-v2":
+    if report["schema"] in ("scriptorium-measured-pair-v2", "scriptorium-measured-pair-v3"):
         left_profiles, right_profiles = (report[side]["profiles"] for side in ("left", "right"))
         same = left_profiles == right_profiles
         expected_relation = "SAME_PROFILE" if same else "MIXED_PROFILE"
@@ -63,6 +66,11 @@ def render_csv(report: dict) -> str:
         metadata = {**report, "report_schema": report["schema"], "schema": CORRECTED_SCHEMA,
                     "left_profiles": _json(left_profiles), "right_profiles": _json(right_profiles)}
         columns = CORRECTED_METADATA
+        if report["schema"] == "scriptorium-measured-pair-v3":
+            if not same:
+                raise ValueError("current pair requires matching profiles")
+            metadata["schema"] = CURRENT_SCHEMA
+            columns = CURRENT_METADATA
     elif report["schema"] == "scriptorium-measured-pair-v1":
         metadata = {**report, "report_schema": report["schema"], "schema": SCHEMA,
                     "profiles": _json(report["profiles"])}

@@ -20,8 +20,8 @@ class SharedScalarTokenPassTests(unittest.TestCase):
                     with patch.object(metrics, "_iter_word_tokens", wraps=metrics._iter_word_tokens) as shared, \
                          patch.object(vocabulary, "_iter_word_tokens", side_effect=AssertionError("second vocabulary token pass")):
                         actual = metrics.analyze_deterministic_metrics(text, **kwargs)
-                    # Punctuation-v2 retains its separate lexical ASCII hyphen scan.
-                    self.assertEqual(shared.call_count, 2 if "-" in text else 1)
+                    # Punctuation-v2 scans lexical ASCII hyphens without word tokens.
+                    self.assertEqual(shared.call_count, 1)
                     rows = actual["metrics"]
                     self.assertEqual(rows["fantlab.general.words"]["value"], len(tokens))
                     mean = sum(len(t.text) for t in tokens) / len(tokens) if tokens else None

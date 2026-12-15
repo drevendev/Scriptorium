@@ -314,11 +314,22 @@ def punctuation_counts(text: str) -> dict[str, int]:
 
 
 def _iter_token_internal_ascii_hyphen_offsets(text: str) -> Iterator[int]:
-    """Yield lexical ASCII hyphens in normalized text order."""
-    for token in _iter_word_tokens(text):
-        for relative_index, character in enumerate(token.text):
-            if character == "-":
-                yield token.start + relative_index
+    """Yield lexical ASCII hyphens in normalized text order.
+
+    In text-v1, a token body consists of Unicode alphanumeric characters.
+    An ASCII hyphen is a connector iff both immediate neighbors
+    are body characters. Search only hyphens; keep the stream independent
+    of the scalar word pass and avoid constructing any word spans.
+    """
+    normalized = normalize_text(text)
+    length = len(normalized)
+    offset = normalized.find("-")
+    while offset != -1:
+        if (0 < offset < length - 1
+                and normalized[offset - 1].isalnum()
+                and normalized[offset + 1].isalnum()):
+            yield offset
+        offset = normalized.find("-", offset + 1)
 
 
 def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:

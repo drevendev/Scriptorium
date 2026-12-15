@@ -134,6 +134,13 @@ def render_html(report):
                 for m, v in zip(report["metrics"], ranges)], stacked=True)
         if ranges is not None else '<p>Normalization ranges unavailable.</p>'
     )
+    current_evidence = ""
+    if "anna_current_receipt_url" in report:
+        current_evidence = (
+            '<p>Snapshot mode: current Anna replay (not historical measurements).</p>'
+            '<p>Current Anna receipt: <code>' + _e(report["anna_current_receipt_url"])
+            + '</code></p><p>Current Anna receipt blob: <code>'
+            + _e(report["anna_current_receipt_git_blob_sha1"]) + '</code></p>')
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -153,6 +160,6 @@ def render_html(report):
         + range_table + '<p>Historical snapshot: <code>' + _e(report["source_snapshot_git_blob_sha1"])
         + '</code></p><p>Corrected snapshot: <code>' + _e(report["snapshot_git_blob_sha1"])
         + '</code></p><p>Profile correction: <code>' + _e(report["profile_correction_evidence_url"])
-        + '</code></p><details><summary>Edition identities and measurement profiles</summary>'
+        + '</code></p>' + current_evidence + '<details><summary>Edition identities and measurement profiles</summary>'
         + "".join(provenance) + '</details></section></main></body></html>\n'
     )

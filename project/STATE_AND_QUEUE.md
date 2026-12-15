@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 750
+STATE_REVISION: 751
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-15
-LAST_RESULT: #813 merged at 81b5026a3043839cae79127ad3b4e8daa95ab3dd; exact master Reader 49491252753 and Pages 49491252738 succeeded. Candidate: corrected static neighbor summary under #794.
+LAST_RESULT: #817 merged at 4125133e17882d7fed02d02c88cf51a2813ed92e with accepted current-profile Anna evidence. Candidate: opt-in current snapshot and neighbor ranking under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-SITE-NEIGHBOR-V2
+UNIT_ID: SCRIP-READER-CURRENT-ANNA-V4
 STATUS: PR_CANDIDATE
-BRANCH: feat-neighbor-public-v2
-BASE: 81b5026a3043839cae79127ad3b4e8daa95ab3dd
+BRANCH: feat-current-anna-reader-v4
+BASE: 4125133e17882d7fed02d02c88cf51a2813ed92e
 
-ACCEPTANCE: static corrected neighbor summary on branch-root Reader, reproducible from the exact pinned CLI ranking, all eleven anchors, ten ranked and one no-peer state. Preserve historical browser ranking and snapshots with explicit warning, label omission sensitivity and evidence boundaries. Later exact-head browser acceptance and live readback required.
+ACCEPTANCE: explicit v4 catalogue and current-profile neighbor reports from both pinned historical snapshots plus the exact #817 receipt. Preserve original bytes, all 28 Anna fields and five missing values; only dash measurement and evidence identity change. Eleven compatible anchors, 33 baseline positions, all omission folds; reject altered inputs and existing output. Later exact-head CI and HTML acceptance; no public ranking promotion in this unit.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 corrected static neighbor summary | Eleven anchors, exact 30 ranked positions, sensitivity verdicts and explicit no-peer state; no JavaScript | #813 merged, local pinned replay passes; later CI and visual acceptance |
+| P1 | #794 current Anna catalogue and CLI neighbors | Exact #817 receipt; v4 snapshot, eleven ranked anchors and historical reports preserved | Candidate awaiting exact-head tests and later acceptance |
+| P1 | #794 current Reader public and dependent projections | Versioned public catalogue/ranking and pair/cohort consumers, independently verify each projection | Current snapshot acceptance; preserve historical v1/v2 outputs |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

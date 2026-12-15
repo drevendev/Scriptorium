@@ -2,6 +2,7 @@
 from itertools import product
 import tracemalloc
 import unittest
+from unittest.mock import patch
 
 from scriptorium.metrics import (
     _iter_token_internal_ascii_hyphen_offsets,
@@ -24,6 +25,33 @@ class PunctuationHyphenStreamingTests(unittest.TestCase):
             self.assertEqual(_token_internal_ascii_hyphen_offsets(text), frozenset(offsets))
             self.assertEqual(punctuation_counts(text)["dash"],
                              sum(c in "-‐‑‒–—" for c in normalize_text(text)) - len(offsets))
+
+    def test_local_neighbors_preserve_unicode_word_body_contract(self):
+        alphabet = "а1_-’\u0308\r\n²—"
+        for size in range(5):
+            for chars in product(alphabet, repeat=size):
+                text = "".join(chars)
+                expected = tuple(
+                    token.start + i for token in word_tokens(text)
+                    for i, char in enumerate(token.text) if char == "-"
+                )
+                self.assertEqual(
+                    tuple(_iter_token_internal_ascii_hyphen_offsets(text)), expected
+                )
+
+        # Unicode number categories, non-BMP letters, marks, and joiners.
+        text = "𐐀-Ⅳ ²-٣ 一-四 е\u0308-x а\u200d-б а- б а--б"
+        expected = tuple(
+            token.start + i for token in word_tokens(text)
+            for i, char in enumerate(token.text) if char == "-"
+        )
+        with patch("scriptorium.metrics._iter_word_tokens",
+                   side_effect=AssertionError("unexpected word scan")):
+            self.assertEqual(
+                tuple(_iter_token_internal_ascii_hyphen_offsets(text)), expected
+            )
+            self.assertEqual(punctuation_counts(text)["dash"],
+                             normalize_text(text).count("-") - len(expected))
 
     def test_dense_lexical_hyphens_do_not_require_offset_set(self):
         text = "a-b-c - d?! " * 50000

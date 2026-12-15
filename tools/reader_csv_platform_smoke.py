@@ -61,6 +61,33 @@ def self_test() -> None:
     print("CSV guard controls: 2 valid formats, 7 intentional mutations refused")
 
 
+def smoke_multiline_dictionary(cli: Path, work: Path) -> None:
+    (work / "dictionary.txt").write_bytes("слово\n".encode("utf-8"))
+    for name, newline in (("lf", "\n"), ("crlf", "\r\n")):
+        profile = f'Словарь, "тест"{newline}версия'
+        cmd = [str(cli), "analyze", "sample.txt", "--dictionary", "dictionary.txt",
+               "--dictionary-profile", profile, "--format", "csv"]
+        target = work / f"dictionary-{name}.csv"
+        subprocess.run([*cmd, "--output", str(target)], cwd=work, check=True, capture_output=True)
+        raw = target.read_bytes()
+        # The existing boundary checker deliberately rejects CR in LF exports.
+        # Mask only the exact, quoted profile field, then check record boundaries.
+        quoted = ('"' + profile.replace('"', '""') + '"').encode("utf-8")
+        assert raw.count(quoted) == 29
+        checked_rows(raw.replace(quoted, b"fixture"), bom=False, crlf=False, count=29)
+        reader = csv.DictReader(io.StringIO(raw.decode("utf-8"), newline=""), strict=True)
+        rows = list(reader)
+        assert len(reader.fieldnames) == 18 and len(set(reader.fieldnames)) == 18
+        assert len(rows) == 29 and len({row["metric_id"] for row in rows}) == 29
+        assert all(len(row) == 18 and None not in row and None not in row.values()
+                   and row["dictionary_profile"] == profile for row in rows)
+        for encoding in ("utf-8", "cp1251"):
+            env = {**os.environ, "PYTHONIOENCODING": encoding}
+            result = subprocess.run(cmd, cwd=work, env=env, check=True, capture_output=True)
+            require_equal(raw, result.stdout)
+        print(f"dictionary-{name}: 29 logical rows x 18 fields; two binary stdout matches")
+
+
 def smoke(cli: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="scriptorium-csv-platform-") as temp:
         work = Path(temp)
@@ -89,6 +116,7 @@ def smoke(cli: Path) -> None:
                 result = subprocess.run(cmd, cwd=work, env=env, check=True, capture_output=True)
                 require_equal(raw, result.stdout)
             print(f"{name}: 29 rows; two binary stdout matches; SHA-256 {hashlib.sha256(raw).hexdigest()}")
+        smoke_multiline_dictionary(cli, work)
 
 
 if __name__ == "__main__":

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 759
+STATE_REVISION: 760
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-16
-LAST_RESULT: #826 merged at 42217b641875f19fcbb3b1043bf1a51a158b5928; accepted 25 metadata records retained in #825. Candidate: Veresaev exact literal route-scope preflight and sampled print seams.
+LAST_RESULT: #827 and #828 merged; literal route ranges and four boundary Page revisions independently accepted. Candidate: Veresaev full 181-Page identity and literal ownership inventory.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-ROUTE-SCOPE
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-PAGE-INVENTORY
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-route-scope
-BASE: 42217b641875f19fcbb3b1043bf1a51a158b5928
+BRANCH: feat-veresaev-1913-page-inventory
+BASE: 8c96dde133998f92f0907b03ae6259fa236068de
 
-ACCEPTANCE: 23 exact route sources, verified byte identities, source-free literal ranges/section digests; inspect final 345–347 candidates against sampled scan seams. Effective graph, editorial and body qualification remain separate.
+ACCEPTANCE: 181 current Page identities and exact pinned-content replay; all 23 accepted selector ranges and three in-body anchor identities match; classify literal marker/block refusals and ref opening counts without prose. Independent receipt review required. Effective graph, editorial and body qualification remain separate.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 route scope | 23 pinned routes; retain sampled scan seams, resolve selectors and then qualify editorial and body scope | Candidate; exact hosted replay and independent acceptance pending |
+| P1 | #825 Veresaev 1913 full Page inventory | 181 Page pins and literal ownership/ref classification; preserve Page 169 s0 introduction | Candidate; hosted replay and later acceptance, then resolve structural refusals and editorial/body scope |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

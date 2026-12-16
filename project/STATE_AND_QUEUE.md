@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 761
+STATE_REVISION: 762
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-16
-LAST_RESULT: #829 merged; 181/181 identities and literal marker sequences; 179/181 outer candidates (199/201 blocks). Candidate: isolate two pinned VAR refusals with adjacent controls.
+LAST_RESULT: #830 merged; exact source-view evidence identifies Page 168 common horizontal separator and Page 293 missing outer VAR close. Candidate: two pinned literal repair projections, no original scoped characters dropped.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-VAR-DIAGNOSTIC
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-VAR-REPAIR
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-variant-diagnostic
-BASE: aba0e2fdb13a1cec2d393c7a6a61eed47ff4fad5
+BRANCH: feat-veresaev-1913-variant-repair
+BASE: 8689ae6e52b214fa468979851397df9a120cb8e1
 
-ACCEPTANCE: replay exact Pages 167/168/292/293 from accepted #829 artifact, retain both expected refusals and controls; source-free top-level brace/pipe categories and outside-region counts. No parser relaxation or projection. Later independent hosted receipt acceptance required.
+ACCEPTANCE: preserve exact pin and prior refusal for both pages; separate exact common layout on 168 and append only missing outer closing braces on 293 after validating four literal seam templates and both branches. Counts-only candidate receipt; later exact hosted replay/review required. No renderer equivalence or full body qualification.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 pinned VAR diagnosis | Distinguish precise lexical shape of Pages 168/293 with adjacent controls; preserve Page 169 s0 introduction | Candidate; exact hosted receipt then narrow structural fix and editorial/body qualification |
+| P1 | #825 Veresaev 1913 pinned VAR repair | Confirm exact hosted two-page candidate receipts, preserving both branches and common layout; then qualify rendered branches and editorial/body scope | Candidate; original strict inventory remains unchanged; preserve Page 169 s0 introduction |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

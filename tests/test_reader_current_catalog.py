@@ -1,0 +1,81 @@
+"""The current export changes only the verified Anna observation and provenance."""
+import contextlib
+import csv
+import io
+from pathlib import Path
+import tempfile
+import unittest
+
+from scriptorium.reader_current_catalog import SCHEMA, current_catalog, main
+from scriptorium.reader_current_snapshot import DASH, RECEIPT_BLOB, RECEIPT_PATH, RECEIPT_URL
+from scriptorium.reader_profile_correction import ANNA_EVIDENCE, EXPANDED, LEGACY, correct_catalog, git_blob
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def rows(raw):
+    return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+
+
+class CurrentCatalogueTests(unittest.TestCase):
+    def test_exact_pinned_catalogues(self):
+        receipt = (ROOT / RECEIPT_PATH).read_bytes()
+        for path, total, numeric in ((LEGACY, 298, 249), (EXPANDED, 316, 262)):
+            with self.subTest(path=path):
+                raw = (ROOT / path).read_bytes()
+                historical = correct_catalog(raw)
+                result = current_catalog(raw, receipt)
+                self.assertEqual(result, current_catalog(raw, receipt))
+                self.assertTrue(result.startswith(b"\xef\xbb\xbf"))
+                self.assertNotIn(b"\n", result.replace(b"\r\n", b""))
+                before, after = rows(raw), rows(result)
+                self.assertEqual(len(after), total)
+                self.assertEqual(sum(bool(r["actual"]) for r in after), numeric)
+                self.assertEqual(len({r["book_key"] for r in after}), 11)
+                changes = []
+                for old, new in zip(before, after, strict=True):
+                    expected = dict(old, export_schema=SCHEMA,
+                                    source_catalog_git_blob_sha1=git_blob(raw),
+                                    profile_correction_evidence_url="",
+                                    anna_current_receipt_git_blob_sha1="",
+                                    anna_current_receipt_url="")
+                    if old["book_key"] == "anna":
+                        expected.update(profile_correction_evidence_url=ANNA_EVIDENCE,
+                                        anna_current_receipt_git_blob_sha1=RECEIPT_BLOB,
+                                        anna_current_receipt_url=RECEIPT_URL,
+                                        source_evidence_url=RECEIPT_URL)
+                        if old["metric_id"] == DASH:
+                            expected["actual"] = "40.59281699448318"
+                    if old["actual"] != new["actual"]:
+                        changes.append((old["book_key"], old["metric_id"]))
+                    self.assertEqual(new, expected)
+                self.assertEqual(changes, [("anna", DASH)])
+                self.assertEqual((ROOT / path).read_bytes(), raw)
+                self.assertEqual(correct_catalog(raw), historical)
+                for bad_raw, bad_receipt in ((raw + b" ", receipt),
+                                             (raw, receipt + b" "),
+                                             (result, receipt),
+                                             (historical, receipt)):
+                    with self.assertRaises(ValueError):
+                        current_catalog(bad_raw, bad_receipt)
+
+    def test_create_only_and_invalid_receipt(self):
+        receipt = ROOT / RECEIPT_PATH
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "current.csv"
+            bad = Path(directory) / "bad.json"
+            bad.write_text("{}", encoding="utf-8")
+            args = ["--root", str(ROOT), "--expanded", "--output", str(dest)]
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(args + ["--receipt", str(bad)])
+            self.assertFalse(dest.exists())
+            self.assertEqual(main(args + ["--receipt", str(receipt)]), 0)
+            expected = current_catalog((ROOT / EXPANDED).read_bytes(), receipt.read_bytes())
+            self.assertEqual(dest.read_bytes(), expected)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(args + ["--receipt", str(receipt)])
+            self.assertEqual(dest.read_bytes(), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

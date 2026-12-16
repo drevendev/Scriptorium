@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 756
+STATE_REVISION: 757
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-16
-LAST_RESULT: #822 merged at f463922cd976c070aa18a5b0569ad9b094da5c97. Candidate: current neighbor-to-pair navigation under #794.
+LAST_RESULT: #823 merged at 00df4912feb67ede96a76b94ef30db818a212804; hosted live verification recorded in PR comment 7763187067. Candidate: current full catalogue CSV v3 under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CURRENT-NEIGHBOR-PAIR-LINKS
+UNIT_ID: SCRIP-READER-CURRENT-CATALOG-CSV
 STATUS: PR_CANDIDATE
-BRANCH: feat-current-neighbor-pair-links
-BASE: f463922cd976c070aa18a5b0569ad9b094da5c97
+BRANCH: feat-current-catalog-csv
+BASE: 00df4912feb67ede96a76b94ef30db818a212804
 
-ACCEPTANCE: all 33 current neighbor links open the exact ordered current v3 pair after verified inputs; preserve ranking values, historical panels and data; reject invalid/duplicate/self/research-lead URL selections; desktop/mobile/320px keyboard, download and reload acceptance, then later merge and public verification. No corpus, tag, rights or parity promotion.
+ACCEPTANCE: exact historical 298/316-row catalogue and #817 receipt; v3 CSV changes only Anna's verified dash value and evidence, preserves missingness and historical exports, rejects tampered inputs and overwrites. Later exact-head CI and acceptance; no public default or corpus change.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current neighbor-to-pair navigation | 33 ordered links, verified current pair and download, historical isolation | Candidate; exact-head CI and visual acceptance |
+| P1 | #794 current full catalogue CSV v3 | 298/316 rows, exact receipt and one changed value, historical isolation | Candidate; exact-head CI and later acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

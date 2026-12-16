@@ -41,7 +41,7 @@ class VariantRepairTests(unittest.TestCase):
                '| {{перенос2|а|б}} Пример. {{перенос|в|г}}')
         for altered in (raw + '}}', raw + 'X', raw.replace('перенос2', 'other', 1),
                         raw.replace('Тест.', '{{unknown}}'), raw.replace('Тест.', '...'),
-                        raw.replace('|а|б', '|1|б', 1), raw.replace('| Пример', '|| Пример'),
+                        raw.replace('|а|б', '|1|б', 1), raw.replace('Пример.', 'При|мер.'),
                         raw.replace('}}| ', '}}|| '), raw.replace('Пример.', '<ref>note</ref>')):
             with self.subTest(altered=altered), self.assertRaises(ValueError):
                 repair_block(293, altered)

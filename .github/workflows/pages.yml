@@ -140,6 +140,8 @@ jobs:
           cp robinson-pair.html build/branch-root-preview/robinson-pair.html
           cp klim-samgin.html build/branch-root-preview/klim-samgin.html
           cp beketova-complete.html build/branch-root-preview/beketova-complete.html
+          cp assets/anna-current-profile-diagnostic.json build/branch-root-preview/assets/anna-current-profile-diagnostic.json
+          cmp benchmarks/fantlab/work270306-current-profile-diagnostic.json build/branch-root-preview/assets/anna-current-profile-diagnostic.json
           cp assets/beketova-complete-diagnostic.json build/branch-root-preview/assets/beketova-complete-diagnostic.json
           cp assets/beketova-complete-diagnostic.csv build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           cp dash-comparison.html build/branch-root-preview/dash-comparison.html

@@ -16,6 +16,7 @@ const PUBLISHED = Object.freeze([
   "klim-samgin.html",
   "beketova-complete.html",
   "assets/beketova-complete-diagnostic.json",
+  "assets/anna-current-profile-diagnostic.json",
   "assets/beketova-complete-diagnostic.csv",
   "dash-comparison.html",
   "profile-pair-anna-beketova.html",

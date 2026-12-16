@@ -250,6 +250,19 @@
 <section id="pairs" tabindex="-1" class="workbench comparison-panel" aria-labelledby="pairs-title">
 <div class="section-head"><p class="eyebrow">02 / СРАВНЕНИЕ РИТМА</p><h2 id="pairs-title">Две книги — рядом.</h2>
 <p>Выберите два из 11 измеренных русскоязычных изданий и сравните длину слова и предложения, долю диалогов и другие показатели. Сопоставление описательное: не рейтинг, не доказательство влияния автора или переводчика.</p><p id="pair-historical-profile-warning" class="control-note"><strong>Исторический профиль «Анны Карениной»:</strong> в обеих версиях каталога её числа относятся к metrics-v3 / punctuation-v1, а не к v4 / v2, указанным в старых выгрузках. Для тире это 46,57 против 40,59 на 1 000 слов в <a href="./dash-comparison.html">отдельном расчёте v2</a>. Не считайте эти значения измеренными по одной методике.</p><p id="corrected-pair-examples" class="control-note"><strong>Сравнения v2 — точные профили:</strong> <a href="./profile-pair-anna-beketova.html">Анна Каренина / Дети капитана Гранта</a> (разные профили, без разностей) · <a href="./profile-pair-resurrection-oblomov.html">Воскресение / Обломов</a> (одинаковые профили, с графиками). Два готовых отчёта, 29 показателей, без JavaScript; для произвольной пары используйте новый режим v2 ниже.</p></div>
+<details id="profile-pair-v3" class="complete-pair">
+<summary>Сравнить любые две книги · актуальные измерения v3</summary>
+<p>Выберите две из 11 измеренных редакций. В этом режиме доступны все 29 определений, включая расширенные измерения Бекетовой. Для «Анны Карениной» использован проверенный повторный анализ: 40,59 тире на 1 000 слов вместо исторических 46,57. Все 11 редакций имеют одинаковый записанный профиль; это не доказывает совпадение с FantLab. <a href="./assets/anna-current-profile-diagnostic.json">Точные исходные измерения Анны (JSON)</a>.</p>
+<div class="controls"><div class="control"><label for="profile-pair-v3-left">Левая редакция v3</label><select id="profile-pair-v3-left" disabled><option>Ожидание данных</option></select></div>
+<div class="control"><label for="profile-pair-v3-right">Правая редакция v3</label><select id="profile-pair-v3-right" disabled><option>Ожидание данных</option></select></div></div>
+<p id="profile-pair-v3-status" class="control-note" role="status" aria-live="polite">Откройте раздел с включённым JavaScript; без него доступен JSON повторного анализа выше.</p>
+<div id="profile-pair-v3-result" hidden>
+<div class="pair-editions"><div id="profile-pair-v3-left-identity" class="pair-edition" style="overflow-wrap:anywhere;min-width:0"></div><div id="profile-pair-v3-right-identity" class="pair-edition" style="overflow-wrap:anywhere;min-width:0"></div></div>
+<div id="profile-pair-v3-charts" class="pair-overview"></div>
+<div class="evidence-actions"><button type="button" id="profile-pair-v3-json" disabled>Скачать точное сравнение v3 (JSON)</button><span>29 определений · точные десятичные строки · без исходного текста</span></div>
+<p class="table-scroll-help">На узком экране прокручивайте таблицу. ABSENT — записи нет; NOT_RUN — не выполнено; UNAVAILABLE — недоступно. Разность не предусмотрена для абсолютных количеств и оконных показателей.</p>
+<div class="table-region" tabindex="0" role="region" aria-label="Актуальное сравнение v3, 29 показателей"><table><caption>Точные измерения · актуальные профили</caption><thead><tr><th scope="col">Метрика</th><th scope="col">Слева</th><th scope="col">Справа</th><th scope="col">Δ (правая − левая)</th><th scope="col">Единица</th></tr></thead><tbody id="profile-pair-v3-rows"></tbody></table></div></div>
+</details>
 <details id="profile-pair-v2" class="complete-pair">
 <summary>Сравнить любые две книги · исправленные профили v2</summary>
 <p>Выберите две из 11 измеренных редакций. В этом режиме доступны все 29 определений, включая расширенные измерения Бекетовой. Исходные числа не пересчитаны; одинаковый профиль не доказывает совпадение с FantLab.</p>

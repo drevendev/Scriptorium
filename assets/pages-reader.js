@@ -2000,7 +2000,65 @@
   const profilePairSourceBlob="a84986fd72ad616006b8ce179d1653e5ecf13729";
   const profilePairReceipt="c1d0a9905d34ecd27714ae2aa3d2c439714e80f8d33ce278ded3070505d2eb69";
   const profilePairEvidence="https://github.com/drevendev/Scriptorium/blob/9ba8f36440b15fc41374209437048ae2e486d579/scriptorium/metrics.py";
-  function buildProfilePairV2(snapshot,a,b,expanded=false) {
+  const currentAnnaBlob="7a6c6fd90f90be42465638017ab4872a54029463";
+  const currentAnnaUrl="https://github.com/drevendev/Scriptorium/blob/4125133e17882d7fed02d02c88cf51a2813ed92e/benchmarks/fantlab/work270306-current-profile-diagnostic.json";
+  const currentAnnaDash="fantlab.punctuation.dash.per_1000_words";
+
+  // The exact receipt is an additive projection, never a mutation of the v1/v2 maps.
+  async function loadCurrentPairExpansion(expansion,book) {
+    const response=await fetch("./assets/anna-current-profile-diagnostic.json",
+      {cache:"no-store",credentials:"omit"});
+    if (!response.ok) throw Error("HTTP");
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    const header=new TextEncoder().encode("blob "+bytes.length+"\0");
+    const input=new Uint8Array(header.length+bytes.length);
+    input.set(header);input.set(bytes,header.length);
+    const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-1",input))]
+      .map(x=>x.toString(16).padStart(2,"0")).join("");
+    if (digest!==currentAnnaBlob) throw Error("Current receipt digest mismatch");
+    const raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+    return projectCurrentPairExpansion(expansion,book,raw);
+  }
+  function projectCurrentPairExpansion(expansion,book,raw) {
+    const receipt=JSON.parse(raw);
+    const exact=JSON.parse(raw.replace(/("(?:\\.|[^"\\])*")|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+      (token,stringToken)=>stringToken===undefined?JSON.stringify(token):token));
+    const previous=expansion.snapshot.get("anna");
+    if (book?.key!=="anna" || receipt.candidate_id!==book.candidate_id ||
+        receipt.source_text?.raw_sha256!==book.source_sha256 ||
+        receipt.source_text?.normalized_sha256!==book.source_sha256 ||
+        receipt.source_text?.edition_match!=="unknown" ||
+        receipt.diagnostic_boundary?.m2_parity_admissible!==false ||
+        receipt.evidence?.historical_receipt_git_blob!==book.blob_sha1 ||
+        !["metrics","punctuation","normalization"].every(p=>receipt.profiles?.[p]===book.profiles?.[p]) ||
+        previous?.size!==28 || Object.keys(receipt.metrics||{}).length!==28)
+      throw Error("Current Anna identity mismatch");
+    const observations=new Map();
+    for (const [id,old] of previous) {
+      const row=receipt.metrics[id], literal=exact.metrics[id];
+      if (!row || !literal || (row.actual===null)!==(old.value===null))
+        throw Error("Current Anna missingness mismatch");
+      if (row.actual===null) { observations.set(id,old);continue; }
+      if (!isNumeric(row.actual)||row.actual<0||Number(literal.actual)!==row.actual||
+          old.status!=="MEASURED") throw Error("Current Anna observation mismatch");
+      const {coefficient,scale}=completeDecimalParts(literal.actual);
+      const value=completeDecimalText(coefficient,scale);
+      if (id===currentAnnaDash) {
+        if (old.value!=="46.57370488346364"||value!=="40.59281699448318")
+          throw Error("Unexpected dash replay");
+        observations.set(id,{status:old.status,value});
+      } else {
+        if (!/^0(?:\.0+)?$/.test(completeDelta(old.value,value)))
+          throw Error("Unrelated Anna observation changed");
+        observations.set(id,old);
+      }
+    }
+    const snapshot=new Map(expansion.snapshot);
+    snapshot.set("anna",observations);
+    return {...expansion,snapshot,anna:{...book,blob_sha1:currentAnnaBlob,evidence_url:currentAnnaUrl}};
+  }
+
+  function buildProfilePairV2(snapshot,a,b,expanded=false,current=false) {
     const report=buildCompletePairExport(snapshot,a,b);
     if (!report) return null;
     const expected={metrics:"scriptorium-metrics-v4",normalization:"scriptorium-text-v1",
@@ -2014,9 +2072,14 @@
       if (book.candidate_id!=="tolstoy-anna-karenina-ru" ||
           book.source_sha256!=="1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205" ||
           snapshot.get(book.key).size!==28) throw Error("Anna identity mismatch");
+      if (current) {
+        if (book.blob_sha1!==currentAnnaBlob||book.evidence_url!==currentAnnaUrl)
+          throw Error("Unverified current Anna");
+        return {...expected};
+      }
       return {...expected,metrics:"scriptorium-metrics-v3",punctuation:"scriptorium-punctuation-v1"};
     };
-    report.schema="scriptorium-ru-complete-pair-v2";
+    report.schema=current?"scriptorium-ru-complete-pair-v3":"scriptorium-ru-complete-pair-v2";
     delete report.measurement_profiles;
     report.left.profiles=corrected(a);
     report.right.profiles=corrected(b);
@@ -2026,17 +2089,22 @@
     report.source_snapshot_git_blob_sha1=profilePairSourceBlob;
     report.expanded_beketova_receipt_sha256=expanded?profilePairReceipt:null;
     report.profile_correction_evidence_url=profilePairEvidence;
+    if (current) {
+      report.anna_current_receipt_git_blob_sha1=currentAnnaBlob;
+      report.anna_current_receipt_url=currentAnnaUrl;
+    }
     if (!same) for (const row of report.metrics) row.delta_right_minus_left=null;
     return report;
   }
 
-  function installProfilePairV2(raw) {
-    const panel=el("profile-pair-v2"),left=el("profile-pair-v2-left"),
-      right=el("profile-pair-v2-right"),status=el("profile-pair-v2-status"),
-      download=el("profile-pair-v2-json"),result=el("profile-pair-v2-result"),
-      tbody=el("profile-pair-v2-rows"),charts=el("profile-pair-v2-charts");
+  function installProfilePairV2(raw,current=false) {
+    const prefix=current?"profile-pair-v3":"profile-pair-v2";
+    const panel=el(prefix),left=el(prefix+"-left"),
+      right=el(prefix+"-right"),status=el(prefix+"-status"),
+      download=el(prefix+"-json"),result=el(prefix+"-result"),
+      tbody=el(prefix+"-rows"),charts=el(prefix+"-charts");
     let expansion=null,loading=false,report=null;
-    const selected=key=>key==="beketova"?expansion.book:getBook(key);
+    const selected=key=>key==="beketova"?expansion.book:(current&&key==="anna"?expansion.anna:getBook(key));
     function render() {
       report=null;download.disabled=true;result.hidden=true;
       tbody.replaceChildren();charts.replaceChildren();
@@ -2045,11 +2113,11 @@
         status.textContent="Выберите две разные редакции.";return;
       }
       try {
-        report=buildProfilePairV2(expansion.snapshot,selected(left.value),selected(right.value),true);
+        report=buildProfilePairV2(expansion.snapshot,selected(left.value),selected(right.value),true,current);
         if (!report) throw Error("Unknown pair");
         const mixed=report.profile_relation==="MIXED_PROFILE";
         for (const [side,caption] of [["left","Слева"],["right","Справа"]]) {
-          const book=report[side],target=el("profile-pair-v2-"+side+"-identity");
+          const book=report[side],target=el(prefix+"-"+side+"-identity");
           target.replaceChildren();
           insertText(target,"strong",caption+" · "+book.title);
           insertText(target,"p",book.author+" · "+(book.translator?"перевод: "+book.translator.name:"оригинал")+" · "+book.edition_id);
@@ -2104,7 +2172,8 @@
         const digest=[...new Uint8Array(await crypto.subtle.digest("SHA-1",input))]
           .map(x=>x.toString(16).padStart(2,"0")).join("");
         if (digest!==profilePairSourceBlob) throw Error("Historical snapshot digest mismatch");
-        expansion=await loadExpandedCompletePair();
+        const expanded=await loadExpandedCompletePair();
+        expansion=current?await loadCurrentPairExpansion(expanded,getBook("anna")):expanded;
         for (const select of [left,right]) {
           select.replaceChildren();
           for (const book of data.books.filter(b=>b.text_status==="measured")) {
@@ -2116,7 +2185,7 @@
         left.value="anna";right.value="beketova";render();
       } catch (_) {
         expansion=null;left.disabled=true;right.disabled=true;result.hidden=true;
-        status.textContent="Данные v2 недоступны или не прошли проверку. Закройте и откройте этот раздел для повтора.";
+        status.textContent="Данные "+(current?"v3":"v2")+" недоступны или не прошли проверку. Закройте и откройте этот раздел для повтора.";
       } finally {loading=false;}
     }
     panel.addEventListener("toggle",open);
@@ -2125,7 +2194,7 @@
       if (!report||download.disabled) return;
       const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"}));
       const link=document.createElement("a");link.href=url;
-      link.download="scriptorium-profile-pair-v2-"+report.left.key+"-"+report.right.key+".json";
+      link.download="scriptorium-"+prefix+"-"+report.left.key+"-"+report.right.key+".json";
       document.body.appendChild(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
@@ -2763,6 +2832,7 @@
       selectBook(bookFromUrl());
       installCatalogComparisonActions();
       installProfilePairV2(raw);
+      installProfilePairV2(raw,true);
       readerDataStatus.dataset.state="ready";
       readerDataStatus.textContent="Данные 11 измеренных редакций проверены. Переключатели графика, поиск и сравнения доступны.";
     controlsInitialized = true;

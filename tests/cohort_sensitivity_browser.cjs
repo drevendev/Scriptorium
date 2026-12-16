@@ -15,16 +15,18 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({headless:true});
-    for (const corrected of [false,true]) {
-      const prefix = corrected ? "cohort-v2-" : "cohort-";
+    for (const mode of ["historical","corrected","current"]) {
+      const corrected = mode === "corrected", current = mode === "current";
+      const prefix = current ? "cohort-v3-" : corrected ? "cohort-v2-" : "cohort-";
       const file = path.join(temp, prefix + "report.html");
       const args = ["-m", "scriptorium.cohort_sensitivity", "--snapshot",
-        "scriptorium/data/evidence-snapshot.json", ...(corrected ? ["--corrected-profiles"] : [])];
+        "scriptorium/data/evidence-snapshot.json", ...(corrected ? ["--corrected-profiles"] : []),
+        ...(current ? ["--current-anna-receipt", "benchmarks/fantlab/work270306-current-profile-diagnostic.json"] : [])];
       const expected = JSON.parse(execFileSync("python", args, {cwd:root, encoding:"utf8"}));
       execFileSync("python", [...args, "--format", "html", "--output", file], {cwd:root});
       fs.mkdirSync(evidence, {recursive:true});
       const url = pathToFileURL(file).href;
-      for (const [label,width,height] of [["desktop",1024,768],["mobile",390,844]]) {
+      for (const [label,width,height] of [["desktop",1024,768],["mobile",390,844], ...(current ? [["narrow",320,720]] : [])]) {
         const page = await browser.newPage({viewport:{width,height}, javaScriptEnabled:false});
         try {
           const external = [];
@@ -32,7 +34,11 @@ async function main() {
           await page.goto(url, {waitUntil:"load"});
           assert.match(await page.title(), /Private cohort weighting/);
           assert.match(await page.locator(".notice").last().innerText(), /not a confirmed genre/);
-          assert.match(await page.locator(".notice").first().innerText(), corrected ? /Anna Karenina is explicitly excluded/ : /mix incompatible profiles/);
+          assert.match(await page.locator(".notice").first().innerText(), current ? /Current v3: eight compatible works/ : corrected ? /Anna Karenina is explicitly excluded/ : /mix incompatible profiles/);
+          if (current) {
+            assert.ok((await page.locator("main").innerText()).includes(expected.current_snapshot_git_blob_sha1));
+            assert.ok((await page.locator("main").innerText()).includes(expected.anna_current_receipt_git_blob_sha1));
+          }
           if (corrected) {
             assert.ok((await page.locator("main").innerText()).includes(expected.corrected_snapshot_git_blob_sha1));
             assert.ok((await page.locator("main").innerText()).includes(expected.source_snapshot_git_blob_sha1));
@@ -61,7 +67,7 @@ async function main() {
         } finally {await page.close();}
       }
     }
-    console.log("Historical and corrected private cohort reports: five exact means pairs each, desktop/mobile, keyboard disclosure, no external requests.");
+    console.log("Historical, corrected and current private cohort reports: five exact means pairs each, desktop/mobile, keyboard disclosure, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

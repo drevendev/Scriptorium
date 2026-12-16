@@ -60,6 +60,35 @@ class CohortHtmlTests(unittest.TestCase):
         self.assertNotIn("<script", html)
         self.assertNotIn("https://", html)
 
+    def test_current_html_and_cli_refusal(self):
+        evidence = SNAPSHOT.parents[2] / "benchmarks/fantlab/work270306-current-profile-diagnostic.json"
+        args = ("--current-anna-receipt", str(evidence))
+        report = json.loads(self.invoke(*args))
+        html = self.invoke(*args, "--format", "html")
+        self.assertEqual(html, self.invoke(*args, "--format", "html"))
+        self.assertIn("Current v3: eight compatible works", html)
+        self.assertIn("8 measured Russian originals", html)
+        self.assertIn(report["current_snapshot_git_blob_sha1"], html)
+        self.assertIn(report["anna_current_receipt_git_blob_sha1"], html)
+        self.assertEqual(html.count('<th scope="row">'), 105)
+        for metric in report["metrics"]:
+            for key in ("mean_per_work", "mean_per_author_group"):
+                self.assertIn(f"{metric[key]:.6f}", html)
+            for key in ("leave_one_work_out_means", "leave_one_author_group_out_means"):
+                for value in metric[key].values():
+                    self.assertIn(f"{value:.6f}", html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn("https://", html)
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.json"
+            bad.write_bytes(evidence.read_bytes() + b" ")
+            out = Path(tmp) / "report.html"
+            for flags in (("--current-anna-receipt", str(bad)),
+                          (*args, "--corrected-profiles")):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                    main(["--snapshot", str(SNAPSHOT), *flags, "--output", str(out)])
+                self.assertFalse(out.exists())
+
     def test_exclusive_destination_and_invalid_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "report.html"

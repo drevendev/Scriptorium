@@ -86,6 +86,46 @@ class CohortSensitivityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_corrected_receipt(correct_snapshot(raw))
 
+    def test_current_cohort_pinned_replay_and_independent_means(self):
+        from scriptorium.cohort_sensitivity import build_current_receipt, CURRENT_VERSION
+        from scriptorium.reader_current_snapshot import refresh_anna_snapshot, RECEIPT_BLOB, DASH
+        from scriptorium.reader_snapshot import packaged_expanded_snapshot, git_blob
+        root = Path(__file__).resolve().parents[1]
+        raw = (root / "scriptorium/data/evidence-snapshot.json").read_bytes()
+        evidence = (root / "benchmarks/fantlab/work270306-current-profile-diagnostic.json").read_bytes()
+        historical = self.build()
+        for source in (raw, packaged_expanded_snapshot()):
+            with self.subTest(source=git_blob(source)):
+                report = build_current_receipt(source, evidence)
+                self.assertEqual(report["schema_version"], CURRENT_VERSION)
+                self.assertEqual(report["source_snapshot_git_blob_sha1"], git_blob(source))
+                self.assertEqual(report["source_snapshot_sha256"], sha256(source).hexdigest())
+                current = refresh_anna_snapshot(source, evidence)
+                self.assertEqual(report["snapshot_sha256"], sha256(current).hexdigest())
+                self.assertEqual(report["current_snapshot_git_blob_sha1"], git_blob(current))
+                self.assertEqual(report["anna_current_receipt_git_blob_sha1"], RECEIPT_BLOB)
+                self.assertEqual(report["excluded_works"], [])
+                expected = deepcopy(historical["works"])
+                next(row for row in expected if row["key"] == "anna")["observations"][DASH] = 40.59281699448318
+                self.assertEqual(report["works"], expected)
+                self.assertEqual(report["scientific_boundary"], historical["scientific_boundary"])
+                self.assertEqual(report["source_metric_profiles"]["metrics"], "scriptorium-metrics-v4")
+                self.assertEqual(report["source_metric_profiles"]["punctuation"], "scriptorium-punctuation-v2")
+                self.assertEqual(report["metrics"][:-1], historical["metrics"][:-1])
+                dash = report["metrics"][-1]
+                self.assertEqual(dash["id"], DASH)
+                self.assertEqual((dash["mean_per_work"], dash["mean_per_author_group"]),
+                                 (42.920078, 44.563122))
+                self.assertEqual(dash["leave_one_work_out_range"], [40.722132, 44.536352])
+                self.assertEqual(dash["leave_one_author_group_out_range"], [41.127479, 47.682279])
+                self.assertEqual(dash["leave_one_work_out_means"]["anna"], 43.252543)
+                self.assertEqual(len(dash["leave_one_work_out_means"]), 8)
+                self.assertEqual(len(dash["leave_one_author_group_out_means"]), 5)
+        for source, candidate in ((raw + b" ", evidence), (raw, evidence + b" "),
+                                  (raw, b"{}"), (refresh_anna_snapshot(raw, evidence), evidence)):
+            with self.assertRaises(ValueError):
+                build_current_receipt(source, candidate)
+
     def test_order_invariance_and_source_free_projection(self):
         snapshot = deepcopy(self.snapshot)
         snapshot["books"].reverse()

@@ -1606,8 +1606,17 @@ async function main() {
           const other=reverse.metrics[i];
           assert.equal(other.left_actual,row.right_actual);
           assert.equal(other.right_actual,row.left_actual);
-          if (row.delta_right_minus_left===null) assert.equal(other.delta_right_minus_left,null);
-          else assert.equal(Number(other.delta_right_minus_left),-Number(row.delta_right_minus_left));
+          const delta=row.delta_right_minus_left;
+          if (delta===null) assert.equal(other.delta_right_minus_left,null);
+          else {
+            // Preserve the exact decimal scale and canonical unsigned zero.
+            // Number() both loses decimal precision and creates -0 on reversal.
+            assert.match(delta,/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/);
+            assert.doesNotMatch(delta,/^-0(?:\.0+)?$/);
+            const expected=/^0(?:\.0+)?$/.test(delta)?delta:
+              delta.startsWith("-")?delta.slice(1):"-"+delta;
+            assert.equal(other.delta_right_minus_left,expected);
+          }
         }
         const historic=page.locator("#profile-pair-v2");
         await historic.locator("summary").click();

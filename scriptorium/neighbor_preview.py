@@ -1,6 +1,7 @@
 """Static, source-free summary of corrected metric neighbors for branch Pages."""
 import json
 from html import escape
+from urllib.parse import urlencode
 
 from scriptorium.measured_neighbors import build_report
 from scriptorium.reader_snapshot import LEGACY_BLOB, git_blob
@@ -30,6 +31,8 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
         lines[1] = '<details class="complete-pair neighbor-v2" id="current-neighbor-preview">'
         lines[2] = '<summary>Похожие книги v4 · актуальная «Анна Каренина» · 11 редакций</summary>'
         lines[4] = '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. Все 11 редакций имеют рейтинг: по три соседа. Повторный анализ «Анны Карениной» на metrics-v4 / punctuation-v2; остальные измерения прежние. Снимок из 298 полей, без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>'
+    if current:
+        lines.insert(5, "<p>Название соседа открывает актуальное сравнение v3 (29 определений, включая расширенные измерения Бекетовой). Сам рейтинг рассчитан на указанном выше снимке без расширения.</p>")
     for r in reports:
         a = r['anchor']
         def title(book):
@@ -44,7 +47,12 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
         elif r['status'] == 'RANKED' and r['sensitivity']['status'] == 'COMPLETE':
             lines.append('<ol>')
             for item in r['neighbors']:
-                lines.append(f'<li>{title(item["edition"])} — <strong>{escape(item["distance"])}</strong></li>')
+                name = title(item["edition"])
+                if current:
+                    query = urlencode({"current_left": a["key"], "current_right": item["edition"]["key"]})
+                    href = escape("?" + query + "#profile-pair-v3", quote=True)
+                    name = f'<a href="{href}">{name}</a>'
+                lines.append(f'<li>{name} — <strong>{escape(item["distance"])}</strong></li>')
             lines.append('</ol>')
             yes = lambda flag: 'да' if flag else 'нет'
             audit = r['sensitivity']

@@ -1,7 +1,7 @@
 """Self-contained private presentation of a freshly built cohort diagnostic."""
 from html import escape
 
-from .cohort_sensitivity import MEMBERS, CORRECTED_VERSION
+from .cohort_sensitivity import MEMBERS, CORRECTED_VERSION, CURRENT_VERSION
 
 LABELS = {
     "anna": "Anna Karenina", "resurrection": "Resurrection",
@@ -60,7 +60,19 @@ def render_built_receipt(receipt):
     """Render only the result of build_receipt; this is not a saved-report input API."""
     works = receipt["works"]
     corrected = receipt["schema_version"] == CORRECTED_VERSION
-    if corrected:
+    if receipt["schema_version"] == CURRENT_VERSION:
+        profile_notice = ('<p class="notice">Current v3: eight compatible works, including the reviewed '
+                          'current Anna Karenina replay. The dash measurement changes; the other selected '
+                          'observations and historical reports are preserved.</p>')
+        provenance = ('<p>Historical snapshot Git blob: <code>' +
+                      escape(receipt["source_snapshot_git_blob_sha1"]) +
+                      '</code></p><p>Current snapshot Git blob: <code>' +
+                      escape(receipt["current_snapshot_git_blob_sha1"]) +
+                      '</code></p><p>Current Anna receipt Git blob: <code>' +
+                      escape(receipt["anna_current_receipt_git_blob_sha1"]) +
+                      '</code></p><p>Original snapshot SHA-256: <code>' +
+                      escape(receipt["source_snapshot_sha256"]) + '</code></p>')
+    elif corrected:
         profile_notice = ('<p class="notice">Corrected v2: seven compatible works. Anna Karenina is explicitly excluded: '
                           'its historical metrics-v3 / punctuation-v1 differ from the selected v4/v2 measurements. '
                           'This changes membership, not measurements.</p>')

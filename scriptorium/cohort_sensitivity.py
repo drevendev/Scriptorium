@@ -16,6 +16,7 @@ from .tag_profile import FEATURES, MIN_CHARS, _HASH, _PROFILE_ID, _read_json_obj
 
 VERSION = "scriptorium-eight-work-weighting-v1"
 CORRECTED_VERSION = "scriptorium-seven-work-weighting-v2"
+CURRENT_VERSION = "scriptorium-eight-work-weighting-v3"
 MEMBERS = {
     "anna": ("leo-tolstoy", "Лев Толстой"),
     "resurrection": ("leo-tolstoy", "Лев Толстой"),
@@ -78,6 +79,28 @@ def build_corrected_receipt(raw: bytes):
                   profile_correction_evidence_url=snapshot["profile_correction_evidence_url"],
                   excluded_works=[{"key": "anna", "reason": "incompatible historical measurement profile",
                                    "profiles": anna["profiles"]}])
+    return report
+
+
+def build_current_receipt(raw: bytes, receipt: bytes):
+    """Restore Anna to the fixed cohort using only the reviewed current replay."""
+    from .reader_current_snapshot import refresh_anna_snapshot, SCHEMA
+    from .reader_snapshot import git_blob
+    from .measured_pair import PROFILES
+
+    refreshed = refresh_anna_snapshot(raw, receipt)
+    snapshot = json.loads(refreshed)
+    report = _build_receipt(snapshot, snapshot_sha256=sha256(refreshed).hexdigest(),
+                            members=MEMBERS, schema=SCHEMA, version=CURRENT_VERSION)
+    if report["source_metric_profiles"] != PROFILES:
+        raise ValueError("unexpected current measurement profiles")
+    report.update(source_snapshot_sha256=sha256(raw).hexdigest(),
+                  source_snapshot_git_blob_sha1=git_blob(raw),
+                  current_snapshot_git_blob_sha1=git_blob(refreshed),
+                  profile_correction_evidence_url=snapshot["profile_correction_evidence_url"],
+                  anna_current_receipt_git_blob_sha1=snapshot["anna_current_receipt_git_blob_sha1"],
+                  anna_current_receipt_url=snapshot["anna_current_receipt_url"],
+                  excluded_works=[])
     return report
 
 
@@ -173,7 +196,10 @@ def _build_receipt(snapshot, *, snapshot_sha256, members, schema, version):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", type=Path, help="explicit source-free snapshot; defaults to the verified installed snapshot")
-    parser.add_argument("--corrected-profiles", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--current-anna-receipt", type=Path,
+                      help="current eight-work v3 using exact reviewed Anna JSON (#817)")
+    mode.add_argument("--corrected-profiles", action="store_true",
                         help="use the pinned same-profile seven-work subset; exclude historical Anna explicitly")
     parser.add_argument("--format", choices=("json", "html"), default="json")
     parser.add_argument("--output", type=Path, help="exclusive-create local report destination")
@@ -186,7 +212,9 @@ def main(argv=None):
             snapshot = json.loads(raw)
         else:
             raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
-        if args.corrected_profiles:
+        if args.current_anna_receipt is not None:
+            receipt = build_current_receipt(raw, args.current_anna_receipt.read_bytes())
+        elif args.corrected_profiles:
             receipt = build_corrected_receipt(raw)
         else:
             receipt = build_receipt(snapshot, snapshot_sha256=sha256(raw).hexdigest())

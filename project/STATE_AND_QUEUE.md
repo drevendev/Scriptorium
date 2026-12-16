@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 757
+STATE_REVISION: 758
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-16
-LAST_RESULT: #823 merged at 00df4912feb67ede96a76b94ef30db818a212804; hosted live verification recorded in PR comment 7763187067. Candidate: current full catalogue CSV v3 under #794.
+LAST_RESULT: #824 merged at 3524a33e7fd22d89360251286f3f50b154822614; Reader and Pages post-merge workflows successful. Candidate: Veresaev 1913 metadata inventory #825.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CURRENT-CATALOG-CSV
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-REVISIONS
 STATUS: PR_CANDIDATE
-BRANCH: feat-current-catalog-csv
-BASE: 00df4912feb67ede96a76b94ef30db818a212804
+BRANCH: feat-veresaev-1913-revisions
+BASE: 3524a33e7fd22d89360251286f3f50b154822614
 
-ACCEPTANCE: exact historical 298/316-row catalogue and #817 receipt; v3 CSV changes only Anna's verified dash value and evidence, preserves missingness and historical exports, rejects tampered inputs and overwrites. Later exact-head CI and acceptance; no public default or corpus change.
+ACCEPTANCE: 25 metadata-only route records (22 chapters, preface, edition list, scan index), five observed revision anchors, no source text; exact-head hosted capture and later independent acceptance. Print ending and editorial notes remain unresolved.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current full catalogue CSV v3 | 298/316 rows, exact receipt and one changed value, historical isolation | Candidate; exact-head CI and later acceptance |
+| P1 | #825 Veresaev 1913 revision inventory | 25 source-free records, five anchors; then qualify print seam and editorial scope | Candidate; actual metadata replay pending |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

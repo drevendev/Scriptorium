@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 755
+STATE_REVISION: 756
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-16
-LAST_RESULT: #821 merged at ac5de671717d679044265932b922416d309e4f1c; publication evidence in PR discussion. Candidate: current eight-work offline cohort v3 under #794.
+LAST_RESULT: #822 merged at f463922cd976c070aa18a5b0569ad9b094da5c97. Candidate: current neighbor-to-pair navigation under #794.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CURRENT-COHORT-V3
+UNIT_ID: SCRIP-READER-CURRENT-NEIGHBOR-PAIR-LINKS
 STATUS: PR_CANDIDATE
-BRANCH: feat-current-cohort-v3
-BASE: ac5de671717d679044265932b922416d309e4f1c
+BRANCH: feat-current-neighbor-pair-links
+BASE: f463922cd976c070aa18a5b0569ad9b094da5c97
 
-ACCEPTANCE: opt-in offline current cohort v3 with exact historical/expanded snapshot and reviewed Anna receipt, eight originals, five groups, five metrics, 65 folds, unchanged v1/v2 and fail-closed input/flag controls. JSON/HTML and desktop/mobile/320px browser acceptance; later merge. No public tag/rights/corpus/parity promotion.
+ACCEPTANCE: all 33 current neighbor links open the exact ordered current v3 pair after verified inputs; preserve ranking values, historical panels and data; reject invalid/duplicate/self/research-lead URL selections; desktop/mobile/320px keyboard, download and reload acceptance, then later merge and public verification. No corpus, tag, rights or parity promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current cohort consumer | Versioned offline v3, independently verify all folds and HTML | Candidate; exact-head CI and visual acceptance |
+| P1 | #794 current neighbor-to-pair navigation | 33 ordered links, verified current pair and download, historical isolation | Candidate; exact-head CI and visual acceptance |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

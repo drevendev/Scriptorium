@@ -1561,6 +1561,47 @@ async function main() {
       } finally {await page.close();}
     }
 
+    // Real recommendation links must open the matching current comparison, not historical v2.
+    for (const width of [1440,390,320]) {
+      const page=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce",acceptDownloads:true});
+      try {
+        assert.equal((await page.goto(origin+"/#current-neighbor-preview",{waitUntil:"networkidle"})).status(),200);
+        const neighbors=page.locator("#current-neighbor-preview");
+        if (!(await neighbors.evaluate(e=>e.open))) await neighbors.locator("summary").click();
+        const link=neighbors.locator('[data-current-neighbor-anchor="anna"] li a').first();
+        assert.equal(await neighbors.locator("li a").count(),33);
+        await link.focus();
+        await page.keyboard.press("Enter");
+        const panel=page.locator("#profile-pair-v3"),button=panel.locator("#profile-pair-v3-json");
+        await button.waitFor({state:"visible"});
+        assert.equal(await panel.locator("#profile-pair-v3-left").inputValue(),"anna");
+        assert.equal(await panel.locator("#profile-pair-v3-right").inputValue(),"waves");
+        assert.equal(await panel.locator("#profile-pair-v3-rows tr").count(),29);
+        assert.equal(await page.locator("#profile-pair-v2").evaluate(e=>e.open),false);
+        const [file]=await Promise.all([page.waitForEvent("download"),button.click()]);
+        const report=JSON.parse(fs.readFileSync(await file.path(),"utf8"));
+        assert.equal(report.schema,"scriptorium-ru-complete-pair-v3");
+        assert.equal(report.left.key,"anna");assert.equal(report.right.key,"waves");
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await panel.screenshot({path:path.join(output,"current-neighbor-pair-"+width+".png"),animations:"disabled"});
+        await page.reload({waitUntil:"networkidle"});
+        await button.waitFor({state:"visible"});
+        assert.equal(await panel.locator("#profile-pair-v3-right").inputValue(),"waves");
+      } finally {await page.close();}
+    }
+    for (const query of ["current_left=anna&current_right=anna",
+      "current_left=anna&current_left=waves&current_right=road",
+      "current_left=anna&current_right=petersburg",
+      "current_left=anna&current_right=unknown"]) {
+      const page=await browser.newPage({reducedMotion:"reduce"});
+      try {
+        await page.goto(origin+"/?"+query+"#profile-pair-v3",{waitUntil:"networkidle"});
+        const panel=page.locator("#profile-pair-v3");
+        assert.equal(await panel.locator("#profile-pair-v3-rows tr").count(),0);
+        assert.equal(await panel.locator("#profile-pair-v3-json").isDisabled(),true);
+      } finally {await page.close();}
+    }
+
     // Current-profile panel is independent of historical v2, including errors.
     for (const width of [1440,390,320]) {
       const page=await browser.newPage({viewport:{width,height:844},reducedMotion:"reduce",acceptDownloads:true});

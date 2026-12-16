@@ -2097,6 +2097,16 @@
     return report;
   }
 
+  // Current links are separate from the historical pair and catalogue URL state.
+  function requestedCurrentPair(keys,search,hash) {
+    if (hash!=="#profile-pair-v3") return null;
+    const params=new URLSearchParams(search);
+    const left=params.getAll("current_left"),right=params.getAll("current_right");
+    if (left.length!==1||right.length!==1||left[0]===right[0]||
+        !keys.includes(left[0])||!keys.includes(right[0])) return null;
+    return [left[0],right[0]];
+  }
+
   function installProfilePairV2(raw,current=false) {
     const prefix=current?"profile-pair-v3":"profile-pair-v2";
     const panel=el(prefix),left=el(prefix+"-left"),
@@ -2104,6 +2114,8 @@
       download=el(prefix+"-json"),result=el(prefix+"-result"),
       tbody=el(prefix+"-rows"),charts=el(prefix+"-charts");
     let expansion=null,loading=false,report=null;
+    const requested=current?requestedCurrentPair(data.books.filter(b=>b.text_status==="measured").map(b=>b.key),
+      window.location.search,window.location.hash):null;
     const selected=key=>key==="beketova"?expansion.book:(current&&key==="anna"?expansion.anna:getBook(key));
     function render() {
       report=null;download.disabled=true;result.hidden=true;
@@ -2182,7 +2194,7 @@
           }
           select.disabled=false;
         }
-        left.value="anna";right.value="beketova";render();
+        [left.value,right.value]=requested??["anna","beketova"];render();
       } catch (_) {
         expansion=null;left.disabled=true;right.disabled=true;result.hidden=true;
         status.textContent="Данные "+(current?"v3":"v2")+" недоступны или не прошли проверку. Закройте и откройте этот раздел для повтора.";
@@ -2198,6 +2210,7 @@
       document.body.appendChild(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
+    if (requested) panel.open=true;
     if (panel.open) void open();
   }
 

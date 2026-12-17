@@ -5,7 +5,7 @@ from hashlib import sha256
 
 from scriptorium.veresaev_doctor_rendered_scope import (
     NOTE_CONTROLS, capture, inspect_dependencies, inspect_html,
-    residual_comparison, page293_residual,
+    residual_comparison, page293_residual, edge_template_pairs, edge_projection,
 )
 from scriptorium.veresaev_doctor_page_inventory import RANGES
 from scriptorium.veresaev_doctor_route_scope import SCAN, identities
@@ -78,9 +78,50 @@ class RenderedScopeTests(unittest.TestCase):
             residual_comparison(body, ("tiny", new))
         with self.assertRaisesRegex(ValueError, "RESIDUAL_PAGE_DIGEST"):
             page293_residual(fixture(), pinned_fetcher=lambda rows: {
-                rows[0]["title"]: "wrong source bytes"})
+                row["title"]: "wrong source bytes" for row in rows})
         with self.assertRaisesRegex(ValueError, "RESIDUAL_PAGE_INVENTORY"):
             page293_residual(fixture(), pinned_fetcher=lambda rows: {})
+
+
+    def test_page293_edge_projection_preserves_modern_render(self):
+        old = "Alpha old spelling, punctuation! " * 4
+        new = "Beta new spelling, punctuation? " * 4
+        leading = (("old", "word"), ("new", "word"))
+        trailing = (("old", "tail"), ("new", "tail"))
+        left = "{{ВАР|{{перенос2|x|y}} other {{перенос|old|word}}| other {{перенос|new|word}}}}"
+        right = "{{ВАР|{{перенос2|old|tail}} other|{{перенос2|new|tail}} other}}"
+        self.assertEqual(edge_template_pairs(left, leading=False), leading)
+        self.assertEqual(edge_template_pairs(right, leading=True), trailing)
+        body = "Before {{ВАР|oldword " + old + " | newword " + new + "\nnewtail: After"
+        def project(value, lp=leading, rp=trailing):
+            return edge_projection(value, (old, new), leading, trailing,
+                                   left_pairs=lp, right_pairs=rp)
+        row = project(body)
+        self.assertEqual(row["status"], "REVIEW_ONLY_MODERN_RENDER_PROJECTION")
+        expected = "Before newword " + new + "\nnewtail: After"
+        self.assertEqual(row["candidate"]["sha256"], sha256(expected.encode()).hexdigest())
+        self.assertEqual(row["candidate"]["characters_including_spaces"], len(expected))
+        self.assertEqual(row["candidate"]["removed_characters"], len(body) - len(expected))
+        self.assertNotIn("Alpha", json.dumps(row))
+        self.assertNotIn("Beta", json.dumps(row))
+        self.assertNotIn("newtail", json.dumps(row))
+        for bad in (body.replace("oldword", "wrongword"),
+                    body.replace(" | ", " oldtail | "),
+                    body.replace("newtail:", "newtailx:"),
+                    body.replace("newtail:", "oldtail:"),
+                    body.replace("newword ", "new word "),
+                    body.replace("newword ", "newword"),
+                    body.replace("Before ", "Before"),
+                    body.replace("newtail:", "newtail newtail:").replace("newtail newtail:", "newtailnewtail:"),
+                    body + old):
+            with self.subTest(case=len(bad)):
+                self.assertIsNone(project(bad)["candidate"])
+        self.assertIsNone(project(body, lp=tuple(reversed(leading)))["candidate"])
+        self.assertIsNone(project(body, rp=tuple(reversed(trailing)))["candidate"])
+        with self.assertRaisesRegex(ValueError, "NEIGHBOR_VAR_SEPARATOR"):
+            edge_template_pairs(right.replace(" other|", " other|extra|", 1), leading=True)
+        with self.assertRaisesRegex(ValueError, "NEIGHBOR_EDGE_SHAPE"):
+            edge_template_pairs(right.replace("{{перенос2|old|tail}}", "missing"), leading=True)
 
     def test_dependency_discrepancies(self):
         row = inspect_dependencies(

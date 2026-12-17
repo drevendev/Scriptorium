@@ -6,6 +6,9 @@ on:
       - ".github/workflows/veresaev-doctor-variant-diagnostic.yml"
       - "scriptorium/veresaev_doctor_variant_diagnostic.py"
       - "tests/test_veresaev_doctor_variant_diagnostic.py"
+      - "scriptorium/veresaev_doctor_editor_notes.py"
+      - "tests/test_veresaev_doctor_editor_notes.py"
+      - "scriptorium/veresaev_doctor_route_scope.py"
       - "scriptorium/veresaev_doctor_note_seams.py"
       - "tests/test_veresaev_doctor_note_seams.py"
       - "scriptorium/veresaev_doctor_variant_repair.py"
@@ -23,7 +26,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,5 +57,13 @@ jobs:
         with:
           name: veresaev-doctor-note-seams
           path: build/repro/veresaev-doctor-note-seams.json
+          if-no-files-found: error
+          retention-days: 7
+      - run: python -m unittest discover -s tests -p test_veresaev_doctor_editor_notes.py -v
+      - run: python -m scriptorium.veresaev_doctor_editor_notes --output build/repro/veresaev-doctor-editor-notes.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: veresaev-doctor-editor-notes
+          path: build/repro/veresaev-doctor-editor-notes.json
           if-no-files-found: error
           retention-days: 7

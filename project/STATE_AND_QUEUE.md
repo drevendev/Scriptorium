@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 773
+STATE_REVISION: 774
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #839 merged (ebd7e7e3), terminal sensitivity accepted; Page 246 historical-only editorial gloss located, separate literal audit candidate.
+LAST_RESULT: #840 merged (0afa6cc0), literal asymmetric gloss accepted; three print note loci visually collated, separate documentation candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-PAGE246-NOTE
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-PRINT-NOTES
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-page246-note
-BASE: ebd7e7e307d5a01b00d3a36265a9ff4412fc20c0
+BRANCH: docs-veresaev-1913-print-notes
+BASE: 0afa6cc02a3d72b0d74e916b9cad5a4d2fe074b9
 
-ACCEPTANCE: verify accepted Page 246 digest and historical-only editor gloss with unchanged numeric range and ordinary refs; source-free receipt; later exact-head acceptance. No print attribution or corpus promotion.
+ACCEPTANCE: independently verify three actual scan images 170/221/246 and note markers/printed entries against accepted #833/#840 pins; retain source-free observation only. No full print or corpus promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 final scope and notes | Qualify note ownership and effective dependency identity; #839 terminal sensitivity accepted | #839 merged; Page 246 asymmetric note candidate; full print and dependency qualification unresolved |
+| P1 | #825 Veresaev 1913 notes and body scope | Accept three sampled print note controls, then audit cleaned-body participation of the print-backed notes and modern editor glosses | #840 merged; sampled print candidate; full print, effective dependencies and rights unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

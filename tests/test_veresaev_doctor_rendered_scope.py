@@ -1,0 +1,116 @@
+"""Synthetic rendered-scope controls; no source prose."""
+import json
+import unittest
+from hashlib import sha256
+
+from scriptorium.veresaev_doctor_rendered_scope import (
+    NOTE_CONTROLS, capture, inspect_dependencies, inspect_html,
+)
+from scriptorium.veresaev_doctor_page_inventory import RANGES
+from scriptorium.veresaev_doctor_route_scope import SCAN, identities
+
+
+def route_rows():
+    rows = identities()
+    for row, bounds in zip(rows, RANGES, strict=True):
+        key = sha256(f"s{row['ordinal']}".encode()).hexdigest()
+        row.update(single_literal_candidate=True, selectors=[
+            {"candidate_range": list(bounds),
+             "section_label_sha256": {"fromsection": key, "tosection": key}}])
+    return rows
+
+
+def fixture(notes=0):
+    items = "".join(f'<li id="cite_note-{i}">Synthetic note.</li>' for i in range(notes))
+    return ('<div class="prp-pages-output"><p>Synthetic body.'
+            '<sup class="reference">1</sup></p></div>'
+            '<ol class="references">' + items + '</ol>')
+
+
+class RenderedScopeTests(unittest.TestCase):
+    def test_partition_and_privacy(self):
+        row, body = inspect_html(fixture(2))
+        self.assertEqual(body, "Synthetic body.")
+        self.assertEqual(row["body_characters"], len(body))
+        self.assertEqual(row["note_item_count"], 2)
+        self.assertEqual(row["notes_characters"], len("Synthetic note.\nSynthetic note."))
+        self.assertNotIn("Synthetic", json.dumps(row))
+
+    def test_refusals(self):
+        for html, code in [
+            ("<p>Text</p>", "BODY_CONTAINER_COUNT"),
+            ('<div class="prp-pages-output"></div>', "EMPTY_BODY"),
+            ('<div class="prp-pages-output">Text', "UNBALANCED_HTML"),
+            ('<div class="prp-pages-output">{{unknown}}</div>', "UNEXPANDED_BRACES"),
+            (fixture() + '<span class="mw-error">private</span>', "PARSER_ERROR"),
+            (fixture(1) + '<li id="cite_note-0">private</li>', "DUPLICATE_NOTE_ID"),
+        ]:
+            with self.subTest(code=code):
+                row, body = inspect_html(html)
+                self.assertEqual(row["status"], code)
+                self.assertIsNone(body)
+                self.assertIsNone(row["body_characters"])
+                self.assertNotIn("private", json.dumps(row))
+
+    def test_dependency_discrepancies(self):
+        row = inspect_dependencies(
+            [{"ns": 104, "title": f"Страница:{SCAN}/165"},
+             {"ns": 104, "title": f"Страница:{SCAN}/167"},
+             {"ns": 104, "title": "Страница:Other/2"}], {165, 166})
+        self.assertEqual(row["missing_candidate_scans"], [166])
+        self.assertEqual(row["unexpected_reported_scans"], [167])
+        self.assertEqual(row["other_page_dependency_count"], 1)
+        self.assertFalse(row["reported_coverage_matches"])
+        with self.assertRaises(ValueError):
+            inspect_dependencies([{"ns": True, "title": "bad"}], {165})
+
+    def test_complete_and_partial_capture(self):
+        rows = route_rows()
+        by_rev = {str(r["revision_id"]): r for r in rows}
+
+        def query(params):
+            r = by_rev[params["oldid"]]
+            n = r["ordinal"]
+            first, last = RANGES[n]
+            return {"parse": {"title": r["title"], "revid": r["revision_id"],
+                              "pageid": r["page_id"], "text": fixture(NOTE_CONTROLS.get(n, 0)),
+                              "templates": [{"ns": 104, "title": f"Страница:{SCAN}/{i}"}
+                                            for i in range(first, last + 1)]}}
+
+        result = capture(rows, query=query)
+        self.assertEqual(result["reported_coverage_match_count"], 23)
+        self.assertEqual(result["known_note_control_match_count"], 10)
+        self.assertEqual(result["rendered_candidate_count"], 23)
+        self.assertEqual(result["with_s0_candidate"]["characters_including_spaces"],
+                         23 * len("Synthetic body.") + 22 * 2)
+        self.assertEqual(result["without_s0_counterfactual"]["characters_including_spaces"],
+                         22 * len("Synthetic body.") + 21 * 2)
+        self.assertFalse(result["corpus_admitted"])
+        self.assertEqual(result["qualified_character_threshold"], "NOT_RUN")
+        self.assertNotIn("Synthetic", json.dumps(result))
+
+        def partial(params):
+            payload = query(params)
+            if by_rev[params["oldid"]]["ordinal"] == 22:
+                payload["parse"]["text"] = "<p>Other</p>"
+            return payload
+
+        result = capture(rows, query=partial)
+        self.assertEqual(result["rendered_candidate_count"], 22)
+        self.assertIsNone(result["with_s0_candidate"])
+        self.assertIsNone(result["without_s0_counterfactual"])
+
+        def drift(params):
+            payload = query(params)
+            payload["parse"]["pageid"] += 1
+            return payload
+
+        with self.assertRaisesRegex(ValueError, "RENDER_IDENTITY"):
+            capture(rows, query=drift)
+        rows[0]["revision_id"] += 1
+        with self.assertRaisesRegex(ValueError, "ROUTE_PIN_DRIFT"):
+            capture(rows, query=query)
+
+
+if __name__ == "__main__":
+    unittest.main()

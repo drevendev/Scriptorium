@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 764
+STATE_REVISION: 765
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #832 merged; two editor-note calls per standalone Page identified on 170/221, one per orthography; exact four-identity replay candidate.
+LAST_RESULT: #833 merged; current-render scope diagnostic candidate for s0 and chapters I–XXII.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-EDITOR-NOTES
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-RENDERED-SCOPE
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-editor-notes
-BASE: 7415d3f32ee8724886e8ab4b742e56ed0776aca0
+BRANCH: feat-veresaev-1913-rendered-scope
+BASE: 618850523aabbf76cbb8cda8ffb7d6e10974e04e
 
-ACCEPTANCE: replay exact Pages 170/221 and routes I/VI; verify one anonymous editor-note call per literal branch and one editor-list call per route, source-free receipt; independent later acceptance; no general note exclusion or renderer proof.
+ACCEPTANCE: verify all 23 route identities; observe current parse body/note scopes and reported Page-title coverage, compare ten prior note-count controls; preserve s0 and withhold aggregate on refused route. Counts-only candidate, not qualified body/threshold; independent later acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 editor-note candidates | Accept exact hosted four-identity replay; then qualify remaining note ownership, rendered branch/body coverage and threshold | #832 merged; preserve s0 introduction; literal candidates not renderer equivalence |
+| P1 | #825 Veresaev 1913 rendered scope | Review 23-route current-parser diagnostic, then independently qualify dependencies, note ownership and literary body | #833 merged; preserve s0 introduction; candidate counts not qualified threshold |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

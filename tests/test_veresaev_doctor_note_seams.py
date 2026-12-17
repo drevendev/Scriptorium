@@ -34,6 +34,24 @@ class NoteSeamsTest(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 note_blocks(source)
 
+    def test_blank_comment_separator_whitespace(self):
+        for sep in ('<!-- -->|<!-- -->', '<!--\n-->\r\n|\t<!--\t-->',
+                    '<!-- -->\u00a0|\n <!-- -->'):
+            source = '{{ВАР|<ref>one</ref>' + sep + '<ref>two</ref>}}'
+            self.assertEqual(note_blocks(source), [[(None, None, 'one')],
+                                                  [(None, None, 'two')]])
+
+    def test_separator_shape_refusals(self):
+        for body, reason in (
+            ('a|b', 'VAR_SEPARATOR_MISSING'),
+            ('a<!--x-->|<!-- -->b', 'VAR_SEPARATOR_MISSING'),
+            ('a<!-- -->|x<!-- -->b', 'VAR_SEPARATOR_MISSING'),
+            ('a<!-- -->|<!-- -->b<!-- -->|<!-- -->c', 'VAR_SEPARATOR_AMBIGUOUS'),
+            ('{{x|a<!-- -->|<!-- -->b}}|c', 'VAR_BRANCH_DEPTH'),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                note_blocks('{{ВАР|' + body + '}}')
+
     def test_bad_seam(self):
         for source in (var('<ref follow="s16">{{перенос2|сло|во}} private</ref>'),
                        var('<ref follow="s14">{{перенос2|сло|ва}} private</ref>'),

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 769
+STATE_REVISION: 772
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #837 merged (53fe4781); accepted review-only composite 392189 characters with s0 / 382701 without; seven scan images visually establish the final chapter envelope (candidate evidence for later review).
+LAST_RESULT: #838 merged (537a68aa); final chapter print envelope independently accepted; #839 second hosted replay independently proves the cleaned chapter has no ornament and ends in a unique 13-character LRM-prefixed date; date-only support prepared on the same PR. Exact Page 345 suffix and actual metrics still require replay.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-PRINT-BOUNDARY
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-TERMINAL-SENSITIVITY
 STATUS: PR_CANDIDATE
-BRANCH: docs-veresaev-1913-print-boundary
-BASE: 53fe47810774335fc0b4f5d6dacccb4fe287cdb9
+BRANCH: feat-veresaev-1913-terminal-sensitivity
+BASE: 537a68aa07a9c9d2d3a83ee3642799e4aa166a2b
 
-ACCEPTANCE: record direct scan observations of physical 341–347, the chapter heading on printed 339, final narrative/date/rule on printed 343, and independent reply on the next leaf. Distinguish the existing physical 341–345 selector from erroneous printed upper folio 345. Later review required; no change to diagnostic hashes or scientific holds.
+ACCEPTANCE: keep #837 exact composite and #838 print boundary; verify pinned Page 345 and terminal date/ornament shape, emit source-free full-composite baseline/without-ornament/without-both metrics and signed deltas; no qualified body, rights, threshold or parity claim. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 

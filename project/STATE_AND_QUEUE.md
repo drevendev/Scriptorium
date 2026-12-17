@@ -1,9 +1,9 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 770
+STATE_REVISION: 771
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #838 merged (537a68aa); final chapter print envelope independently accepted; terminal sensitivity candidate prepared.
+LAST_RESULT: #838 merged (537a68aa); final chapter print envelope independently accepted; #839 first hosted replay preserved the composite but refused terminal shape; bounded source-free refusal diagnostics prepared on the same PR.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance

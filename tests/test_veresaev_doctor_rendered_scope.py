@@ -293,6 +293,53 @@ class RenderedScopeTests(unittest.TestCase):
                     body.replace("\n* * *", " * * *")):
             self.assertIsNone(sensitivity(prefix, bad))
 
+    def test_terminal_shape_refusal_is_bounded_and_source_free(self):
+        from scriptorium.veresaev_doctor_terminal_scope import observe_terminal_shape
+        body = "Secret narrative.\n" * 6 + "\u200e1895—1900 г."
+        observation = observe_terminal_shape(body)
+        self.assertEqual(observation["line_count"], 7)
+        self.assertEqual(len(observation["last_lines_in_order"]), 4)
+        self.assertEqual(observation["exact_date_line_count"], 1)
+        self.assertEqual(observation["exact_ornament_line_count"], 0)
+        self.assertEqual(observation["body_asterisks"], 0)
+        self.assertTrue(observation["last_lines_in_order"][-1]["exact_date"])
+        self.assertEqual(observation["last_lines_in_order"][-1]["lrm"], 1)
+        self.assertNotIn("Secret", json.dumps(observation))
+        different = observe_terminal_shape("Narrative.\n1895 – 1900 г.\n** *")
+        self.assertFalse(different["last_lines_in_order"][-2]["exact_date"])
+        self.assertTrue(different["last_lines_in_order"][-2]["date_digits_match"])
+        self.assertTrue(different["last_lines_in_order"][-1]["only_three_stars_ignoring_space_and_format"])
+        self.assertFalse(different["last_lines_in_order"][-1]["exact_ornament"])
+
+    def test_terminal_diagnostic_refuses_unmatched_source_suffix(self):
+        from hashlib import sha1
+        from unittest.mock import patch
+        from scriptorium import veresaev_doctor_terminal_scope as terminal
+
+        raw = "Synthetic pinned input."
+        tail = "Synthetic narrative.\n1895—1900 г.\n* * *"
+        selected = ["Synthetic."] * 22 + [tail]
+        baselines = {}
+        report = {}
+        for key, items in (("with_s0_candidate", selected),
+                           ("without_s0_counterfactual", selected[1:])):
+            joined = "\n\n".join(items)
+            digest = sha256(joined.encode()).hexdigest()
+            baselines[key] = (len(joined), digest)
+            report[key] = {"characters_including_spaces": len(joined), "sha256": digest}
+        anchors = {345: (1, 2, "2026-12-17T00:00:00Z", sha1(raw.encode()).hexdigest())}
+        def fetch(pins):
+            return {pins[0]["title"]: raw}
+        with patch.object(terminal, "BASELINES", baselines), \
+                patch.object(terminal, "ANCHORS", anchors), \
+                patch.object(terminal, "page_tail_evidence",
+                             return_value={"modern_suffix_unique_before_date": False}), \
+                patch.object(terminal, "sensitivity") as measure:
+            result = terminal.terminal_diagnostic(selected, report, pinned_fetcher=fetch)
+        self.assertEqual(result["status"], "PAGE_SUFFIX_NOT_ESTABLISHED")
+        self.assertIsNone(result["sensitivity"])
+        measure.assert_not_called()
+
     def test_terminal_page_literal_evidence_and_baseline_refusal(self):
         from scriptorium.veresaev_doctor_terminal_scope import (
             page_tail_evidence, terminal_diagnostic,

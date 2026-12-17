@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from hashlib import sha1, sha256
 import re
+import unicodedata
 
 from .metrics import analyze_deterministic_metrics
 from .veresaev_doctor_page_inventory import ANCHORS, inspect
@@ -32,6 +33,42 @@ def terminal_parts(body):
         return None
     narrative, date, ornament = pieces
     return narrative, date, ornament
+
+
+def observe_terminal_shape(body):
+    """Bounded categorical evidence only; never output a line or its digest."""
+    lines = body.split("\n")
+    observations = []
+    for line in lines[-4:]:
+        without_format = "".join(c for c in line if unicodedata.category(c) != "Cf")
+        compact = "".join(c for c in without_format if not c.isspace())
+        observations.append({
+            "characters": len(line),
+            "whitespace": sum(c.isspace() for c in line),
+            "letters": sum(c.isalpha() for c in line),
+            "decimal_digits": sum(c.isdecimal() for c in line),
+            "format_controls": sum(unicodedata.category(c) == "Cf" for c in line),
+            "lrm": line.count("\u200e"),
+            "rlm": line.count("\u200f"),
+            "em_dashes": line.count("—"),
+            "en_dashes": line.count("–"),
+            "ascii_hyphens": line.count("-"),
+            "asterisks": line.count("*"),
+            "ends_period": line.endswith("."),
+            "ends_period_without_format_controls": without_format.endswith("."),
+            "exact_date": DATE.fullmatch(line) is not None,
+            "date_digits_match": "".join(c for c in line if c.isdecimal()) == "18951900",
+            "exact_ornament": line == "* * *",
+            "only_three_stars_ignoring_space_and_format": compact == "***",
+        })
+    return {
+        "line_count": len(lines),
+        "exact_date_line_count": sum(DATE.fullmatch(line) is not None for line in lines),
+        "exact_ornament_line_count": sum(line == "* * *" for line in lines),
+        "body_asterisks": body.count("*"),
+        "last_lines_in_order": observations,
+        "source_text_included": False,
+    }
 
 
 def page_tail_evidence(raw, narrative):
@@ -130,6 +167,7 @@ def terminal_diagnostic(selected, baseline, *, pinned_fetcher):
         "corpus_admitted": False,
         "fantlab_input_identity": "UNKNOWN",
         "page_evidence": None,
+        "tail_shape_observation": None,
         "sensitivity": None,
     }
     if len(selected) != 23:
@@ -145,6 +183,7 @@ def terminal_diagnostic(selected, baseline, *, pinned_fetcher):
     report["status"] = "TAIL_SHAPE_NOT_ESTABLISHED"
     parts = terminal_parts(selected[-1])
     if parts is None:
+        report["tail_shape_observation"] = observe_terminal_shape(selected[-1])
         return report
     pid, rid, stamp, digest = ANCHORS[345]
     pin = dict(physical_page=345, title=f"Страница:{SCAN}/345", page_id=pid,
@@ -168,6 +207,9 @@ def terminal_diagnostic(selected, baseline, *, pinned_fetcher):
     except ValueError:
         return report
     report["page_evidence"] = {**pin, **evidence}
+    if not evidence["modern_suffix_unique_before_date"]:
+        report["status"] = "PAGE_SUFFIX_NOT_ESTABLISHED"
+        return report
     report["status"] = "REVIEW_ONLY_TERMINAL_SENSITIVITY"
     report["sensitivity"] = sensitivity("\n\n".join(selected[:-1]) + "\n\n", selected[-1])
     return report

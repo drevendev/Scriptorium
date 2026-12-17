@@ -311,6 +311,68 @@ def composite(bodies):
             "sha256": digest(text), "candidate_meets_300k": len(text) >= 300_000}
 
 
+# Independently accepted #836 receipt (issue #825, 2026-12-17).
+# A changed current render must be reviewed again, not silently adopted.
+ACCEPTED_XIV_PROJECTION = {
+    "characters_including_spaces": 16169,
+    "sha256": "b9b08e22cd0c27d1e6702b18d98b2169c38f092c4969d1e46c1c1417345a278a",
+    "removed_characters": 2437,
+    "retained_prefix_characters": 8175,
+    "retained_suffix_characters": 7994,
+}
+
+
+def review_only_composite(rows, bodies, residual, mixed_html):
+    """Assemble a separate diagnostic lane; never alter original route results."""
+    if (len(rows) != 23 or len(bodies) != 23
+            or [row["ordinal"] for row in rows] != list(range(23))
+            or [i for i, body in enumerate(bodies) if body is None] != [14]
+            or rows[14]["status"] != "UNEXPANDED_BRACES"
+            or any(row["status"] != "RENDERED_CANDIDATE"
+                   for i, row in enumerate(rows) if i != 14)
+            or not all(row["reported_coverage_matches"] for row in rows)
+            or not all(rows[i]["note_control"] == "MATCH" for i in NOTE_CONTROLS)
+            or not isinstance(residual, dict) or not isinstance(mixed_html, str)):
+        return None
+    edges = residual.get("edge_projection_diagnostic") or {}
+    candidate = edges.get("candidate")
+    if (edges.get("status") != "REVIEW_ONLY_MODERN_RENDER_PROJECTION"
+            or candidate != ACCEPTED_XIV_PROJECTION
+            or digest(mixed_html) != rows[14]["html_sha256"]):
+        return None
+
+    # Reconstruct only from the same transient cleaned render. The accepted
+    # edge proof supplies the two retained lengths; verify the result again.
+    probe = ScopeProbe()
+    probe.feed(mixed_html)
+    probe.close()
+    mixed = _clean(probe.body)
+    left = candidate["retained_prefix_characters"]
+    right = candidate["retained_suffix_characters"]
+    removed = candidate["removed_characters"]
+    if len(mixed) != left + removed + right or right <= 0 or removed <= 0:
+        return None
+    projected = mixed[:left] + mixed[left + removed:]
+    if (len(projected) != candidate["characters_including_spaces"]
+            or digest(projected) != candidate["sha256"]
+            or any(marker in projected for marker in ("{{", "}}", "|"))):
+        return None
+    selected = list(bodies)
+    selected[14] = projected
+    return {
+        "status": "REVIEW_ONLY_MODERN_RENDER_COMPOSITE",
+        "projection_reference": "#836 / artifact 17102321180",
+        "projected_ordinal": 14,
+        "projected_body_sha256": digest(projected),
+        "route_count": len(selected),
+        "with_s0_candidate": composite(selected),
+        "without_s0_counterfactual": composite(selected[1:]),
+        "source_text_included": False,
+        "literary_body": "NOT_VERIFIED",
+        "qualified_character_threshold": "NOT_RUN",
+    }
+
+
 def capture(routes, *, query, pinned_fetcher=None):
     verify_routes(routes)
     pins = identities()
@@ -319,6 +381,7 @@ def capture(routes, *, query, pinned_fetcher=None):
         raise ValueError("ROUTE_PIN_DRIFT")
     rows, bodies = [], []
     residual = None
+    mixed_html = None
     for pin, (first, last) in zip(pins, RANGES, strict=True):
         ordinal = pin["ordinal"]
         result = query({"action": "parse", "oldid": str(pin["revision_id"]),
@@ -330,7 +393,8 @@ def capture(routes, *, query, pinned_fetcher=None):
         observation, body = inspect_html(result.get("text"))
         if (ordinal == 14 and observation["status"] == "UNEXPANDED_BRACES"
                 and pinned_fetcher is not None):
-            residual = page293_residual(result["text"], pinned_fetcher=pinned_fetcher)
+            mixed_html = result["text"]
+            residual = page293_residual(mixed_html, pinned_fetcher=pinned_fetcher)
         expected = NOTE_CONTROLS.get(ordinal)
         observed = observation["note_item_count"]
         note_control = ("NOT_CLASSIFIED" if expected is None else
@@ -346,6 +410,7 @@ def capture(routes, *, query, pinned_fetcher=None):
         "scope": "CURRENT_PARSER_ROUTE_CANDIDATES_ONLY",
         "routes": rows, "route_count": len(rows),
         "page293_residual_diagnostic": residual,
+        "review_only_modern_composite": review_only_composite(rows, bodies, residual, mixed_html),
         "rendered_candidate_count": sum(body is not None for body in bodies),
         "reported_coverage_match_count": sum(r["reported_coverage_matches"] for r in rows),
         "known_note_control_match_count": sum(r["note_control"] == "MATCH" for r in rows),

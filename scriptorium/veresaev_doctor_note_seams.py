@@ -25,6 +25,25 @@ END = re.compile(r'\{\{перенос\|' + WORD + r'\|' + WORD + r'\}\}\Z')
 START = re.compile(r'\A\{\{перенос2\|' + WORD + r'\|' + WORD + r'\}\}')
 
 
+# Only locally generated codes may reach hosted logs. In particular, never
+# forward errors from the provider, parser, filesystem or source text.
+PAGE_CODES = frozenset({
+    'REPLAY_DIGEST', 'ACCEPTED_SCOPE_DRIFT', 'VAR_SEPARATOR', 'VAR_WRAPPER',
+    'VAR_BRANCH_DEPTH', 'REF_SHAPE', 'EMPTY_REF',
+})
+
+
+class AuditRefusal(ValueError):
+    """Fixed source-free stage, physical page and branch (zero based)."""
+
+
+def _page_refusal(number, exc):
+    code = exc.args[0] if type(exc) is ValueError and len(exc.args) == 1 else None
+    if not isinstance(code, str) or code not in PAGE_CODES:
+        code = 'UNCLASSIFIED'
+    return AuditRefusal(f'PAGE {number} {code}')
+
+
 def note_blocks(scoped):
     """Only the observed comment-delimited two-branch shape is supported."""
     from .veresaev_doctor_page_seams import COMMENT, one_variant
@@ -50,23 +69,24 @@ def note_blocks(scoped):
 def verify(notes):
     """Return only fixed locators and counts, never names or note contents."""
     if set(notes) != set(PINS):
-        raise ValueError('NOTE_INVENTORY')
+        raise AuditRefusal('VERIFY NOTE_INVENTORY')
     for number, count in ((233, 2), (295, 1)):
         if any(len(b) != count or any(k is not None or n is not None for k, n, _ in b)
                for b in notes[number]) or len(notes[number]) != 2:
-            raise ValueError('CONTROL_SHAPE')
+            raise AuditRefusal(f'CONTROL {number} CONTROL_SHAPE')
     receipts = []
     for left, right, key in SEAMS:
-        if any(len(notes[p]) != 2 or any(len(b) != 1 for b in notes[p]) for p in (left, right)):
-            raise ValueError('SEAM_NOTE_COUNT')
-        for a, b in zip(notes[left], notes[right], strict=True):
+        for p in (left, right):
+            if len(notes[p]) != 2 or any(len(b) != 1 for b in notes[p]):
+                raise AuditRefusal(f'VERIFY {p} SEAM_NOTE_COUNT')
+        for index, (a, b) in enumerate(zip(notes[left], notes[right], strict=True)):
             k1, n1, t1 = a[0]
             k2, n2, t2 = b[0]
             if (k1, n1, k2, n2) != ('name', key, 'follow', key):
-                raise ValueError('SEAM_KEY')
+                raise AuditRefusal(f'SEAM {left}-{right} BRANCH {index} SEAM_KEY')
             end, start = END.search(t1.rstrip()), START.match(t2.lstrip())
             if not end or not start or end.groups() != start.groups():
-                raise ValueError('NOTE_WORD_SEAM')
+                raise AuditRefusal(f'SEAM {left}-{right} BRANCH {index} NOTE_WORD_SEAM')
         receipts.append({'physical_pages': [left, right], 'branches_matched': 2,
                          'named_definitions': 2, 'follow_fragments': 2,
                          'literal_word_seams_matched': 2})
@@ -79,21 +99,27 @@ def capture(pinned_fetcher):
     rows = [dict(physical_page=n, title=f'Страница:{SCAN}/{n}', page_id=p[0],
                  revision_id=p[1], revision_timestamp=p[2], mediawiki_sha1=p[3])
             for n, p in PINS.items()]
-    sources = pinned_fetcher(rows)
-    if set(sources) != {r['title'] for r in rows}:
-        raise ValueError('REPLAY_INVENTORY')
+    try:
+        sources = pinned_fetcher(rows)
+    except Exception:
+        raise AuditRefusal('FETCH PINNED_REVISIONS') from None
+    if not isinstance(sources, dict) or set(sources) != {r['title'] for r in rows}:
+        raise AuditRefusal('FETCH REPLAY_INVENTORY')
     notes = {}
     for row in rows:
         n = row['physical_page']
-        raw = sources[row['title']]
-        if not isinstance(raw, str) or sha1(raw.encode()).hexdigest() != row['mediawiki_sha1']:
-            raise ValueError('REPLAY_DIGEST')
-        prior = inspect(n, raw)
-        count = 4 if n == 233 else 2
-        if (prior['marker_status'], prior['variant_status']) != ('MATCH', 'LITERAL_CANDIDATE') or prior['expected_markers'] or prior['raw_ref_openings'] != count or prior['scoped_ref_openings'] != count:
-            raise ValueError('ACCEPTED_SCOPE_DRIFT')
-        notes[n] = note_blocks(WRAPPED.fullmatch(raw)[1])
-        row['ref_fragments_per_branch'] = [len(b) for b in notes[n]]
+        try:
+            raw = sources[row['title']]
+            if not isinstance(raw, str) or sha1(raw.encode()).hexdigest() != row['mediawiki_sha1']:
+                raise ValueError('REPLAY_DIGEST')
+            prior = inspect(n, raw)
+            count = 4 if n == 233 else 2
+            if (prior['marker_status'], prior['variant_status']) != ('MATCH', 'LITERAL_CANDIDATE') or prior['expected_markers'] or prior['raw_ref_openings'] != count or prior['scoped_ref_openings'] != count:
+                raise ValueError('ACCEPTED_SCOPE_DRIFT')
+            notes[n] = note_blocks(WRAPPED.fullmatch(raw)[1])
+            row['ref_fragments_per_branch'] = [len(b) for b in notes[n]]
+        except Exception as exc:
+            raise _page_refusal(n, exc) from None
     return {'schema': 'scriptorium-veresaev-note-seams-v1', 'pages': rows,
             'seams': verify(notes), 'source_text_included': False,
             'literal_note_ownership': 'REVIEW_ONLY', 'rendered_equivalence': 'NOT_RUN',
@@ -112,8 +138,11 @@ def main(argv=None):
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open('x', encoding='utf-8', newline='\n') as out:
             out.write(json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2) + '\n')
+    except AuditRefusal as exc:
+        print(f'Veresaev note seam audit refused at {exc}; no verified receipt.', file=sys.stderr)
+        return 2
     except Exception:
-        print('Veresaev note seam audit refused; no verified receipt.', file=sys.stderr)
+        print('Veresaev note seam audit refused at UNCLASSIFIED; no verified receipt.', file=sys.stderr)
         return 2
     return 0
 

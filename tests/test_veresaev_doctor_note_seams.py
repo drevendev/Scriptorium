@@ -1,6 +1,9 @@
 import json
 import unittest
-from scriptorium.veresaev_doctor_note_seams import note_blocks, verify, SEP
+from unittest.mock import patch
+from scriptorium.veresaev_doctor_note_seams import (
+    AuditRefusal, PINS, SEP, capture, note_blocks, verify,
+)
 
 
 def var(a, b=None):
@@ -50,4 +53,37 @@ class NoteSeamsTest(unittest.TestCase):
         data = fixture()
         data[233] = note_blocks(var('<ref>x</ref>'))
         with self.assertRaises(ValueError):
+            verify(data)
+
+    def test_exact_capture_refusal_context(self):
+        def wrong_bytes(rows):
+            return {r['title']: 'private source content' for r in rows}
+
+        with self.assertRaisesRegex(AuditRefusal, r'^PAGE 233 REPLAY_DIGEST$'):
+            capture(wrong_bytes)
+
+        def unavailable(rows):
+            raise RuntimeError('private provider response')
+
+        with self.assertRaisesRegex(AuditRefusal, r'^FETCH PINNED_REVISIONS$'):
+            capture(unavailable)
+        with self.assertRaisesRegex(AuditRefusal, r'^FETCH REPLAY_INVENTORY$'):
+            capture(lambda rows: {})
+
+    def test_capture_parser_error_is_redacted(self):
+        from hashlib import sha1
+        raw = '<noinclude></noinclude>' + var('<ref>one</ref><ref>two</ref>') + '<noinclude></noinclude>'
+        pins = dict(PINS)
+        pins[233] = (*PINS[233][:3], sha1(raw.encode()).hexdigest())
+        with patch('scriptorium.veresaev_doctor_note_seams.PINS', pins), patch(
+            'scriptorium.veresaev_doctor_note_seams.note_blocks',
+            side_effect=ValueError('private parser response'),
+        ):
+            with self.assertRaisesRegex(AuditRefusal, r'^PAGE 233 UNCLASSIFIED$'):
+                capture(lambda rows: {r['title']: raw for r in rows})
+
+    def test_seam_refusal_has_exact_pair_and_branch(self):
+        data = fixture()
+        data[291][1][0] = ('follow', 's14', '{{перенос2|сло|ва}} private')
+        with self.assertRaisesRegex(AuditRefusal, r'^SEAM 290-291 BRANCH 1 NOTE_WORD_SEAM$'):
             verify(data)

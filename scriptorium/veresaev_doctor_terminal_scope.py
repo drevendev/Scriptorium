@@ -26,7 +26,16 @@ def _digest(text):
 
 
 def terminal_parts(body):
-    """Recognize only the observed terminal two-line shape; retain prefix verbatim."""
+    """Recognize the two bounded terminal shapes; retain prefix verbatim."""
+    # Exact replay 50105979698, artifact 17139118384: the cleaned chapter
+    # ends in one LRM-prefixed date, and has no asterisks anywhere.
+    # An ornament visible on the source page is not necessarily in the body.
+    narrative, separator, date = body.rpartition("\n")
+    if (separator and narrative.endswith(".")
+            and date == "\u200e1895—1900 г." and "*" not in body
+            and sum(DATE.fullmatch(line) is not None
+                    for line in body.split("\n")) == 1):
+        return narrative, date, None
     pieces = body.rsplit("\n", 2)
     if (len(pieces) != 3 or not pieces[0] or not pieces[0].endswith(".")
             or DATE.fullmatch(pieces[1]) is None or pieces[2] != "* * *"):
@@ -150,8 +159,10 @@ def sensitivity(prefix, body):
         }
     return {
         "date_line_characters": len(date),
-        "ornament_line_characters": len(ornament),
-        "removed_separator_characters": 2,
+        "ornament_line_characters": len(ornament) if ornament is not None else 0,
+        "ornament_status": ("PRESENT_IN_CLEANED_CHAPTER" if ornament is not None
+                            else "ABSENT_IN_CLEANED_CHAPTER"),
+        "removed_separator_characters": 2 if ornament is not None else 1,
         "scopes": measures,
     }
 

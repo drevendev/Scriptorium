@@ -293,6 +293,35 @@ class RenderedScopeTests(unittest.TestCase):
                     body.replace("\n* * *", " * * *")):
             self.assertIsNone(sensitivity(prefix, bad))
 
+    def test_terminal_date_only_matches_observed_cleaned_shape(self):
+        from scriptorium.veresaev_doctor_terminal_scope import sensitivity, terminal_parts
+        prefix = "Synthetic opening.\n\n"
+        narrative = "Synthetic narrative."
+        date = "\u200e1895—1900 г."
+        body = narrative + "\n" + date
+        self.assertEqual(len(date), 13)
+        self.assertEqual(terminal_parts(body), (narrative, date, None))
+        receipt = sensitivity(prefix, body)
+        self.assertEqual(receipt["ornament_status"], "ABSENT_IN_CLEANED_CHAPTER")
+        self.assertEqual(receipt["ornament_line_characters"], 0)
+        self.assertEqual(receipt["removed_separator_characters"], 1)
+        scopes = receipt["scopes"]
+        baseline, noop, removed = (scopes[key] for key in
+            ("baseline", "without_ornament", "without_date_and_ornament"))
+        self.assertEqual(noop, baseline)
+        self.assertEqual(removed["raw_characters"], baseline["raw_characters"] - 14)
+        self.assertEqual(removed["raw_sha256"], sha256((prefix + narrative).encode()).hexdigest())
+        self.assertEqual(removed["delta_from_baseline"][
+            "fantlab.punctuation.dash.per_1000_words"]["raw_count"], -1)
+        self.assertEqual(removed["delta_from_baseline"][
+            "fantlab.punctuation.period.per_1000_words"]["raw_count"], -1)
+        self.assertNotIn("Synthetic", json.dumps(receipt))
+        for bad in (body + "\nextra", body.replace("1900", "1901"),
+                    body.replace("\u200e", ""), body.replace("\u200e", "\u200f"),
+                    body.replace("narrative.", "narrative"),
+                    "* " + body, date + "\n" + body, body + "\n***"):
+            self.assertIsNone(sensitivity(prefix, bad))
+
     def test_terminal_shape_refusal_is_bounded_and_source_free(self):
         from scriptorium.veresaev_doctor_terminal_scope import observe_terminal_shape
         body = "Secret narrative.\n" * 6 + "\u200e1895—1900 г."

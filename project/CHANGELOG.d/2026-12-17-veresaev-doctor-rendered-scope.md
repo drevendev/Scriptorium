@@ -1,0 +1,7 @@
+# Veresaev 1913 current rendered scope (#825)
+
+Base 618850523aabbf76cbb8cda8ffb7d6e10974e04e includes merged #833. Use the existing accepted literal route pins and ranges, and the existing Kropotkin ProofreadPage render partition. Capture current MediaWiki parse output for the preface and all 22 chapters, with exact route identity, reported Page-title coverage, body/notes counts and hashes, parser-error and orthography markers. Compare ten observed note counts from #825 after #832/#833; all other routes remain unclassified. Preserve the authorial introduction in s0; dropping all s0 is a counterfactual, not a recommended body policy. No partial composite if any route is refused.
+
+Current public chapter I (https://ru.wikisource.org/wiki/Записки_врача_(Вересаев)/1913_(ВТ:Ё)/01) displays one separately headed editor note and footer oldid 5760665. The current public chapter XXII declares pages 339–345; the separate response to critics is not included. MediaWiki parse API documentation: https://www.mediawiki.org/wiki/API:Parsing_wikitext. A route oldid does not freeze its transclusion dependencies. Reported Page titles, observed notes and character counts are diagnostic, not scan collation, author attribution, qualified threshold or FantLab input identity.
+
+No source text in receipts, no corpus/Pages promotion. Synthetic tests added; local execution NOT_RUN, actual hosted replay and later acceptance required.

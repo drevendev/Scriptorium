@@ -1,0 +1,188 @@
+"""Trace five sampled note payloads through the accepted review-only render.
+
+No source text, note IDs or individual payload hashes leave this diagnostic.
+Literal matching is not a proof of historical template/render equivalence.
+"""
+from hashlib import sha1
+import re
+
+from .kropotkin_rendered import _clean
+from .veresaev_doctor_editor_notes import NOTE, PINS, page_counts
+from .veresaev_doctor_note_asymmetry import PIN, classify
+from .veresaev_doctor_note_seams import note_blocks, _branch_separator
+from .veresaev_doctor_page_seams import SCAN, WRAPPED, COMMENT
+from .veresaev_doctor_rendered_scope import ScopeProbe, digest
+from .veresaev_doctor_terminal_scope import BASELINES
+
+
+class NoteProbe(ScopeProbe):
+    """Observe item boundaries in the very same body/notes partition."""
+
+    def __init__(self):
+        super().__init__()
+        self.items = []
+        self.active = None
+        self.nested = False
+        self.body_chunks_from_notes = 0
+
+    def handle_starttag(self, tag, attrs):
+        start = tag == "li" and (dict(attrs).get("id") or "").startswith("cite_note-")
+        if start:
+            if self.active is not None:
+                self.nested = True
+            else:
+                self.active = (len(self.stack) + 1, len(self.notes), len(self.body))
+        super().handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        close = self.active is not None and tag == "li" and len(self.stack) == self.active[0]
+        super().handle_endtag(tag)
+        if close:
+            _, note_start, body_start = self.active
+            self.items.append(_clean(self.notes[note_start:]))
+            self.body_chunks_from_notes += len(self.body) - body_start
+            self.active = None
+
+
+def _space(value):
+    return " ".join(value.split())
+
+
+def _occurrences(text, needle):
+    # Count overlapping occurrences as ambiguity; no fuzzy matching.
+    return sum(1 for _ in re.finditer(r"(?=" + re.escape(needle) + r")", text))
+
+
+def match_payload(payload, items, body):
+    """Match literal text, not markup; report only counts and closed statuses."""
+    needle = _space(payload)
+    if not needle or any(x in needle for x in ("{{", "}}", "[[", "]]", "<", ">", "&", "''", "[", "]")):
+        return {"status": "LITERAL_MARKUP_UNSUPPORTED", "note_item_matches": None,
+                "note_payload_occurrences": None, "body_payload_occurrences": None}
+    counts = [_occurrences(_space(item), needle) for item in items]
+    matches = sum(n > 0 for n in counts)
+    occurrences = sum(counts)
+    in_body = _occurrences(_space(body), needle)
+    return {
+        "status": ("UNIQUE_NOTE_PAYLOAD" if matches == occurrences == 1
+                   else "NOTE_PAYLOAD_NOT_UNIQUE_OR_MISSING"),
+        "note_item_matches": matches,
+        "note_payload_occurrences": occurrences,
+        "body_payload_occurrences": in_body,
+    }
+
+
+def observe_route(html, expected_body, payloads, expected_items):
+    probe = NoteProbe()
+    probe.feed(html)
+    probe.close()
+    if (probe.bad or probe.stack or probe.active is not None or probe.nested
+            or probe.containers != 1 or probe.errors or probe.duplicate_notes
+            or probe.note_items != expected_items or len(probe.items) != expected_items
+            or any(not item for item in probe.items)
+            or _clean(probe.body) != expected_body):
+        raise ValueError("ROUTE_PARTITION")
+    rows = [match_payload(payload, probe.items, expected_body) for payload in payloads]
+    # Two distinct literal sources must not resolve to the same note item.
+    indices = [
+        [i for i, item in enumerate(probe.items) if _occurrences(_space(item), _space(payload))]
+        if row["status"] == "UNIQUE_NOTE_PAYLOAD" else []
+        for payload, row in zip(payloads, rows, strict=True)
+    ]
+    identified = [index[0] for index in indices if len(index) == 1]
+    distinct = len(identified) == len(set(identified))
+    return {
+        "rendered_note_items": expected_items,
+        "body_chunks_emitted_during_note_items": probe.body_chunks_from_notes,
+        "distinct_matched_note_items": distinct,
+        "payloads": rows,
+    }
+
+
+def _pins():
+    rows = [
+        dict(physical_page=n, ordinal=p[0], title=f"Страница:{SCAN}/{n}",
+             page_id=p[1], revision_id=p[2], revision_timestamp=p[3], mediawiki_sha1=p[4])
+        for n, p in PINS.items()
+    ]
+    return rows + [{**PIN, "ordinal": 8}]
+
+
+def _payloads(pin, raw):
+    number = pin["physical_page"]
+    if number == 246:
+        classify(raw)
+        return [text for _, _, text in note_blocks(WRAPPED.fullmatch(raw)[1])[1]]
+    page_counts(number, raw)
+    scoped = WRAPPED.fullmatch(raw)[1].strip()
+    body = scoped[6:-2]
+    separator = _branch_separator(body, COMMENT)
+    modern = COMMENT.sub("", body[separator + 1:])
+    return [NOTE.search(modern)[1]]
+
+
+def audit(selected, baseline, rows, html_by_ordinal, *, pinned_fetcher):
+    report = {
+        "schema": "scriptorium-veresaev-note-participation-v1",
+        "status": "BASELINE_DRIFT",
+        "routes": [],
+        "comparison": "LITERAL_PAYLOAD_WHITESPACE_ONLY",
+        "sampled_print_controls": "#841",
+        "source_text_included": False,
+        "effective_dependencies_verified": False,
+        "editorial_rights": "UNVERIFIED",
+        "literary_body": "NOT_VERIFIED",
+        "qualified_character_threshold": "NOT_RUN",
+        "corpus_admitted": False,
+        "fantlab_input_identity": "UNKNOWN",
+    }
+    if len(selected) != 23 or len(rows) != 23:
+        return report
+    for key, texts in (("with_s0_candidate", selected), ("without_s0_counterfactual", selected[1:])):
+        joined = "\n\n".join(texts)
+        expected = BASELINES[key]
+        if (len(joined), digest(joined)) != expected or baseline.get(key, {}).get("sha256") != expected[1]:
+            return report
+    report["status"] = "PAGE_FETCH_OR_DIGEST_REFUSED"
+    pins = _pins()
+    try:
+        sources = pinned_fetcher(pins)
+    except Exception:
+        return report
+    if not isinstance(sources, dict) or set(sources) != {p["title"] for p in pins}:
+        return report
+    for pin in pins:
+        raw = sources[pin["title"]]
+        if not isinstance(raw, str) or sha1(raw.encode()).hexdigest() != pin["mediawiki_sha1"]:
+            return report
+    report["status"] = "SAMPLED_SCOPE_REFUSED"
+    for pin in pins:
+        ordinal = pin["ordinal"]
+        html = html_by_ordinal.get(ordinal)
+        try:
+            if (not isinstance(html, str) or digest(html) != rows[ordinal]["html_sha256"]
+                    or digest(selected[ordinal]) != rows[ordinal]["body_sha256"]):
+                return report
+            payloads = _payloads(pin, sources[pin["title"]])
+            expected_count = 3 if ordinal == 8 else 1
+            if len(payloads) != expected_count:
+                return report
+            evidence = observe_route(html, selected[ordinal], payloads,
+                                     59 if ordinal == 8 else 1)
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            return report
+        report["routes"].append({
+            "physical_page": pin["physical_page"], "page_revision_id": pin["revision_id"],
+            "ordinal": ordinal, "route_revision_id": rows[ordinal]["revision_id"],
+            "note_kind": "PRINT_BACKED_ORDINARY" if ordinal == 8 else "WIKISOURCE_EDITOR_GLOSS",
+            **evidence,
+        })
+    samples = [p for route in report["routes"] for p in route["payloads"]]
+    report["status"] = (
+        "SAMPLED_NOTE_PAYLOADS_OBSERVED"
+        if len(samples) == 5 and all(p["status"] == "UNIQUE_NOTE_PAYLOAD" for p in samples)
+        and all(r["distinct_matched_note_items"] and r["body_chunks_emitted_during_note_items"] == 0
+                for r in report["routes"])
+        else "SAMPLED_NOTE_PAYLOAD_MATCH_INCOMPLETE"
+    )
+    return report

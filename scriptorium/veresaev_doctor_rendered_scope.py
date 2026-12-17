@@ -118,6 +118,110 @@ def residual_comparison(body, interiors):
     }
 
 
+
+def edge_template_pairs(block, *, leading):
+    """Read exactly two top-level VAR branches, not nested template arguments."""
+    from .veresaev_doctor_page_seams import one_variant
+    from .veresaev_doctor_variant_repair import EDGE_START, EDGE_END
+
+    if not one_variant(block):
+        raise ValueError("NEIGHBOR_VAR_SHAPE")
+    depth, separators = 0, []
+    for token in re.finditer(r"\{\{|\}\}|\|", block):
+        if token.group() == "{{":
+            depth += 1
+        elif token.group() == "}}":
+            depth -= 1
+        elif depth == 1:
+            separators.append(token.start())
+    if len(separators) != 2 or separators[0] != len("{{ВАР"):
+        raise ValueError("NEIGHBOR_VAR_SEPARATOR")
+    first, second = separators
+    branches = (block[first + 1:second].strip(), block[second + 1:-2].strip())
+    pattern = (r"\A" + EDGE_START) if leading else (EDGE_END + r"\Z")
+    pairs = []
+    for value in branches:
+        match = re.search(pattern, value)
+        if match is None:
+            raise ValueError("NEIGHBOR_EDGE_SHAPE")
+        pairs.append(match.groups())
+    return tuple(pairs)
+
+
+def edge_projection(body, interiors, leading, trailing, *, left_pairs, right_pairs):
+    """Qualify one narrow, current-render projection; never return source text.
+
+    The source is not rewritten. The surrounding render and modern span are
+    retained verbatim, but this counterfactual is not a qualified literary body.
+    """
+    prior = residual_comparison(body, interiors)
+    paired = [left_pairs[i] == leading[i] for i in range(2)] + [
+        trailing[i] == right_pairs[i] for i in range(2)]
+    result = {
+        "status": "NOT_ESTABLISHED",
+        "neighbor_argument_matches": paired,
+        "left_residual_exact": False, "between_residual_exact": False,
+        "right_word_exact": False, "token_boundaries_verified": False,
+        "candidate": None, "source_text_included": False,
+        "historical_renderer_equivalence": "NOT_RUN",
+        "old_route_render_equivalence": "NOT_RUN",
+    }
+    if prior["status"] != "BOTH_PINNED_INTERIORS_IN_ORDER" or not all(paired):
+        return result
+    positions = [i for i, char in enumerate(body) if not char.isspace()]
+    compact = "".join(body[i] for i in positions)
+    old_start, new_start = prior["interior_offsets_nonspace"]
+    old_length, new_length = prior["interior_nonspace_characters"]
+    old_word, new_word = ("".join(pair) for pair in leading)
+    right_word = "".join(trailing[1])
+    opener = compact.index("{{ВАР|")
+    old_end, new_end = old_start + old_length, new_start + new_length
+    result["left_residual_exact"] = compact[opener:old_start] == "{{ВАР|" + old_word
+    result["between_residual_exact"] = compact[old_end:new_start] == "|" + new_word
+    result["right_word_exact"] = compact.startswith(right_word, new_end)
+    if not all(result[key] for key in
+               ("left_residual_exact", "between_residual_exact", "right_word_exact")):
+        return result
+    # Map compact offsets back to the original cleaned render. Never rebuild
+    # the prose from the compact comparison or collapse internal whitespace.
+    cut = positions[opener]
+    old_word_start = positions[old_start - len(old_word)]
+    keep = positions[new_start - len(new_word)]
+    right_start = positions[new_end]
+    right_end = right_start + len(right_word)
+    # Require intact edge words and real separators around the lexical spans.
+    def word_gap(start, word, next_offset):
+        end = start + len(word)
+        gap = body[end:positions[next_offset]]
+        return body[start:end] == word and bool(gap) and gap.isspace()
+
+    result["token_boundaries_verified"] = (
+        (cut == 0 or body[cut - 1].isspace())
+        and word_gap(old_word_start, old_word, old_start)
+        and word_gap(keep, new_word, new_start)
+        and right_start > positions[new_end - 1] + 1
+        and body[positions[new_end - 1] + 1:right_start].isspace()
+        and body[right_start:right_end] == right_word
+        and (right_end == len(body) or not (
+            body[right_end].isalnum() or body[right_end] in "_-"
+        ))
+    )
+    if not result["token_boundaries_verified"]:
+        return result
+    candidate = body[:cut] + body[keep:]
+    if "{{" in candidate or "}}" in candidate or "|" in candidate:
+        return result
+    result["status"] = "REVIEW_ONLY_MODERN_RENDER_PROJECTION"
+    result["candidate"] = {
+        "characters_including_spaces": len(candidate),
+        "sha256": digest(candidate),
+        "removed_characters": keep - cut,
+        "retained_prefix_characters": cut,
+        "retained_suffix_characters": len(body) - keep,
+    }
+    return result
+
+
 def page293_residual(html, *, pinned_fetcher):
     """Bind the suspected residual to #831's accepted, unrepaired Page bytes."""
     from hashlib import sha1
@@ -125,20 +229,38 @@ def page293_residual(html, *, pinned_fetcher):
     from .veresaev_doctor_page_seams import COMMENT, WRAPPED
     from .veresaev_doctor_variant_repair import OPEN_EDGES, candidate_receipt
 
-    page_id, revision, stamp, digest_sha1, _ = PINS[293]
-    pin = dict(physical_page=293, title=f"Страница:{SCAN}/293",
-               page_id=page_id, revision_id=revision,
-               revision_timestamp=stamp, mediawiki_sha1=digest_sha1)
-    sources = pinned_fetcher([pin])
-    if set(sources) != {pin["title"]}:
+    from .veresaev_doctor_page_inventory import inspect
+
+    # Page 294 identity recovered from the accepted #829 inventory ZIP
+    # 17023814514, SHA-256 3a14780dbdfc9d890aadebef0abb89484e365b9a74679e6ba28174383be03306.
+    selected = {292: PINS[292], 293: PINS[293],
+                294: (1231750, 5758040, "2026-10-18T13:09:06Z",
+                      "628b48bf74ec1fc10c2df90527065e3f7a7bd86e", "LITERAL_CANDIDATE")}
+    pins = [dict(physical_page=n, title=f"Страница:{SCAN}/{n}",
+                 page_id=p[0], revision_id=p[1], revision_timestamp=p[2],
+                 mediawiki_sha1=p[3]) for n, p in selected.items()]
+    sources = pinned_fetcher(pins)
+    if set(sources) != {row["title"] for row in pins}:
         raise ValueError("RESIDUAL_PAGE_INVENTORY")
-    raw = sources[pin["title"]]
-    if not isinstance(raw, str) or sha1(raw.encode("utf-8")).hexdigest() != digest_sha1:
-        raise ValueError("RESIDUAL_PAGE_DIGEST")
-    wrapper = WRAPPED.fullmatch(raw)
-    if wrapper is None:
-        raise ValueError("RESIDUAL_PAGE_WRAPPER")
-    block = COMMENT.sub("", wrapper[1]).strip()
+    blocks = {}
+    for row in pins:
+        number = row["physical_page"]
+        raw = sources[row["title"]]
+        if (not isinstance(raw, str)
+                or sha1(raw.encode("utf-8")).hexdigest() != row["mediawiki_sha1"]):
+            raise ValueError("RESIDUAL_PAGE_DIGEST")
+        observed = inspect(number, raw)
+        if (observed["marker_status"] != "MATCH"
+                or observed["variant_status"] != selected[number][4]
+                or observed["expected_markers"] or observed["raw_ref_openings"]
+                or observed["scoped_ref_openings"]):
+            raise ValueError("RESIDUAL_PAGE_SCOPE")
+        wrapper = WRAPPED.fullmatch(raw)
+        if wrapper is None:
+            raise ValueError("RESIDUAL_PAGE_WRAPPER")
+        blocks[number] = COMMENT.sub("", wrapper[1]).strip()
+    pin = pins[1]
+    block = blocks[293]
     candidate_receipt(293, block)
     match = OPEN_EDGES.fullmatch(block)
     if match is None:
@@ -148,8 +270,15 @@ def page293_residual(html, *, pinned_fetcher):
     probe.close()
     if probe.bad or probe.stack or probe.containers != 1 or probe.errors:
         raise ValueError("RESIDUAL_HTML_SCOPE")
-    return {**pin, **residual_comparison(_clean(probe.body),
-                                         (match.group(3), match.group(8))),
+    body = _clean(probe.body)
+    interiors = (match.group(3), match.group(8))
+    leading = ((match.group(1), match.group(2)), (match.group(6), match.group(7)))
+    trailing = ((match.group(4), match.group(5)), (match.group(9), match.group(10)))
+    edges = edge_projection(body, interiors, leading, trailing,
+                            left_pairs=edge_template_pairs(blocks[292], leading=False),
+                            right_pairs=edge_template_pairs(blocks[294], leading=True))
+    return {**pin, **residual_comparison(body, interiors),
+            "edge_projection_diagnostic": edges, "edge_source_pins": pins,
             "effective_page_revision_verified": False}
 
 

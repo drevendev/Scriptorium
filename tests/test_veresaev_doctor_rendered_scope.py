@@ -5,6 +5,7 @@ from hashlib import sha256
 
 from scriptorium.veresaev_doctor_rendered_scope import (
     NOTE_CONTROLS, capture, inspect_dependencies, inspect_html,
+    residual_comparison, page293_residual,
 )
 from scriptorium.veresaev_doctor_page_inventory import RANGES
 from scriptorium.veresaev_doctor_route_scope import SCAN, identities
@@ -51,6 +52,35 @@ class RenderedScopeTests(unittest.TestCase):
                 self.assertIsNone(body)
                 self.assertIsNone(row["body_characters"])
                 self.assertNotIn("private", json.dumps(row))
+
+    def test_page293_mixed_interior_diagnostic(self):
+        old = "Alpha old spelling, punctuation! " * 4
+        new = "Beta new spelling, punctuation? " * 4
+        body = "Before {{ВАР| prefix " + old + " | prefix " + new + " After"
+        row = residual_comparison(body, (old, new))
+        self.assertEqual(row["status"], "BOTH_PINNED_INTERIORS_IN_ORDER")
+        self.assertEqual(row["interior_unique_matches"], [True, True])
+        self.assertFalse(row["edge_templates_and_render_equivalence_verified"])
+        self.assertNotIn("Alpha", json.dumps(row))
+        self.assertNotIn("Beta", json.dumps(row))
+        for bad in (
+            body + "}}", body + "|", body + old,
+            body.replace(old, new), body.replace("!", "."),
+            "Before {{ВАР|" + new + "|" + old,
+            old + " {{ВАР|" + new + "|",
+        ):
+            with self.subTest(case=len(bad)):
+                self.assertEqual(residual_comparison(bad, (old, new))["status"],
+                                 "NOT_ESTABLISHED")
+        self.assertEqual(residual_comparison(body.replace(" ", "\n"), (old, new))["status"],
+                         "BOTH_PINNED_INTERIORS_IN_ORDER")
+        with self.assertRaisesRegex(ValueError, "RESIDUAL_INTERIOR_SHAPE"):
+            residual_comparison(body, ("tiny", new))
+        with self.assertRaisesRegex(ValueError, "RESIDUAL_PAGE_DIGEST"):
+            page293_residual(fixture(), pinned_fetcher=lambda rows: {
+                rows[0]["title"]: "wrong source bytes"})
+        with self.assertRaisesRegex(ValueError, "RESIDUAL_PAGE_INVENTORY"):
+            page293_residual(fixture(), pinned_fetcher=lambda rows: {})
 
     def test_dependency_discrepancies(self):
         row = inspect_dependencies(

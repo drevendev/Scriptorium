@@ -261,5 +261,59 @@ class RenderedScopeTests(unittest.TestCase):
                 "review_only_modern_composite"])
 
 
+    def test_terminal_sensitivity_preserves_prefix_and_is_source_free(self):
+        from scriptorium.veresaev_doctor_terminal_scope import sensitivity, terminal_parts
+        prefix = "Synthetic opening.\n\n"
+        narrative = "Synthetic narrative."
+        date = "\u200e1895—1900 г."
+        body = narrative + "\n" + date + "\n* * *"
+        self.assertEqual(terminal_parts(body), (narrative, date, "* * *"))
+        receipt = sensitivity(prefix, body)
+        scopes = receipt["scopes"]
+        for key, value in (
+            ("baseline", prefix + body),
+            ("without_ornament", prefix + narrative + "\n" + date),
+            ("without_date_and_ornament", prefix + narrative),
+        ):
+            self.assertEqual(scopes[key]["raw_sha256"], sha256(value.encode()).hexdigest())
+            self.assertEqual(scopes[key]["raw_characters"], len(value))
+        self.assertEqual(scopes["without_ornament"]["delta_from_baseline"][
+            "fantlab.general.characters"]["value"], -6)
+        self.assertEqual(scopes["without_ornament"]["delta_from_baseline"][
+            "fantlab.punctuation.dash.per_1000_words"]["raw_count"], 0)
+        self.assertEqual(scopes["without_date_and_ornament"]["delta_from_baseline"][
+            "fantlab.punctuation.dash.per_1000_words"]["raw_count"], -1)
+        self.assertEqual(scopes["without_date_and_ornament"]["delta_from_baseline"][
+            "fantlab.punctuation.period.per_1000_words"]["raw_count"], -1)
+        self.assertIsNone(scopes["without_date_and_ornament"]["delta_from_baseline"][
+            "fantlab.vocabulary.active_dictionary"]["value"])
+        self.assertNotIn("Synthetic", json.dumps(receipt))
+        for bad in (body + "\nextra", body.replace("1900", "1901"),
+                    body.replace("* * *", "***"), body.replace("narrative.", "narrative"),
+                    body.replace("\n* * *", " * * *")):
+            self.assertIsNone(sensitivity(prefix, bad))
+
+    def test_terminal_page_literal_evidence_and_baseline_refusal(self):
+        from scriptorium.veresaev_doctor_terminal_scope import (
+            page_tail_evidence, terminal_diagnostic,
+        )
+        narrative = "Synthetic " + "different narrative words " * 4 + "ending."
+        raw = ("<noinclude>header</noinclude>{{ВАР|Old spelling. 1895—1900 г.|"
+               + narrative + "\n{{right|1895—1900 г.}}}}\n"
+               '<section end="s22"/><noinclude>footer</noinclude>')
+        evidence = page_tail_evidence(raw, narrative)
+        self.assertEqual(evidence["literal_date_occurrences_by_branch"], [1, 1])
+        self.assertTrue(evidence["modern_suffix_unique_before_date"])
+        self.assertEqual(evidence["full_page_render_equivalence"], "NOT_RUN")
+        self.assertNotIn("Synthetic", json.dumps(evidence))
+        self.assertFalse(page_tail_evidence(raw, "Unrelated " * 10)["modern_suffix_unique_before_date"])
+        with self.assertRaisesRegex(ValueError, "PAGE_SCOPE"):
+            page_tail_evidence(raw.replace('end="s22"', 'end="s21"'), narrative)
+        result = terminal_diagnostic(["Synthetic."] * 23, {}, pinned_fetcher=None)
+        self.assertEqual(result["status"], "BASELINE_DRIFT")
+        self.assertIsNone(result["sensitivity"])
+        self.assertFalse(result["corpus_admitted"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,3 @@
+# Veresaev 1913 terminal paratext sensitivity (#825)
+
+Base 537a68aa07a9c9d2d3a83ee3642799e4aa166a2b includes #838. Opt-in diagnostic binds the full #837 accepted composite, the exact Page 345 SHA-1 and s22 literal scope; compares a bounded modern literal suffix to the rendered narrative, and observes the terminal date and three-asterisk layout. Compare existing analyzer metrics for the unchanged preface-inclusive baseline, omission of the ornament alone, and omission of both lines. Preserve all original route/composite outputs, all metric definitions, and the print, dependency, rights, qualified threshold and parity holds. The literal comparison is not full Page collation. No source prose or new public dataset. Hosted replay and later independent review required.

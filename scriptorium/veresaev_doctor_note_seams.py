@@ -30,6 +30,7 @@ START = re.compile(r'\A\{\{перенос2\|' + WORD + r'\|' + WORD + r'\}\}')
 PAGE_CODES = frozenset({
     'REPLAY_DIGEST', 'ACCEPTED_SCOPE_DRIFT', 'VAR_SEPARATOR', 'VAR_WRAPPER',
     'VAR_BRANCH_DEPTH', 'REF_SHAPE', 'EMPTY_REF',
+    'VAR_SEPARATOR_MISSING', 'VAR_SEPARATOR_AMBIGUOUS',
 })
 
 
@@ -44,16 +45,35 @@ def _page_refusal(number, exc):
     return AuditRefusal(f'PAGE {number} {code}')
 
 
+def _branch_separator(body, comment):
+    """Find one pipe between adjacent blank comments, preserving whitespace."""
+    comments = list(comment.finditer(body))
+    candidates = []
+    for left, right in zip(comments, comments[1:]):
+        if (left.group()[4:-3].strip() or right.group()[4:-3].strip()):
+            continue
+        gap = body[left.end():right.start()]
+        if gap.strip() == '|':
+            candidates.append(left.end() + gap.index('|'))
+    if not candidates:
+        raise ValueError('VAR_SEPARATOR_MISSING')
+    if len(candidates) != 1:
+        raise ValueError('VAR_SEPARATOR_AMBIGUOUS')
+    return candidates[0]
+
+
 def note_blocks(scoped):
     """Only the observed comment-delimited two-branch shape is supported."""
     from .veresaev_doctor_page_seams import COMMENT, one_variant
     scoped = scoped.strip()
-    if scoped.count(SEP) != 1 or not one_variant(COMMENT.sub('', scoped)):
-        raise ValueError('VAR_SEPARATOR')
     if not scoped.startswith('{{ВАР|') or not scoped.endswith('}}'):
         raise ValueError('VAR_WRAPPER')
+    if not one_variant(COMMENT.sub('', scoped)):
+        raise ValueError('VAR_SEPARATOR')
+    body = scoped[6:-2]
+    pipe = _branch_separator(body, COMMENT)
     blocks = []
-    for branch in scoped[6:-2].split(SEP):
+    for branch in (body[:pipe], body[pipe + 1:]):
         branch = COMMENT.sub('', branch)
         if not one_variant('{{ВАР|' + branch + '}}'):
             raise ValueError('VAR_BRANCH_DEPTH')

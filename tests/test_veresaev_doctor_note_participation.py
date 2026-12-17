@@ -63,3 +63,45 @@ class NoteParticipationTests(unittest.TestCase):
         with patch("scriptorium.veresaev_doctor_note_participation.BASELINES", expected):
             self.assertEqual(audit(selected, baseline, rows, {}, pinned_fetcher=lambda _: {})["status"],
                              "PAGE_FETCH_OR_DIGEST_REFUSED")
+
+    def test_complete_sample_receipt(self):
+        from hashlib import sha1
+        selected = ["Body only."] * 23
+        rows = [{} for _ in selected]
+        notes = {1: ["Latin gloss."], 6: ["French gloss."],
+                 8: ["Ref one.", "Ref two.", "Ref three."]}
+        html = {i: fixture(items + (["Unrelated."] * 56 if i == 8 else []))
+                for i, items in notes.items()}
+        pins = []
+        sources = {}
+        for page, ordinal in ((170, 1), (221, 6), (246, 8)):
+            title = f"Synthetic page {page}"
+            sources[title] = f"Synthetic raw {page}"
+            pins.append(dict(physical_page=page, ordinal=ordinal, title=title,
+                             revision_id=page, mediawiki_sha1=sha1(sources[title].encode()).hexdigest()))
+            rows[ordinal] = dict(revision_id=ordinal, html_sha256=digest(html[ordinal]),
+                                 body_sha256=digest(selected[ordinal]))
+        baseline = {}
+        expected = {}
+        for key, parts in (("with_s0_candidate", selected), ("without_s0_counterfactual", selected[1:])):
+            value = "\n\n".join(parts)
+            expected[key] = (len(value), digest(value))
+            baseline[key] = {"sha256": digest(value)}
+        with (patch("scriptorium.veresaev_doctor_note_participation.BASELINES", expected),
+              patch("scriptorium.veresaev_doctor_note_participation._pins", return_value=pins),
+              patch("scriptorium.veresaev_doctor_note_participation._payloads",
+                    side_effect=lambda pin, raw: notes[pin["ordinal"]])):
+            result = audit(selected, baseline, rows, html, pinned_fetcher=lambda _: sources)
+            self.assertEqual(result["status"], "SAMPLED_NOTE_PAYLOADS_OBSERVED")
+            self.assertEqual(sum(len(r["payloads"]) for r in result["routes"]), 5)
+            self.assertEqual(sum(r["rendered_note_items"] for r in result["routes"]), 61)
+            self.assertFalse(result["corpus_admitted"])
+            self.assertNotIn("Latin gloss", json.dumps(result))
+            bad = dict(sources)
+            bad[pins[0]["title"]] += "drift"
+            self.assertEqual(audit(selected, baseline, rows, html, pinned_fetcher=lambda _: bad)["status"],
+                             "PAGE_FETCH_OR_DIGEST_REFUSED")
+            changed = dict(html)
+            changed[6] += "drift"
+            self.assertEqual(audit(selected, baseline, rows, changed, pinned_fetcher=lambda _: sources)["status"],
+                             "SAMPLED_SCOPE_REFUSED")

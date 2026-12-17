@@ -78,6 +78,81 @@ def inspect_html(html):
     }, body if good else None
 
 
+def residual_comparison(body, interiors):
+    """Compare two pinned literal interiors, ignoring whitespace only.
+
+    This diagnoses a mixed render; it does not choose, remove or reconstruct
+    either orthography, and never returns any source span.
+    """
+    compact = lambda value: re.sub(r"\s+", "", value)
+    rendered = compact(body)
+    cores = tuple(compact(value) for value in interiors)
+    if len(cores) != 2 or any(len(core) < 64 for core in cores):
+        raise ValueError("RESIDUAL_INTERIOR_SHAPE")
+    opener = "{{ВАР|"
+    starts = [rendered.find(core) for core in cores]
+    # An overlapping second occurrence is also ambiguous.
+    unique = [start >= 0 and rendered.find(core, start + 1) < 0
+              for core, start in zip(cores, starts, strict=True)]
+    left_end = starts[0] + len(cores[0])
+    between = rendered[left_end:starts[1]] if all(unique) and left_end <= starts[1] else ""
+    opener_at = rendered.find(opener)
+    matched = (all(unique) and cores[0] != cores[1]
+               and rendered.count("{{") == 1 and rendered.count("}}") == 0
+               and rendered.count(opener) == 1 and rendered.count("|") == 2
+               and opener_at + len(opener) <= starts[0]
+               and left_end <= starts[1] and between.count("|") == 1)
+    return {
+        "status": "BOTH_PINNED_INTERIORS_IN_ORDER" if matched else "NOT_ESTABLISHED",
+        "comparison": "REMOVE_WHITESPACE_ONLY",
+        "literal_open_pairs": rendered.count("{{"),
+        "literal_close_pairs": rendered.count("}}"),
+        "exact_var_openers": rendered.count(opener),
+        "literal_pipes": rendered.count("|"),
+        "interior_nonspace_characters": [len(core) for core in cores],
+        "interior_unique_matches": unique,
+        "interior_offsets_nonspace": [start if ok else None
+                                      for start, ok in zip(starts, unique, strict=True)],
+        "edge_templates_and_render_equivalence_verified": False,
+        "source_text_included": False,
+    }
+
+
+def page293_residual(html, *, pinned_fetcher):
+    """Bind the suspected residual to #831's accepted, unrepaired Page bytes."""
+    from hashlib import sha1
+    from .veresaev_doctor_variant_diagnostic import PINS
+    from .veresaev_doctor_page_seams import COMMENT, WRAPPED
+    from .veresaev_doctor_variant_repair import OPEN_EDGES, candidate_receipt
+
+    page_id, revision, stamp, digest_sha1, _ = PINS[293]
+    pin = dict(physical_page=293, title=f"Страница:{SCAN}/293",
+               page_id=page_id, revision_id=revision,
+               revision_timestamp=stamp, mediawiki_sha1=digest_sha1)
+    sources = pinned_fetcher([pin])
+    if set(sources) != {pin["title"]}:
+        raise ValueError("RESIDUAL_PAGE_INVENTORY")
+    raw = sources[pin["title"]]
+    if not isinstance(raw, str) or sha1(raw.encode("utf-8")).hexdigest() != digest_sha1:
+        raise ValueError("RESIDUAL_PAGE_DIGEST")
+    wrapper = WRAPPED.fullmatch(raw)
+    if wrapper is None:
+        raise ValueError("RESIDUAL_PAGE_WRAPPER")
+    block = COMMENT.sub("", wrapper[1]).strip()
+    candidate_receipt(293, block)
+    match = OPEN_EDGES.fullmatch(block)
+    if match is None:
+        raise ValueError("RESIDUAL_PAGE_SHAPE")
+    probe = ScopeProbe()
+    probe.feed(html)
+    probe.close()
+    if probe.bad or probe.stack or probe.containers != 1 or probe.errors:
+        raise ValueError("RESIDUAL_HTML_SCOPE")
+    return {**pin, **residual_comparison(_clean(probe.body),
+                                         (match.group(3), match.group(8))),
+            "effective_page_revision_verified": False}
+
+
 def inspect_dependencies(deps, expected):
     if not isinstance(deps, list):
         raise ValueError("DEPENDENCY_METADATA")
@@ -107,13 +182,14 @@ def composite(bodies):
             "sha256": digest(text), "candidate_meets_300k": len(text) >= 300_000}
 
 
-def capture(routes, *, query):
+def capture(routes, *, query, pinned_fetcher=None):
     verify_routes(routes)
     pins = identities()
     if any(any(row.get(key) != pin[key] for key in pin)
            for row, pin in zip(routes, pins, strict=True)):
         raise ValueError("ROUTE_PIN_DRIFT")
     rows, bodies = [], []
+    residual = None
     for pin, (first, last) in zip(pins, RANGES, strict=True):
         ordinal = pin["ordinal"]
         result = query({"action": "parse", "oldid": str(pin["revision_id"]),
@@ -123,6 +199,9 @@ def capture(routes, *, query):
             raise ValueError("RENDER_IDENTITY")
         dependencies = inspect_dependencies(result.get("templates"), set(range(first, last + 1)))
         observation, body = inspect_html(result.get("text"))
+        if (ordinal == 14 and observation["status"] == "UNEXPANDED_BRACES"
+                and pinned_fetcher is not None):
+            residual = page293_residual(result["text"], pinned_fetcher=pinned_fetcher)
         expected = NOTE_CONTROLS.get(ordinal)
         observed = observation["note_item_count"]
         note_control = ("NOT_CLASSIFIED" if expected is None else
@@ -137,6 +216,7 @@ def capture(routes, *, query):
         "schema": "scriptorium-veresaev-rendered-scope-v1",
         "scope": "CURRENT_PARSER_ROUTE_CANDIDATES_ONLY",
         "routes": rows, "route_count": len(rows),
+        "page293_residual_diagnostic": residual,
         "rendered_candidate_count": sum(body is not None for body in bodies),
         "reported_coverage_match_count": sum(r["reported_coverage_matches"] for r in rows),
         "known_note_control_match_count": sum(r["note_control"] == "MATCH" for r in rows),
@@ -155,6 +235,7 @@ def capture(routes, *, query):
 
 def main(argv=None):
     from .wikisource_freeze import _api_query
+    from .wikisource_replay import fetch_pinned_chapter_revisions
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -162,7 +243,8 @@ def main(argv=None):
     try:
         routes = capture_routes()["routes"]
         stage = "RENDER"
-        receipt = capture(routes, query=_api_query)
+        receipt = capture(routes, query=_api_query,
+                          pinned_fetcher=fetch_pinned_chapter_revisions)
         stage = "OUTPUT"
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:

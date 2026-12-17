@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 768
+STATE_REVISION: 769
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #836 merged; accepted XIV review-only projection 16169 characters; separate 23-route composite candidate.
+LAST_RESULT: #837 merged (53fe4781); accepted review-only composite 392189 characters with s0 / 382701 without; seven scan images visually establish the final chapter envelope (candidate evidence for later review).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-REVIEW-COMPOSITE
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-PRINT-BOUNDARY
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-review-composite
-BASE: eb64431263b6c318dc010dc7745c80c1db30ec61
+BRANCH: docs-veresaev-1913-print-boundary
+BASE: 53fe47810774335fc0b4f5d6dacccb4fe287cdb9
 
-ACCEPTANCE: reproduce the exact accepted #836 XIV projection digest/count; require 22 other rendered routes, all 23 reported coverage controls and ten note controls. Produce a separate review-only composite with authorial introduction and a labelled omission counterfactual. Preserve original refusal, original withheld composites and all scientific holds. Later independent acceptance required.
+ACCEPTANCE: record direct scan observations of physical 341–347, the chapter heading on printed 339, final narrative/date/rule on printed 343, and independent reply on the next leaf. Distinguish the existing physical 341–345 selector from erroneous printed upper folio 345. Later review required; no change to diagnostic hashes or scientific holds.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 review-only composite | Verify exact accepted XIV projection and 22 other routes; retain s0 and report counts/digests only; later qualify effective dependency, note ownership and final print boundary | #836 merged; original XIV refusal and both original composites remain withheld |
+| P1 | #825 Veresaev 1913 final scope and notes | Verify the exact chapter XXII tail against pinned Page 345, distinguish date and ornament from narrative, then qualify note ownership and effective dependency identity | #837 merged; visual envelope 341–345 agrees with selector; exact rendered tail and whole-body qualification remain unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

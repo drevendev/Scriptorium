@@ -8,6 +8,9 @@ on:
       - "tests/test_veresaev_doctor_variant_diagnostic.py"
       - "scriptorium/veresaev_doctor_rendered_scope.py"
       - "scriptorium/veresaev_doctor_terminal_scope.py"
+      - "scriptorium/veresaev_doctor_note_participation.py"
+      - "tests/test_veresaev_doctor_note_participation.py"
+      - "scriptorium/veresaev_doctor_note_asymmetry.py"
       - "tests/test_veresaev_doctor_rendered_scope.py"
       - "scriptorium/kropotkin_rendered.py"
       - "scriptorium/veresaev_doctor_editor_notes.py"
@@ -72,7 +75,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - run: python -m unittest discover -s tests -p test_veresaev_doctor_rendered_scope.py -v
-      - run: python -m scriptorium.veresaev_doctor_rendered_scope --terminal-sensitivity --output build/repro/veresaev-doctor-rendered-scope.json
+      - run: python -m unittest discover -s tests -p test_veresaev_doctor_note_participation.py -v
+      - run: python -m scriptorium.veresaev_doctor_rendered_scope --terminal-sensitivity --note-participation --output build/repro/veresaev-doctor-rendered-scope.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: veresaev-doctor-rendered-scope

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 763
+STATE_REVISION: 764
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-17
-LAST_RESULT: #831 merged; public read-only source views and chapter renders explain two note-count deficits by named cross-page continuations. Exact six-page note-seam replay candidate.
+LAST_RESULT: #832 merged; two editor-note calls per standalone Page identified on 170/221, one per orthography; exact four-identity replay candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-NOTE-SEAMS
+UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-EDITOR-NOTES
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-note-seams
-BASE: 90bd4326127186042fa3f1e7fda501dcf3d457bd
+BRANCH: feat-veresaev-1913-editor-notes
+BASE: 7415d3f32ee8724886e8ab4b742e56ed0776aca0
 
-ACCEPTANCE: replay six exact Page pins, validate both named note continuations and their word joins in both literal branches, preserve anonymous controls and counts-only output. Independent later CI acceptance; no general renderer or print attribution.
+ACCEPTANCE: replay exact Pages 170/221 and routes I/VI; verify one anonymous editor-note call per literal branch and one editor-list call per route, source-free receipt; independent later acceptance; no general note exclusion or renderer proof.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 note seams | Accept exact hosted six-page replay; then classify route-generated editor notes I/VI and remaining note ownership before rendered branch/body qualification | Preserve Page 169 s0 introduction; #831 merged, literal repair not renderer equivalence |
+| P1 | #825 Veresaev 1913 editor-note candidates | Accept exact hosted four-identity replay; then qualify remaining note ownership, rendered branch/body coverage and threshold | #832 merged; preserve s0 introduction; literal candidates not renderer equivalence |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

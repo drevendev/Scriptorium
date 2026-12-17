@@ -1,6 +1,7 @@
 """Synthetic rendered-scope controls; no source prose."""
 import json
 import unittest
+from unittest.mock import patch
 from hashlib import sha256
 
 from scriptorium.veresaev_doctor_rendered_scope import (
@@ -156,6 +157,7 @@ class RenderedScopeTests(unittest.TestCase):
                          23 * len("Synthetic body.") + 22 * 2)
         self.assertEqual(result["without_s0_counterfactual"]["characters_including_spaces"],
                          22 * len("Synthetic body.") + 21 * 2)
+        self.assertIsNone(result["review_only_modern_composite"])
         self.assertFalse(result["corpus_admitted"])
         self.assertEqual(result["qualified_character_threshold"], "NOT_RUN")
         self.assertNotIn("Synthetic", json.dumps(result))
@@ -181,6 +183,82 @@ class RenderedScopeTests(unittest.TestCase):
         rows[0]["revision_id"] += 1
         with self.assertRaisesRegex(ValueError, "ROUTE_PIN_DRIFT"):
             capture(rows, query=query)
+
+
+    def test_review_only_composite_isolated_and_fail_closed(self):
+        rows = route_rows()
+        by_rev = {str(r["revision_id"]): r for r in rows}
+        old = "Alpha old spelling, punctuation! " * 4
+        new = "Beta new spelling, punctuation? " * 4
+        leading = (("old", "word"), ("new", "word"))
+        trailing = (("old", "tail"), ("new", "tail"))
+        mixed = "Before {{ВАР|oldword " + old + " | newword " + new + " newtail: After"
+        # HTML cleaning collapses the fixture's adjacent spaces.
+        mixed = " ".join(mixed.split())
+        html = fixture(2).replace("Synthetic body.", mixed)
+        edges = edge_projection(mixed, (old, new), leading, trailing,
+                                left_pairs=leading, right_pairs=trailing)
+        self.assertEqual(edges["status"], "REVIEW_ONLY_MODERN_RENDER_PROJECTION")
+        expected = "Before newword " + new + " newtail: After"
+        expected = " ".join(expected.split())
+        accepted = edges["candidate"]
+        self.assertEqual(accepted["sha256"], sha256(expected.encode()).hexdigest())
+
+        def query(params):
+            r = by_rev[params["oldid"]]
+            n = r["ordinal"]
+            first, last = RANGES[n]
+            return {"parse": {"title": r["title"], "revid": r["revision_id"],
+                              "pageid": r["page_id"],
+                              "text": html if n == 14 else fixture(NOTE_CONTROLS.get(n, 0)),
+                              "templates": [{"ns": 104, "title": f"Страница:{SCAN}/{i}"}
+                                            for i in range(first, last + 1)]}}
+
+        module = "scriptorium.veresaev_doctor_rendered_scope"
+        with patch(module + ".ACCEPTED_XIV_PROJECTION", accepted), patch(
+            module + ".page293_residual", return_value={"edge_projection_diagnostic": edges}
+        ):
+            result = capture(rows, query=query, pinned_fetcher=lambda _: {})
+            self.assertEqual(result["rendered_candidate_count"], 22)
+            self.assertEqual(result["routes"][14]["status"], "UNEXPANDED_BRACES")
+            self.assertIsNone(result["with_s0_candidate"])
+            self.assertIsNone(result["without_s0_counterfactual"])
+            lane = result["review_only_modern_composite"]
+            self.assertEqual(lane["status"], "REVIEW_ONLY_MODERN_RENDER_COMPOSITE")
+            parts = ["Synthetic body."] * 23
+            parts[14] = expected
+            for key, selected in (("with_s0_candidate", parts),
+                                  ("without_s0_counterfactual", parts[1:])):
+                joined = "\n\n".join(selected)
+                self.assertEqual(lane[key]["sha256"], sha256(joined.encode()).hexdigest())
+                self.assertEqual(lane[key]["characters_including_spaces"], len(joined))
+            self.assertEqual(lane["qualified_character_threshold"], "NOT_RUN")
+            self.assertFalse(result["corpus_admitted"])
+            self.assertNotIn("Alpha", json.dumps(result))
+            self.assertNotIn("Beta", json.dumps(result))
+
+            for bad_case in ("coverage", "notes", "second_refusal", "projection_drift"):
+                def bad_query(params):
+                    payload = query(params)
+                    n = by_rev[params["oldid"]]["ordinal"]
+                    if n == 1 and bad_case == "coverage":
+                        payload["parse"]["templates"].pop()
+                    if n == 1 and bad_case == "notes":
+                        payload["parse"]["text"] = fixture(0)
+                    if n == 22 and bad_case == "second_refusal":
+                        payload["parse"]["text"] = "<p>Other</p>"
+                    if n == 14 and bad_case == "projection_drift":
+                        payload["parse"]["text"] = html.replace("Before", "Beyond")
+                    return payload
+                with self.subTest(case=bad_case):
+                    refused = capture(rows, query=bad_query, pinned_fetcher=lambda _: {})
+                    self.assertIsNone(refused["review_only_modern_composite"])
+
+        # Even a successful fresh edge proof cannot replace the accepted pin.
+        with patch(module + ".page293_residual",
+                   return_value={"edge_projection_diagnostic": edges}):
+            self.assertIsNone(capture(rows, query=query, pinned_fetcher=lambda _: {})[
+                "review_only_modern_composite"])
 
 
 if __name__ == "__main__":

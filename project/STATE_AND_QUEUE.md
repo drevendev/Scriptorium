@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 777
+STATE_REVISION: 778
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-18
-LAST_RESULT: #843 merged (60d4fd9b); Reader and Pages push workflows succeeded. Candidate: current catalogue generation/check with an explicit downloaded historical CSV, no checkout required.
+LAST_RESULT: #844 merged (faefae9b); Reader and Pages push workflows succeeded. Candidate: private current-profile tag aggregation and receipt-bound replay; no public tag qualification.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CURRENT-CATALOG-LOCAL-INPUT
+UNIT_ID: SCRIP-READER-CURRENT-TAG-PROFILES
 STATUS: PR_CANDIDATE
-BRANCH: feat-current-catalog-local-input
-BASE: 60d4fd9b77d2b5b532c0d100233e7099a17f1a6b
+BRANCH: feat-tag-profile-current
+BASE: faefae9b4b33055642598b11cafe79961331ee86
 
-ACCEPTANCE: explicit downloaded historical CSV and reviewed Anna receipt reproduce either current variant without repository layout; verify exact bytes, refuse changed/incorrect input, ambiguous options and overwrites. Preserve existing root-based CLI and all catalogue bytes. Later exact-head acceptance.
+ACCEPTANCE: exact historical snapshot and reviewed Anna receipt allow private v3 tag aggregation with matching profiles; JSON/HTML/CSV replay requires the exact receipt and recomputes aggregate values. Preserve v1/v2, edition/rights checks and private boundary. Later exact-head acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current catalogue standalone input | Both exact historical CSV variants without checkout, unchanged v3 generation/check | Candidate; later exact-head acceptance |
+| P1 | #794/#563 current private tag profiles | Both exact snapshots and Anna replay, verified aggregate replay in JSON/HTML/CSV | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

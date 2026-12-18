@@ -14,11 +14,12 @@ import json
 from math import ceil, floor, hypot, isfinite, sqrt
 import re
 
-from .tag_profile import (FEATURES, VERSION, CORRECTED_VERSION, _ID, _url,
+from .tag_profile import (FEATURES, VERSION, CORRECTED_VERSION, CURRENT_VERSION, _ID, _url,
                           _valid_profile_ids, _measurement_values, _summarize_metric)
 from .reader_profile_correction import ANNA_EVIDENCE
 from .reader_profile_snapshot import EXPANDED_BLOB, correct_snapshot
 from .reader_snapshot import LEGACY_BLOB, git_blob, packaged_expanded_snapshot
+from .reader_current_snapshot import RECEIPT_BLOB, RECEIPT_URL, refresh_anna_snapshot
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _BOUNDARY = {
@@ -36,6 +37,9 @@ _REPORT_FIELDS = {"schema_version", "taxonomy_version", "source_snapshot_sha256"
                   "source_metric_profiles", "aggregation", "scientific_boundary", "tags"}
 _CORRECTED_FIELDS = {"source_snapshot_git_blob_sha1", "corrected_snapshot_git_blob_sha1",
                      "profile_correction_evidence_url"}
+_CURRENT_FIELDS = {"source_snapshot_git_blob_sha1", "current_snapshot_git_blob_sha1",
+                   "profile_correction_evidence_url", "anna_current_receipt_git_blob_sha1",
+                   "anna_current_receipt_url"}
 _TAG_FIELDS = {"tag_id", "label", "confirmed_work_count", "sample_warning", "works", "metrics"}
 _WORK_FIELDS = {"key", "candidate_id", "edition_id", "source_sha256", "rights_basis",
                 "rights_evidence_url", "tag_authority", "tag_evidence_url"}
@@ -97,16 +101,20 @@ def _joint_dispersion_bounds(n: int, low: float, high: float, mean: float) -> tu
     return lower, upper
 
 
-def _corrected_replay_books(report: dict) -> dict:
+def _corrected_replay_books(report: dict, anna_receipt: bytes | None = None) -> dict:
     """Load pinned measurements; this does not authenticate curator assertions."""
     source = report["source_snapshot_git_blob_sha1"]
     if source == LEGACY_BLOB:
         raw = files("scriptorium").joinpath("data", "evidence-snapshot.json").read_bytes()
     else:
         raw = packaged_expanded_snapshot()
-    corrected = correct_snapshot(raw)
+    current = report["schema_version"] == CURRENT_VERSION
+    if current and anna_receipt is None:
+        raise ValueError("current tag replay requires exact Anna receipt")
+    corrected = refresh_anna_snapshot(raw, anna_receipt) if current else correct_snapshot(raw)
+    digest_field = "current_snapshot_git_blob_sha1" if current else "corrected_snapshot_git_blob_sha1"
     if (git_blob(raw) != source
-            or git_blob(corrected) != report["corrected_snapshot_git_blob_sha1"]
+            or git_blob(corrected) != report[digest_field]
             or sha256(corrected).hexdigest() != report["source_snapshot_sha256"]):
         raise ValueError("corrected replay snapshot digest mismatch")
     books = {book["key"]: book for book in json.loads(corrected)["books"]
@@ -117,17 +125,28 @@ def _corrected_replay_books(report: dict) -> dict:
     return books
 
 
-def _validated(report: dict) -> list[dict]:
-    if type(report) is not dict or report.get("schema_version") not in (VERSION, CORRECTED_VERSION):
+def _validated(report: dict, *, anna_receipt: bytes | None = None) -> list[dict]:
+    if type(report) is not dict or report.get("schema_version") not in (VERSION, CORRECTED_VERSION, CURRENT_VERSION):
         raise ValueError("unsupported tag profile schema")
+    current = report["schema_version"] == CURRENT_VERSION
     corrected = report["schema_version"] == CORRECTED_VERSION
-    if set(report) != (_REPORT_FIELDS | _CORRECTED_FIELDS if corrected else _REPORT_FIELDS):
+    if (anna_receipt is not None) != current:
+        raise ValueError("exact Anna receipt required only for current tag reports")
+    fields = _CURRENT_FIELDS if current else _CORRECTED_FIELDS if corrected else set()
+    if set(report) != (_REPORT_FIELDS | fields):
         raise ValueError("unsupported tag profile schema")
     if corrected and (report["source_snapshot_git_blob_sha1"] not in (LEGACY_BLOB, EXPANDED_BLOB)
                       or type(report["corrected_snapshot_git_blob_sha1"]) is not str
                       or not re.fullmatch(r"[0-9a-f]{40}", report["corrected_snapshot_git_blob_sha1"])
                       or report["profile_correction_evidence_url"] != ANNA_EVIDENCE):
         raise ValueError("invalid corrected snapshot provenance")
+    if current and (report["source_snapshot_git_blob_sha1"] not in (LEGACY_BLOB, EXPANDED_BLOB)
+                    or type(report["current_snapshot_git_blob_sha1"]) is not str
+                    or not re.fullmatch(r"[0-9a-f]{40}", report["current_snapshot_git_blob_sha1"])
+                    or report["profile_correction_evidence_url"] != ANNA_EVIDENCE
+                    or report["anna_current_receipt_git_blob_sha1"] != RECEIPT_BLOB
+                    or report["anna_current_receipt_url"] != RECEIPT_URL):
+        raise ValueError("invalid current snapshot provenance")
     if report["aggregation"] != _AGGREGATION:
         raise ValueError("unknown tag aggregation method")
     profiles = report["source_metric_profiles"]
@@ -140,7 +159,7 @@ def _validated(report: dict) -> list[dict]:
         raise ValueError("private scientific/publication boundary must be preserved")
     if type(report.get("source_snapshot_sha256")) is not str or not _SHA.fullmatch(report["source_snapshot_sha256"]):
         raise ValueError("invalid source snapshot identity")
-    corrected_books = _corrected_replay_books(report) if corrected else None
+    corrected_books = _corrected_replay_books(report, anna_receipt) if corrected or current else None
     if type(report.get("taxonomy_version")) is not str or not _ID.fullmatch(report["taxonomy_version"]):
         raise ValueError("missing taxonomy identity")
     tags = report.get("tags")
@@ -331,9 +350,9 @@ def _chart_overview(tags: list[dict]) -> str:
     return "\n".join(parts + ['</section>'])
 
 
-def render_tag_profiles_html(report: dict) -> str:
+def render_tag_profiles_html(report: dict, *, anna_receipt: bytes | None = None) -> str:
     """Make a self-contained print-friendly research report with no manuscript prose."""
-    tags = _validated(report)
+    tags = _validated(report, anna_receipt=anna_receipt)
     content = []
     if report["schema_version"] == CORRECTED_VERSION:
         profiles = report["source_metric_profiles"]
@@ -345,6 +364,17 @@ def render_tag_profiles_html(report: dict) -> str:
                        + _esc(report["source_snapshot_git_blob_sha1"]) + '</code>. Corrected snapshot Git blob: <code>'
                        + _esc(report["corrected_snapshot_git_blob_sha1"]) + '</code>. Correction evidence: <code>'
                        + _esc(report["profile_correction_evidence_url"]) + '</code>.</p>')
+    if report["schema_version"] == CURRENT_VERSION:
+        profiles = report["source_metric_profiles"]
+        profile_text = "; ".join(f"{key}: {value}" for key, value in sorted(profiles.items())) if profiles else "NOT_RUN"
+        content.append('<p class="intro"><strong>Current profile preview v3.</strong> '
+                       'Anna uses the independently reviewed current replay; private curation only. Profile: <code>'
+                       + _esc(profile_text) + '</code>. Original snapshot Git blob: <code>'
+                       + _esc(report["source_snapshot_git_blob_sha1"]) + '</code>. Current snapshot Git blob: <code>'
+                       + _esc(report["current_snapshot_git_blob_sha1"]) + '</code>. Correction evidence: <code>'
+                       + _esc(report["profile_correction_evidence_url"]) + '</code>. Anna receipt Git blob: <code>'
+                       + _esc(report["anna_current_receipt_git_blob_sha1"]) + '</code>. Receipt: <code>'
+                       + _esc(report["anna_current_receipt_url"]) + '</code>.</p>')
     content.append(_chart_overview(tags))
     for tag in tags:
         count = tag["confirmed_work_count"]

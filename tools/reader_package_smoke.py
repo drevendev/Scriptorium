@@ -81,6 +81,25 @@ def main():
             assert refused.returncode == 2 and snapshot_file.read_bytes() == changed
         print("Installed current snapshot verification PASS: both variants and exact-byte refusals")
 
+        for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):
+            for kind in ("json", "html", "markdown", "csv"):
+                target = root / f"current-pair-{variant}.{kind}"
+                command = [sys.executable, "-I", "-m", "scriptorium", "measured-pair",
+                           "anna", "beketova", *flags, "--current-anna-receipt", str(receipt),
+                           "--format", kind]
+                subprocess.run(command + ["--output", str(target)], cwd=root,
+                               check=True, capture_output=True, timeout=60)
+                original = target.read_bytes()
+                checked = subprocess.run(command + ["--check", str(target)], cwd=root,
+                                         check=True, capture_output=True, timeout=60)
+                assert not checked.stdout and target.read_bytes() == original
+                changed = original + b" "
+                target.write_bytes(changed)
+                refused = subprocess.run(command + ["--check", str(target)], cwd=root,
+                                         capture_output=True, timeout=60)
+                assert refused.returncode == 2 and target.read_bytes() == changed
+        print("Installed measured-pair verification PASS: eight current-profile reports, exact-byte refusals")
+
         assert "--bundled-snapshot" in run("tags", "--help").stdout
         for variant, data in (("historical", packaged_snapshot()),
                               ("expanded", packaged_expanded_snapshot())):

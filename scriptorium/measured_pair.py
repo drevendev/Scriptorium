@@ -425,8 +425,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="version 3 report from exact reviewed current-profile Anna JSON (#817)")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
-    parser.add_argument("--output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--check", type=Path, help="verify a saved pair report byte-for-byte; never modify")
     args = parser.parse_args(argv)
+    if args.check is not None and args.list:
+        parser.error("--check requires a pair, not --list")
     if args.corrected_profiles and args.list:
         parser.error("--corrected-profiles requires a pair")
     if args.current_anna_receipt and (args.list or args.corrected_profiles):
@@ -452,7 +456,13 @@ def main(argv: list[str] | None = None) -> int:
                         if args.format == "json" else
                         render_html(report) if args.format == "html" else
                         render_csv(report) if args.format == "csv" else render_markdown(report))
-        if args.output is None:
+        if args.check is not None:
+            expected = rendered.encode("utf-8")
+            with args.check.open("rb") as candidate:
+                matches = candidate.read(len(expected) + 1) == expected
+            if not matches:
+                parser.error("report differs from the exact measured-pair replay")
+        elif args.output is None:
             if args.format == "csv":
                 write_csv_stdout(rendered)
             else:

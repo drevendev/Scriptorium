@@ -17,7 +17,8 @@ import tempfile
 import unittest
 
 from scriptorium import cli
-from scriptorium.tag_profile import FEATURES, build_corrected_tag_profiles
+from scriptorium.tag_profile import FEATURES, build_corrected_tag_profiles, build_current_tag_profiles
+from scriptorium.reader_current_snapshot import DASH, RECEIPT_PATH, RECEIPT_BLOB, RECEIPT_URL, refresh_anna_snapshot
 from scriptorium.reader_profile_snapshot import correct_snapshot
 from scriptorium.reader_snapshot import git_blob, packaged_expanded_snapshot
 
@@ -212,6 +213,76 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                         for fmt in outputs:
                             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                                 invoke(["--report", str(saved), "--format", fmt])
+
+    def test_current_profiles_real_inputs_and_receipt_bound_replay(self):
+        raw, books, curation = inputs()
+        receipt = (Path(__file__).resolve().parents[1] / RECEIPT_PATH).read_bytes()
+        for source in (raw, packaged_expanded_snapshot()):
+            with self.subTest(source=git_blob(source)):
+                report = build_current_tag_profiles(source, curation, receipt)
+                self.assertEqual(report["schema_version"], "scriptorium-tag-profile-preview-v3")
+                self.assertEqual(report["source_snapshot_git_blob_sha1"], git_blob(source))
+                current = refresh_anna_snapshot(source, receipt)
+                self.assertEqual(report["current_snapshot_git_blob_sha1"], git_blob(current))
+                self.assertEqual(report["source_snapshot_sha256"], sha256(current).hexdigest())
+                self.assertEqual(report["anna_current_receipt_git_blob_sha1"], RECEIPT_BLOB)
+                self.assertEqual(report["anna_current_receipt_url"], RECEIPT_URL)
+                self.assertIs(report["scientific_boundary"]["public_release_ready"], False)
+                self.assertIs(report["scientific_boundary"]["rights_independently_verified"], False)
+                source_books = {b["key"]: b for b in json.loads(source)["books"]}
+                for tag in report["tags"]:
+                    keys = [w["key"] for w in tag["works"]]
+                    self.assertEqual(set(keys), set(GROUPS[tag["tag_id"]]))
+                    for row in tag["metrics"]:
+                        values = [40.59281699448318 if key == "anna" and row["id"] == DASH else
+                                  next(m["actual"] for m in source_books[key]["metrics"] if m["id"] == row["id"])
+                                  for key in keys]
+                        self.assertEqual(row["mean_per_work"], round(mean(values), 6) if values else None)
+                        self.assertEqual(row["population_stddev_between_works"],
+                                         round(pstdev(values), 6) if len(values) > 1 else None)
+                        self.assertEqual(row["observed_count"], len(values))
+                        self.assertEqual(row["minimum"], min(values) if values else None)
+                        self.assertEqual(row["maximum"], max(values) if values else None)
+                for bad_source, bad_receipt in ((source+b" ", receipt), (source, receipt+b" ")):
+                    with self.assertRaises(ValueError):
+                        build_current_tag_profiles(bad_source, curation, bad_receipt)
+                with tempfile.TemporaryDirectory() as tmp:
+                    snap, cur, replay, saved = (Path(tmp) / n for n in ("snap.json", "cur.json", "anna.json", "report.json"))
+                    snap.write_bytes(source)
+                    cur.write_text(json.dumps(curation), encoding="utf-8")
+                    replay.write_bytes(receipt)
+                    flag = ["--current-anna-receipt", str(replay)]
+                    args = ["--snapshot", str(snap), "--curation", str(cur), *flag]
+                    outputs = {fmt: invoke(args + ["--format", fmt]) for fmt in ("json", "html", "csv")}
+                    self.assertEqual(json.loads(outputs["json"]), report)
+                    self.assertIn("Current profile preview v3", outputs["html"])
+                    for fmt in ("html", "csv"):
+                        self.assertIn(RECEIPT_BLOB, outputs[fmt])
+                        self.assertIn(report["current_snapshot_git_blob_sha1"], outputs[fmt])
+                    saved.write_text(outputs["json"], encoding="utf-8")
+                    snap.unlink()
+                    cur.unlink()
+                    for fmt, output in outputs.items():
+                        self.assertEqual(invoke(["--report", str(saved), *flag, "--format", fmt]), output)
+                        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                            invoke(["--report", str(saved), "--format", fmt])
+                    invalid = deepcopy(report)
+                    invalid["anna_current_receipt_git_blob_sha1"] = "0"*40
+                    shifted = deepcopy(report)
+                    tag = next(t for t in shifted["tags"] if t["tag_id"] == "fixture-single")
+                    metric = next(m for m in tag["metrics"] if m["id"] == DASH)
+                    for key in ("mean_per_work", "minimum", "maximum"):
+                        metric[key] += 1
+                    for candidate in (invalid, shifted, dict(report, current_snapshot_git_blob_sha1="0"*40)):
+                        saved.write_text(json.dumps(candidate), encoding="utf-8")
+                        for fmt in outputs:
+                            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                                invoke(["--report", str(saved), *flag, "--format", fmt])
+                    saved.write_text(outputs["json"], encoding="utf-8")
+                    replay.write_bytes(receipt+b" ")
+                    for fmt in outputs:
+                        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                            invoke(["--report", str(saved), *flag, "--format", fmt])
 
     def test_real_snapshot_refuses_unreviewed_rights_and_translator_drift(self):
         raw, _, curation = inputs()

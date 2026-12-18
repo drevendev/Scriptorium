@@ -10,7 +10,7 @@ from io import StringIO
 from math import isfinite
 
 from .csv_safety import safe_csv_text
-from .tag_profile import FEATURES, CORRECTED_VERSION
+from .tag_profile import FEATURES, CORRECTED_VERSION, CURRENT_VERSION
 from .tag_profile_html import _validated
 
 
@@ -26,14 +26,14 @@ def _cell(value: object) -> str:
     raise ValueError("invalid private tag CSV value")
 
 
-def render_tag_profiles_csv(report: dict) -> str:
+def render_tag_profiles_csv(report: dict, *, anna_receipt: bytes | None = None) -> str:
     """Export one deterministic row per field with explicit metric units.
 
     Sections are report, scientific_boundary, source_profile, tag/<id>,
     metric/<tag>/<metric-id> and edition/<tag>/<1-based-index>. All text is
     spreadsheet-formula neutralized; no book text, word forms or tokens appear.
     """
-    tags = _validated(report)
+    tags = _validated(report, anna_receipt=anna_receipt)
     profiles = report["source_metric_profiles"]
 
     out = StringIO(newline="")
@@ -50,6 +50,11 @@ def render_tag_profiles_csv(report: dict) -> str:
     if report["schema_version"] == CORRECTED_VERSION:
         for field in ("source_snapshot_git_blob_sha1", "corrected_snapshot_git_blob_sha1",
                       "profile_correction_evidence_url"):
+            add("report", field, report[field])
+    if report["schema_version"] == CURRENT_VERSION:
+        for field in ("source_snapshot_git_blob_sha1", "current_snapshot_git_blob_sha1",
+                      "profile_correction_evidence_url", "anna_current_receipt_git_blob_sha1",
+                      "anna_current_receipt_url"):
             add("report", field, report[field])
     for field in sorted(report["scientific_boundary"]):
         add("scientific_boundary", field, report["scientific_boundary"][field])

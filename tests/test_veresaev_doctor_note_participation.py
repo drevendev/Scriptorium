@@ -74,6 +74,37 @@ class NoteParticipationTests(unittest.TestCase):
         self.assertEqual(literal["status"], "UNIQUE_NOTE_PAYLOAD")
         self.assertNotIn("literal_markup_counts", literal)
 
+    def test_paired_italic_projection_and_duplicate_controls(self):
+        for payload, plain in (
+            ("''Book'' citation.", "Book citation."),
+            ("''One'', ''Two''.", "One, Two."),
+            ("''writer's title''", "writer's title"),
+        ):
+            with self.subTest(payload=payload):
+                row = match_payload(payload, [plain], plain, project_italics=True)
+                self.assertEqual(row["status"], "UNIQUE_NOTE_PAYLOAD")
+                self.assertEqual(row["comparison"], "PAIRED_ITALIC_DELIMITERS_ONLY")
+                self.assertEqual(row["body_payload_occurrences"], 1)
+                self.assertNotIn(plain, json.dumps(row))
+                duplicate = match_payload(payload, [plain, plain], "", project_italics=True)
+                self.assertEqual(duplicate["status"], "NOTE_PAYLOAD_NOT_UNIQUE_OR_MISSING")
+        for payload in ("''unclosed", "'''bold'''", "''one'' ''two",
+                        "'' ''", "'' padded ''", "word''joined''", "''joined''word",
+                        "''a\nb''", "''a'' {{t}}", "''a'' [link]", "''a'' &amp;",
+                        "''a'' ''b'' ''c''", "''''ambiguous''''", "''a'' | b"):
+            with self.subTest(payload=payload):
+                row = match_payload(payload, ["a"], "", project_italics=True)
+                self.assertEqual(row["status"], "LITERAL_MARKUP_UNSUPPORTED")
+                self.assertIsNone(row["body_payload_occurrences"])
+        row = observe_route(fixture(["<i>Book</i> citation.", "<i>Other</i>."]),
+                            "Body only.", ["''Book'' citation.", "''Other''."], 2)
+        self.assertTrue(row["distinct_matched_note_items"])
+        self.assertEqual([p["status"] for p in row["payloads"]], ["UNIQUE_NOTE_PAYLOAD"] * 2)
+        self.assertEqual([p["body_payload_occurrences"] for p in row["payloads"]], [0, 0])
+        duplicate = observe_route(fixture(["<i>Book</i> citation."]), "Body only.",
+                                  ["''Book'' citation.", "Book citation."], 1)
+        self.assertFalse(duplicate["distinct_matched_note_items"])
+
     def test_baseline_and_source_refusal(self):
         selected = ["Body only."] * 23
         rows = [{} for _ in selected]

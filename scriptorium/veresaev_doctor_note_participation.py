@@ -77,13 +77,41 @@ def _markup_counts(value):
     }
 
 
-def match_payload(payload, items, body):
-    """Match literal text, not markup; report only counts and closed statuses."""
+def _payload_needle(payload, *, project_italics=False):
+    """Project only one or two balanced, nonempty pairs of italic delimiters.
+
+    No template expansion, entity decoding, link removal or source rewriting.
+    The projected candidate must still match a unique rendered item.
+    """
     needle = _space(payload)
-    if not needle or any(x in needle for x in ("{{", "}}", "[[", "]]", "<", ">", "&", "''", "[", "]")):
+    if not needle:
+        return None, None
+    if not any(x in needle for x in ("{{", "}}", "[[", "]]", "<", ">", "&", "''", "[", "]")):
+        return needle, "LITERAL_WHITESPACE_ONLY"
+    if not project_italics or any(c in payload for c in "{}[]<>&|\r\n"):
+        return None, None
+    runs = list(re.finditer(r"'{2,}", payload))
+    if len(runs) not in (2, 4) or any(len(m.group()) != 2 for m in runs):
+        return None, None
+    for opening, closing in zip(runs[::2], runs[1::2], strict=True):
+        inner = payload[opening.end():closing.start()]
+        if not inner or inner != inner.strip() or not any(c.isalnum() for c in inner):
+            return None, None
+        # Do not silently join lexical pieces across an italic edge.
+        if (opening.start() and payload[opening.start() - 1].isalnum()
+                or closing.end() < len(payload) and payload[closing.end()].isalnum()):
+            return None, None
+    projected = _space(re.sub(r"'{2}", "", payload))
+    return projected, "PAIRED_ITALIC_DELIMITERS_ONLY"
+
+
+def match_payload(payload, items, body, *, project_italics=False):
+    """Report only counts and closed statuses for literal/projected candidates."""
+    needle, comparison = _payload_needle(payload, project_italics=project_italics)
+    if needle is None:
         return {"status": "LITERAL_MARKUP_UNSUPPORTED", "note_item_matches": None,
                 "note_payload_occurrences": None, "body_payload_occurrences": None,
-                "literal_markup_counts": _markup_counts(needle)}
+                "literal_markup_counts": _markup_counts(_space(payload))}
     counts = [_occurrences(_space(item), needle) for item in items]
     matches = sum(n > 0 for n in counts)
     occurrences = sum(counts)
@@ -91,11 +119,11 @@ def match_payload(payload, items, body):
     return {
         "status": ("UNIQUE_NOTE_PAYLOAD" if matches == occurrences == 1
                    else "NOTE_PAYLOAD_NOT_UNIQUE_OR_MISSING"),
+        "comparison": comparison,
         "note_item_matches": matches,
         "note_payload_occurrences": occurrences,
         "body_payload_occurrences": in_body,
     }
-
 
 def observe_route(html, expected_body, payloads, expected_items):
     probe = NoteProbe()
@@ -107,12 +135,14 @@ def observe_route(html, expected_body, payloads, expected_items):
             or any(not item for item in probe.items)
             or _clean(probe.body) != expected_body):
         raise ValueError("ROUTE_PARTITION")
-    rows = [match_payload(payload, probe.items, expected_body) for payload in payloads]
-    # Two distinct literal sources must not resolve to the same note item.
+    rows = [match_payload(payload, probe.items, expected_body, project_italics=True)
+            for payload in payloads]
+    # Use the same candidate for matching and the distinct-item guard.
     indices = [
-        [i for i, item in enumerate(probe.items) if _occurrences(_space(item), _space(payload))]
-        if row["status"] == "UNIQUE_NOTE_PAYLOAD" else []
-        for payload, row in zip(payloads, rows, strict=True)
+        [i for i, item in enumerate(probe.items) if _occurrences(_space(item), needle)]
+        if row["status"] == "UNIQUE_NOTE_PAYLOAD" and needle is not None else []
+        for (needle, _), row in zip(
+            (_payload_needle(p, project_italics=True) for p in payloads), rows, strict=True)
     ]
     identified = [index[0] for index in indices if len(index) == 1]
     distinct = len(identified) == len(set(identified))
@@ -148,10 +178,11 @@ def _payloads(pin, raw):
 
 def audit(selected, baseline, rows, html_by_ordinal, *, pinned_fetcher):
     report = {
-        "schema": "scriptorium-veresaev-note-participation-v1",
+        "schema": "scriptorium-veresaev-note-participation-v2",
         "status": "BASELINE_DRIFT",
         "routes": [],
-        "comparison": "LITERAL_PAYLOAD_WHITESPACE_ONLY",
+        "comparison": "LITERAL_OR_PAIRED_ITALIC_DELIMITERS_ONLY",
+        "body_occurrence_scope": "CLEANED_ROUTE",
         "sampled_print_controls": "#841",
         "source_text_included": False,
         "effective_dependencies_verified": False,

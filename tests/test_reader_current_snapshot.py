@@ -115,3 +115,47 @@ class CurrentAnnaReaderTests(unittest.TestCase):
             wrong.write_text("{}")
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 cli.main(["metric-neighbors", "anna", "--current-anna-receipt", str(wrong)])
+
+    def test_check_is_byte_exact_read_only_and_bound_to_inputs(self):
+        receipt = RECEIPT.read_bytes()
+        historical = packaged_snapshot()
+        expanded = packaged_expanded_snapshot()
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            dest = folder / "snapshot.json"
+            bad = folder / "bad.json"
+            missing = folder / "missing.json"
+            bad.write_bytes(receipt + b" ")
+            for raw, opposite, flags in ((historical, expanded, []),
+                                         (expanded, historical, ["--expanded-beketova"])):
+                with self.subTest(snapshot=git_blob(raw)):
+                    valid = ["--receipt", str(RECEIPT), *flags]
+                    expected = refresh_anna_snapshot(raw, receipt)
+                    self.assertEqual(main(valid + ["--output", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(main(valid + ["--check", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    # Even semantically equivalent formatting changes are not the exact replay.
+                    for changed in (expected + b" ", expected[:-1],
+                                    expected.replace(b"40.59281699448318", b"40.59281699448319", 1),
+                                    refresh_anna_snapshot(opposite, receipt), raw):
+                        self.assertNotEqual(changed, expected)
+                        dest.write_bytes(changed)
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(valid + ["--check", str(dest)])
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(dest.read_bytes(), changed)
+                    dest.write_bytes(expected)
+                    for invalid in (
+                        ["--receipt", str(bad), *flags, "--check", str(dest)],
+                        valid + ["--check", str(dest), "--output", str(dest)],
+                        valid + ["--check", str(missing)],
+                        valid,
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(invalid)
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(dest.read_bytes(), expected)
+                        self.assertFalse(missing.exists())
+                    dest.unlink()
+            self.assertEqual(RECEIPT.read_bytes(), receipt)

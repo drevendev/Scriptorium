@@ -47,6 +47,33 @@ class NoteParticipationTests(unittest.TestCase):
         row = observe_route(fixture(["first second"]), "Body only.", ["first", "second"], 1)
         self.assertFalse(row["distinct_matched_note_items"])
 
+    def test_refused_markup_inventory_is_counts_only(self):
+        for payload, expected in (
+            ("''private''", {"apostrophe_runs_2": 2}),
+            ("'''private'''", {"apostrophe_runs_3": 2}),
+            ("'''''private'''''", {"apostrophe_runs_5": 2}),
+            ("''''private''''''", {"apostrophe_runs_other": 2}),
+            ("{{private}} [[private]] [private] <private> &private",
+             {"template_open_pairs": 1, "template_close_pairs": 1,
+              "link_open_pairs": 1, "link_close_pairs": 1,
+              "opening_brackets": 3, "closing_brackets": 3,
+              "opening_angles": 1, "closing_angles": 1, "ampersands": 1}),
+            ("", {}),
+        ):
+            with self.subTest(expected=expected):
+                row = match_payload(payload, ["private"], "private")
+                self.assertEqual(row["status"], "LITERAL_MARKUP_UNSUPPORTED")
+                self.assertIsNone(row["body_payload_occurrences"])
+                self.assertIsNone(row["note_item_matches"])
+                self.assertIsNone(row["note_payload_occurrences"])
+                counts = row["literal_markup_counts"]
+                self.assertEqual({k: v for k, v in counts.items() if v}, expected)
+                self.assertEqual(len(counts), 13)
+                self.assertNotIn("private", json.dumps(row))
+        literal = match_payload("writer's note", ["writer's note"], "")
+        self.assertEqual(literal["status"], "UNIQUE_NOTE_PAYLOAD")
+        self.assertNotIn("literal_markup_counts", literal)
+
     def test_baseline_and_source_refusal(self):
         selected = ["Body only."] * 23
         rows = [{} for _ in selected]

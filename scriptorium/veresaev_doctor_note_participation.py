@@ -53,12 +53,37 @@ def _occurrences(text, needle):
     return sum(1 for _ in re.finditer(r"(?=" + re.escape(needle) + r")", text))
 
 
+def _markup_counts(value):
+    """Fixed delimiter inventory only; never return source tokens or payload hashes.
+
+    Counts are diagnostic, not a parser or permission to strip markup.
+    Apostrophe runs are counted separately from singleton lexical apostrophes.
+    """
+    runs = [len(m.group()) for m in re.finditer(r"'{2,}", value)]
+    return {
+        "template_open_pairs": value.count("{{"),
+        "template_close_pairs": value.count("}}"),
+        "link_open_pairs": value.count("[["),
+        "link_close_pairs": value.count("]]"),
+        "opening_brackets": value.count("["),
+        "closing_brackets": value.count("]"),
+        "opening_angles": value.count("<"),
+        "closing_angles": value.count(">"),
+        "ampersands": value.count("&"),
+        "apostrophe_runs_2": runs.count(2),
+        "apostrophe_runs_3": runs.count(3),
+        "apostrophe_runs_5": runs.count(5),
+        "apostrophe_runs_other": sum(n not in (2, 3, 5) for n in runs),
+    }
+
+
 def match_payload(payload, items, body):
     """Match literal text, not markup; report only counts and closed statuses."""
     needle = _space(payload)
     if not needle or any(x in needle for x in ("{{", "}}", "[[", "]]", "<", ">", "&", "''", "[", "]")):
         return {"status": "LITERAL_MARKUP_UNSUPPORTED", "note_item_matches": None,
-                "note_payload_occurrences": None, "body_payload_occurrences": None}
+                "note_payload_occurrences": None, "body_payload_occurrences": None,
+                "literal_markup_counts": _markup_counts(needle)}
     counts = [_occurrences(_space(item), needle) for item in items]
     matches = sum(n > 0 for n in counts)
     occurrences = sum(counts)

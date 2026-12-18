@@ -77,13 +77,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--expanded", action="store_true", help="use expanded Beketova evidence")
     parser.add_argument("--receipt", type=Path, required=True, help="exact reviewed #817 Anna JSON")
-    parser.add_argument("--output", type=Path, required=True, help="create a new CSV; never overwrite")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="create a new CSV; never overwrite")
+    mode.add_argument("--check", type=Path, help="verify an existing CSV byte-for-byte; never modify")
     args = parser.parse_args(argv)
     try:
         raw = (args.root / (EXPANDED if args.expanded else LEGACY)).read_bytes()
         result = current_catalog(raw, args.receipt.read_bytes())
-        with args.output.open("xb") as destination:
-            destination.write(result)
+        if args.check is not None:
+            with args.check.open("rb") as candidate:
+                matches = candidate.read(len(result) + 1) == result
+            if not matches:
+                parser.error("CSV differs from the exact current catalogue replay")
+        else:
+            with args.output.open("xb") as destination:
+                destination.write(result)
     except FileExistsError:
         parser.error("output already exists; choose another filename")
     except (OSError, UnicodeError, ValueError, KeyError, TypeError, InvalidOperation, csv.Error):

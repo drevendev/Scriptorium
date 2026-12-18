@@ -59,6 +59,46 @@ class CurrentCatalogueTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         current_catalog(bad_raw, bad_receipt)
 
+    def test_check_is_byte_exact_read_only_and_bound_to_inputs(self):
+        receipt = ROOT / RECEIPT_PATH
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "current.csv"
+            bad = Path(directory) / "bad.json"
+            bad.write_bytes(receipt.read_bytes() + b" ")
+            for path, flags in ((LEGACY, []), (EXPANDED, ["--expanded"])):
+                with self.subTest(path=path):
+                    args = ["--root", str(ROOT), *flags]
+                    valid = args + ["--receipt", str(receipt)]
+                    expected = current_catalog((ROOT / path).read_bytes(), receipt.read_bytes())
+                    dest.write_bytes(expected)
+                    self.assertEqual(main(valid + ["--check", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    for changed in (expected[:-1], expected + b" ", expected.replace(b"40.59281699448318", b"40.59281699448319", 1), expected.replace(b"\r\n", b"\n")):
+                        self.assertNotEqual(changed, expected)
+                        dest.write_bytes(changed)
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(valid + ["--check", str(dest)])
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(dest.read_bytes(), changed)
+                    dest.write_bytes(expected)
+                    opposite = EXPANDED if path == LEGACY else LEGACY
+                    opposite_bytes = current_catalog((ROOT / opposite).read_bytes(), receipt.read_bytes())
+                    dest.write_bytes(opposite_bytes)
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        main(valid + ["--check", str(dest)])
+                    self.assertEqual(dest.read_bytes(), opposite_bytes)
+                    dest.write_bytes(expected)
+                    for invalid in (
+                        args + ["--receipt", str(bad), "--check", str(dest)],
+                        valid + ["--check", str(dest), "--output", str(dest)],
+                        valid,
+                        valid + ["--check", str(Path(directory) / "missing.csv")],
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                            main(invalid)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertFalse((Path(directory) / "missing.csv").exists())
+
     def test_create_only_and_invalid_receipt(self):
         receipt = ROOT / RECEIPT_PATH
         with tempfile.TemporaryDirectory() as directory:

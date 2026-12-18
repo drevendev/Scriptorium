@@ -77,3 +77,14 @@ The new PR targets master directly. Old #268/#270/#272 are provenance/de-duplica
 references and remain open until the integrated result is accepted. A later fresh
 exact-head acceptance is required; no same-run merge is authorized. Preserve all
 historical artifacts, AOT compatibility, scientific tolerances and corpus/rights gates.
+
+## Verify a saved current catalogue CSV (v3)
+
+From the repository root, save the exact [reviewed Anna replay JSON](https://github.com/drevendev/Scriptorium/blob/4125133e17882d7fed02d02c88cf51a2813ed92e/benchmarks/fantlab/work270306-current-profile-diagnostic.json) as `anna-replay.json`.
+
+```sh
+python -m scriptorium.reader_current_catalog --receipt anna-replay.json --expanded --output catalogue-v3.csv
+python -m scriptorium.reader_current_catalog --receipt anna-replay.json --expanded --check catalogue-v3.csv
+```
+
+Use the same catalogue variant in both commands. The check regenerates the source-bound CSV and compares exact bytes, including BOM, decimal lexemes and CRLF. Exit 0 means an exact match; exit 2 means invalid inputs, unavailable file or differing bytes. Spreadsheet re-saving may change bytes without changing the displayed values. The check never writes the candidate, does not upload data and does not establish FantLab parity, corpus admission or edition identity. The historical catalogues remain unchanged.

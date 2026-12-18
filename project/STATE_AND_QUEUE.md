@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 775
+STATE_REVISION: 776
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-18
-LAST_RESULT: #841 merged (12472727); three sampled print note controls accepted. Optional cleaned-route participation audit proposed.
+LAST_RESULT: #842 merged (bfe6eb7c); all five sampled note payloads independently matched, zero cleaned-body occurrences; Reader and Pages push workflows succeeded. Current catalogue byte-replay check proposed.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CORPUS-VERESAEV-1913-NOTE-PARTICIPATION
+UNIT_ID: SCRIP-READER-CURRENT-CATALOG-CHECK
 STATUS: PR_CANDIDATE
-BRANCH: feat-veresaev-1913-note-participation
-BASE: 124727279b0d1cd9ec0239bb3303da78a9b20af1
+BRANCH: feat-current-catalog-check
+BASE: bfe6eb7c4c07c0a5cd8e5eea54821715133c0ed0
 
-ACCEPTANCE: independently verify exact-head artifact for both accepted composite hashes, three pinned Page sources, 2 modern glosses and 3 print-backed notes, per-item literal matches and cleaned-body occurrence counts. Unmatched/markup/duplicate payloads remain unresolved. No full print or corpus promotion.
+ACCEPTANCE: regenerate either exact pinned catalogue with the reviewed Anna receipt and verify saved CSV bytes without modifying them. Test both variants, wrong variant, changed bytes, missing candidate, invalid receipt and exclusive CLI modes. Historical and current output bytes unchanged.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #825 Veresaev 1913 notes and body scope | Verify optional sampled cleaned-body participation audit; keep all five payload controls distinct | #841 merged; full print, effective dependencies and rights unresolved |
+| P1 | #794 current catalogue replay check | Exact byte validation of both v3 CSV variants; preserve create-only export | Later exact-head acceptance |
+| P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |
 | P1 | #743 Sakhalin note locators and body scope | #747 merged; independently collate numbered gloss and starred controls against a qualified 1902 print, then qualify narrative, synopses, tables and notes | 1978 corrected 1902 base distinct from 1895 print; editorial rights and body unverified |

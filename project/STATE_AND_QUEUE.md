@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 780
+STATE_REVISION: 781
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-18
-LAST_RESULT: #846 merged (5ee830f8); Reader and Pages push workflows succeeded, Pages deployment skipped. Candidate: read-only byte verification of saved current snapshot JSON for both installed variants.
+LAST_RESULT: #847 merged (13bc27d2); Reader and Pages push workflows succeeded, Pages deployment skipped. Candidate: read-only exact-byte verification of saved measured-pair exports.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CURRENT-SNAPSHOT-CHECK
+UNIT_ID: SCRIP-READER-MEASURED-PAIR-CHECK
 STATUS: PR_CANDIDATE
-BRANCH: feat-reader-current-snapshot-check
-BASE: 5ee830f86396ab1058749c94c01853fbf7ae572e
+BRANCH: feat-measured-pair-check
+BASE: 13bc27d2002acb9aebb2d5416caeae7aae0d7eea
 
-ACCEPTANCE: installed current snapshot module verifies either saved exact v4 JSON with the pinned Anna receipt and selected historical/expanded input; reject changed bytes, wrong variant, missing file, altered receipt and conflicting modes without writing. Preserve existing create-only exports and historical snapshots. Later exact-head acceptance.
+ACCEPTANCE: measured-pair --check verifies saved JSON/HTML/Markdown/CSV for both pinned variants and all three profile modes; refuse modified bytes, reversed pair, wrong variant/profile, invalid receipt, missing file and conflicting modes without writes. Installed current-mode smoke from a clean directory. Preserve historical outputs and scientific gates. Later exact-head acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 verify saved current snapshot JSON | Both installed variants reproduce exact bytes; invalid inputs refused without writes | Candidate; later exact-head acceptance |
+| P1 | #794 verify saved measured-pair reports | Both variants, three profiles and four formats; changed reports refused without writes | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

@@ -255,3 +255,57 @@ class MeasuredPairTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as capture:
             self.assertEqual(cli.main(args), 0)
         self.assertEqual(capture.getvalue().encode("utf-8"), expected)
+
+
+    def test_check_all_profiles_variants_formats_without_writes(self):
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = root / "receipt.json"
+            receipt.write_bytes((Path(__file__).resolve().parents[1] / RECEIPT_PATH).read_bytes())
+            for variant in ([], ["--expanded-beketova"]):
+                for profile in ([], ["--corrected-profiles"], ["--current-anna-receipt", str(receipt)]):
+                    for kind in ("json", "html", "markdown", "csv"):
+                        with self.subTest(variant=variant, profile=profile, kind=kind):
+                            target = root / ("report." + kind)
+                            args = ["measured-pair", "anna", "beketova", *variant, *profile, "--format", kind]
+                            self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+                            original = target.read_bytes()
+                            with contextlib.redirect_stdout(io.StringIO()) as out:
+                                self.assertEqual(cli.main(args + ["--check", str(target)]), 0)
+                            self.assertEqual(out.getvalue(), "")
+                            self.assertEqual(target.read_bytes(), original)
+                            reversed_args = ["measured-pair", "beketova", "anna", *args[3:]]
+                            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                                cli.main(reversed_args + ["--check", str(target)])
+                            self.assertEqual(exc.exception.code, 2)
+                            self.assertEqual(target.read_bytes(), original)
+                            altered = original + b" "
+                            target.write_bytes(altered)
+                            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                                cli.main(args + ["--check", str(target)])
+                            self.assertEqual(exc.exception.code, 2)
+                            self.assertEqual(target.read_bytes(), altered)
+                            target.unlink()
+            target = root / "missing.json"
+            args = ["measured-pair", "anna", "beketova", "--format", "json"]
+            for invalid in (args + ["--check", str(target)],
+                            ["measured-pair", "--list", "--check", str(target)],
+                            args + ["--check", str(target), "--output", str(target)]):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    cli.main(invalid)
+                self.assertEqual(exc.exception.code, 2)
+                self.assertFalse(target.exists())
+            self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+            original = target.read_bytes()
+            for wrong in (["--expanded-beketova"], ["--corrected-profiles"],
+                          ["--current-anna-receipt", str(receipt)]):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    cli.main(args + wrong + ["--check", str(target)])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(target.read_bytes(), original)
+            receipt.write_bytes(receipt.read_bytes() + b" ")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main(args + ["--current-anna-receipt", str(receipt), "--check", str(target)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), original)

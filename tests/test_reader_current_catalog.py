@@ -99,6 +99,47 @@ class CurrentCatalogueTests(unittest.TestCase):
                     self.assertEqual(dest.read_bytes(), expected)
                     self.assertFalse((Path(directory) / "missing.csv").exists())
 
+    def test_explicit_downloaded_catalogue_without_repository_layout(self):
+        receipt_bytes = (ROOT / RECEIPT_PATH).read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            receipt = folder / "replay.json"
+            receipt.write_bytes(receipt_bytes)
+            source = folder / "arbitrary-name.csv"
+            dest = folder / "current.csv"
+            for path, opposite in ((LEGACY, EXPANDED), (EXPANDED, LEGACY)):
+                with self.subTest(path=path):
+                    raw = (ROOT / path).read_bytes()
+                    source.write_bytes(raw)
+                    expected = current_catalog(raw, receipt_bytes)
+                    args = ["--catalog", str(source), "--receipt", str(receipt)]
+                    self.assertEqual(main(args + ["--output", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(main(args + ["--check", str(dest)]), 0)
+                    for invalid in (
+                        args + ["--output", str(dest)],
+                        args + ["--output", str(source)],
+                        args + ["--root", str(ROOT), "--check", str(dest)],
+                        args + ["--expanded", "--check", str(dest)],
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(invalid)
+                        self.assertEqual(failure.exception.code, 2)
+                    self.assertEqual(source.read_bytes(), raw)
+                    for changed in (raw + b" ", (ROOT / opposite).read_bytes(), expected):
+                        source.write_bytes(changed)
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(args + ["--check", str(dest)])
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(source.read_bytes(), changed)
+                        self.assertEqual(dest.read_bytes(), expected)
+                    source.unlink()
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                        main(args + ["--check", str(dest)])
+                    self.assertEqual(failure.exception.code, 2)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    dest.unlink()
+
     def test_create_only_and_invalid_receipt(self):
         receipt = ROOT / RECEIPT_PATH
         with tempfile.TemporaryDirectory() as directory:

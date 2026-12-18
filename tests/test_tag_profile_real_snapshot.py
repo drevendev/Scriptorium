@@ -284,6 +284,55 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                         with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                             invoke(["--report", str(saved), *flag, "--format", fmt])
 
+    def test_explicit_bundled_snapshot_matches_file_input(self):
+        raw, _, curation = inputs()
+        receipt = (Path(__file__).resolve().parents[1] / RECEIPT_PATH).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snap, cur, replay, dest = (root / n for n in
+                                       ("snap.json", "cur.json", "anna.json", "out.json"))
+            replay.write_bytes(receipt)
+            for variant, data in (("historical", raw), ("expanded", packaged_expanded_snapshot())):
+                snap.write_bytes(data)
+                for mode in ("historical", "corrected", "current"):
+                    selected = deepcopy(curation)
+                    if mode == "corrected":
+                        selected["editions"] = [c for c in selected["editions"] if c["key"] != "anna"]
+                    cur.write_text(json.dumps(selected), encoding="utf-8")
+                    flag = (["--corrected-profiles"] if mode == "corrected" else
+                            ["--current-anna-receipt", str(replay)] if mode == "current" else [])
+                    for fmt in ("json", "html", "csv"):
+                        with self.subTest(variant=variant, mode=mode, fmt=fmt):
+                            common = ["--curation", str(cur), "--format", fmt, *flag]
+                            self.assertEqual(invoke(["--snapshot", str(snap), *common]),
+                                             invoke(["--bundled-snapshot", variant, *common]))
+            for invalid in (
+                ["--bundled-snapshot", "historical", "--snapshot", str(snap), "--curation", str(cur)],
+                ["--bundled-snapshot", "expanded", "--report", str(snap)],
+                ["--bundled-snapshot", "historical"],
+                ["--bundled-snapshot", "unknown", "--curation", str(cur)],
+            ):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                    invoke([*invalid, "--output", str(dest)])
+                self.assertEqual(err.exception.code, 2)
+                self.assertFalse(dest.exists())
+
+    def test_bundled_snapshot_refuses_corrupt_resource(self):
+        from unittest.mock import patch
+        raw, _, curation = inputs()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cur, dest = root / "cur.json", root / "out.json"
+            cur.write_text(json.dumps(curation), encoding="utf-8")
+            for variant, helper in (("historical", "packaged_snapshot"),
+                                    ("expanded", "packaged_expanded_snapshot")):
+                with patch("scriptorium.measured_pair." + helper, return_value=raw+b" "):
+                    with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                        invoke(["--bundled-snapshot", variant, "--curation", str(cur),
+                                "--output", str(dest)])
+                    self.assertEqual(err.exception.code, 2)
+                    self.assertFalse(dest.exists())
+
     def test_real_snapshot_refuses_unreviewed_rights_and_translator_drift(self):
         raw, _, curation = inputs()
         with tempfile.TemporaryDirectory() as tmp:

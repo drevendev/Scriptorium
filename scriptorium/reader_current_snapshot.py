@@ -89,13 +89,21 @@ def main(argv=None) -> int:
     parser.add_argument("--receipt", type=Path, required=True,
                         help="exact reviewed current-profile Anna JSON from #817")
     parser.add_argument("--expanded-beketova", action="store_true")
-    parser.add_argument("--output", type=Path, required=True, help="create a new JSON file")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="create a new JSON file; never overwrite")
+    mode.add_argument("--check", type=Path, help="verify an existing JSON byte-for-byte; never modify")
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         result = refresh_anna_snapshot(raw, args.receipt.read_bytes())
-        with args.output.open("xb") as destination:
-            destination.write(result)
+        if args.check is not None:
+            with args.check.open("rb") as candidate:
+                matches = candidate.read(len(result) + 1) == result
+            if not matches:
+                parser.error("JSON differs from the exact current snapshot replay")
+        else:
+            with args.output.open("xb") as destination:
+                destination.write(result)
     except FileExistsError:
         parser.error("output already exists; choose another destination")
     except (OSError, ValueError, TypeError, KeyError):

@@ -63,6 +63,24 @@ def main():
         receipt = root / "anna-replay.json"
         receipt.write_bytes((repo / RECEIPT_PATH).read_bytes())
         snapshot, curator = root / "tag-snapshot.json", root / "tag-curation.json"
+        # Verify the exact current snapshot from the installed module, with no checkout as cwd.
+        for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):
+            snapshot_file = root / f"current-snapshot-{variant}.json"
+            command = [sys.executable, "-I", "-m", "scriptorium.reader_current_snapshot",
+                       "--receipt", str(receipt), *flags]
+            subprocess.run(command + ["--output", str(snapshot_file)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            original = snapshot_file.read_bytes()
+            subprocess.run(command + ["--check", str(snapshot_file)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            assert snapshot_file.read_bytes() == original
+            changed = original + b" "
+            snapshot_file.write_bytes(changed)
+            refused = subprocess.run(command + ["--check", str(snapshot_file)], cwd=root,
+                                     capture_output=True, timeout=60)
+            assert refused.returncode == 2 and snapshot_file.read_bytes() == changed
+        print("Installed current snapshot verification PASS: both variants and exact-byte refusals")
+
         assert "--bundled-snapshot" in run("tags", "--help").stdout
         for variant, data in (("historical", packaged_snapshot()),
                               ("expanded", packaged_expanded_snapshot())):

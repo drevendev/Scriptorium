@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 779
+STATE_REVISION: 780
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-18
-LAST_RESULT: #845 merged (d54ffa92); Reader and Pages push workflows succeeded, Pages deployment skipped. Candidate: explicit installed tag snapshot selection without checkout; no public tag qualification.
+LAST_RESULT: #846 merged (5ee830f8); Reader and Pages push workflows succeeded, Pages deployment skipped. Candidate: read-only byte verification of saved current snapshot JSON for both installed variants.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-BUNDLED-TAG-SNAPSHOT
+UNIT_ID: SCRIP-READER-CURRENT-SNAPSHOT-CHECK
 STATUS: PR_CANDIDATE
-BRANCH: feat-tags-bundled-snapshot
-BASE: d54ffa92543b4272803769d02ab9d9a0e52ee939
+BRANCH: feat-reader-current-snapshot-check
+BASE: 5ee830f86396ab1058749c94c01853fbf7ae572e
 
-ACCEPTANCE: explicitly select either installed pinned snapshot for private tag generation without a checkout. All three report formats match explicit input in v1/v2/v3; refuse modified resources and conflicting flags. Preserve receipt replay, curation, rights and historical output contracts. Later exact-head acceptance.
+ACCEPTANCE: installed current snapshot module verifies either saved exact v4 JSON with the pinned Anna receipt and selected historical/expanded input; reject changed bytes, wrong variant, missing file, altered receipt and conflicting modes without writing. Preserve existing create-only exports and historical snapshots. Later exact-head acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794/#563 installed private tag snapshot selector | Both installed variants match explicit inputs in all modes/formats; v3 requires exact Anna replay | Candidate; later exact-head acceptance |
+| P1 | #794 verify saved current snapshot JSON | Both installed variants reproduce exact bytes; invalid inputs refused without writes | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

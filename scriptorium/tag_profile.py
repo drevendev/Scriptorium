@@ -309,7 +309,10 @@ def _read_json_object(path, description):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Source-free private curated tag profiles (M2 0/5; not public-ready)")
-    parser.add_argument("--snapshot", type=Path, help="source-free measured-edition snapshot JSON")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--snapshot", type=Path, help="source-free measured-edition snapshot JSON")
+    source.add_argument("--bundled-snapshot", choices=("historical", "expanded"),
+                        help="use exact installed Reader measurements without a checkout")
     parser.add_argument("--curation", type=Path, help="explicit rights and tag evidence catalog JSON")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--corrected-profiles", action="store_true",
@@ -322,10 +325,11 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="create a new local report; never overwrite")
     args = parser.parse_args(argv)
     if args.report is not None:
-        if args.snapshot is not None or args.curation is not None or args.corrected_profiles:
-            parser.error("--report cannot be combined with --snapshot, --curation or --corrected-profiles")
-    elif args.snapshot is None or args.curation is None:
-        parser.error("provide --report or both --snapshot and --curation")
+        if (args.snapshot is not None or args.bundled_snapshot is not None
+                or args.curation is not None or args.corrected_profiles):
+            parser.error("--report cannot be combined with a snapshot, --curation or --corrected-profiles")
+    elif (args.snapshot is None and args.bundled_snapshot is None) or args.curation is None:
+        parser.error("provide --report or a snapshot and --curation")
     try:
         anna_receipt = (_read_json_object(args.current_anna_receipt, "current Anna receipt")[0]
                         if args.current_anna_receipt is not None else None)
@@ -336,7 +340,18 @@ def main(argv=None):
             # pinned aggregate statistics; neither version authenticates curation.
             _validated(result, anna_receipt=anna_receipt)
         else:
-            raw, snapshot = _read_json_object(args.snapshot, "snapshot")
+            if args.bundled_snapshot is not None:
+                from .measured_pair import (SNAPSHOT_BLOB, EXPANDED_SNAPSHOT_BLOB,
+                                            packaged_snapshot, packaged_expanded_snapshot)
+                from .reader_snapshot import git_blob
+                expanded = args.bundled_snapshot == "expanded"
+                raw = packaged_expanded_snapshot() if expanded else packaged_snapshot()
+                if git_blob(raw) != (EXPANDED_SNAPSHOT_BLOB if expanded else SNAPSHOT_BLOB):
+                    raise ValueError("installed snapshot digest mismatch")
+                snapshot = json.loads(raw, object_pairs_hook=_unique_keys,
+                                      parse_constant=_reject_constant)
+            else:
+                raw, snapshot = _read_json_object(args.snapshot, "snapshot")
             _, curation = _read_json_object(args.curation, "curation")
             if anna_receipt is not None:
                 result = build_current_tag_profiles(raw, curation, anna_receipt)

@@ -257,6 +257,66 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
                 voice.main(["--corrected-profiles", option])
             self.assertEqual(exc.exception.code, 2)
 
+    def test_current_preview_restores_tolstoy_with_reviewed_receipt(self):
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH, RECEIPT_BLOB, refresh_anna_snapshot
+        raw = SNAPSHOT.read_bytes()
+        receipt = (ROOT / RECEIPT_PATH).read_bytes()
+        current = voice.build_current_preview(raw, receipt)
+        historical = voice.build_preview(self.input, source_blob_sha1=self.git_sha,
+                                         include_dostoevsky=True)
+        self.assertEqual(current["schema_version"], voice.CURRENT_VERSION)
+        self.assertEqual(current["source_snapshot_git_blob_sha1"], self.git_sha)
+        self.assertEqual(current["current_snapshot_git_blob_sha1"],
+                         voice._git_blob_sha(refresh_anna_snapshot(raw, receipt)))
+        self.assertEqual(current["anna_current_receipt_git_blob_sha1"], RECEIPT_BLOB)
+        self.assertEqual(current["excluded_author_groups"], [])
+        self.assertEqual(current["scientific_boundary"], historical["scientific_boundary"])
+        self.assertEqual(current["source_metric_profiles"], historical["source_metric_profiles"])
+        self.assertEqual([a["author_id"] for a in current["authors"]],
+                         ["grin", "tolstoy", "dostoevsky"])
+        self.assertEqual(current["authors"][0], historical["authors"][0])
+        self.assertEqual(current["authors"][2], historical["authors"][2])
+        tolstoy = current["authors"][1]
+        self.assertEqual(tolstoy["word_weight_total"], 405487)
+        dash, = (m for m in tolstoy["metrics"] if m["id"] == "fantlab.punctuation.dash.per_1000_words")
+        self.assertEqual(dash["per_work"][0]["value"], 40.59281699448318)
+        self.assertEqual(dash["weighted_mean"], 40.055538)
+        self.assertEqual(dash["weighted_population_stddev"], 0.755769)
+        for actual, previous in zip(tolstoy["metrics"], historical["authors"][1]["metrics"]):
+            if actual["id"] != dash["id"]:
+                self.assertEqual(actual, previous)
+        self.assertEqual(tolstoy["works"][0]["evidence_url"], current["anna_current_receipt_url"])
+        self.assertIn("Лев Толстой возвращён", voice.render_markdown(current))
+        self.assertNotIn("Лев Толстой исключён", voice.render_markdown(current))
+        self.assertEqual(self.build(), self.retained)
+        for bad_raw, bad_receipt in ((raw + b" ", receipt), (raw, receipt + b" ")):
+            with self.assertRaises(ValueError):
+                voice.build_current_preview(bad_raw, bad_receipt)
+
+    def test_current_preview_cli_replay_and_refusals(self):
+        from tempfile import TemporaryDirectory
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+        args = ["--current-anna-receipt", str(ROOT / RECEIPT_PATH)]
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "voice-v4.json"
+            self.assertEqual(voice.main(args + ["--output", str(output)]), 0)
+            original = output.read_bytes()
+            self.assertEqual(json.loads(original)["schema_version"], voice.CURRENT_VERSION)
+            self.assertEqual(voice.main(args + ["--check", str(output)]), 0)
+            with self.assertRaises(SystemExit):
+                voice.main(args + ["--output", str(output)])
+            self.assertEqual(output.read_bytes(), original)
+            for option in ("--corrected-profiles", "--include-dostoevsky", "--holdout", "--ablate"):
+                with self.assertRaises(SystemExit) as exc:
+                    voice.main(args + [option])
+                self.assertEqual(exc.exception.code, 2)
+            bad = Path(directory) / "invalid.json"
+            bad.write_bytes(b"{}")
+            with self.assertRaises(SystemExit) as exc:
+                voice.main(["--current-anna-receipt", str(bad), "--check", str(output)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(output.read_bytes(), original)
+
     def test_optional_dostoevsky_pair_fails_closed(self):
         keys = {book["key"]: i for i, book in enumerate(self.input["books"])}
         cases = (

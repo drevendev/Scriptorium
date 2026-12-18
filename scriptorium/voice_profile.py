@@ -17,6 +17,7 @@ import re
 VERSION = "scriptorium-author-rhythm-preview-v1"
 EXTENDED_VERSION = "scriptorium-author-rhythm-preview-v2"
 CORRECTED_VERSION = "scriptorium-author-rhythm-preview-v3"
+CURRENT_VERSION = "scriptorium-author-rhythm-preview-v4"
 # Exact Git blob for the pinned, source-free wheel resource; drift must fail closed.
 _PACKAGED_SOURCE_BLOB_SHA1 = "a84986fd72ad616006b8ce179d1653e5ecf13729"
 _MIN_CHARACTERS = 300_000
@@ -93,7 +94,8 @@ def _number(row: Mapping[str, object], key: str, *, integer: bool = False) -> in
     return value
 
 
-def _frozen_work(book: Mapping[str, object], key: str, author: str) -> dict[str, object]:
+def _frozen_work(book: Mapping[str, object], key: str, author: str, *,
+                 current_profiles: bool = False) -> dict[str, object]:
     pins = _PINS if key in _PINS else _DOSTOEVSKY_PINS
     expected_candidate, expected_edition, expected_hash, expected_chars = pins[key]
     if (book.get("key") != key or book.get("candidate_id") != expected_candidate
@@ -121,7 +123,16 @@ def _frozen_work(book: Mapping[str, object], key: str, author: str) -> dict[str,
         value = _number(by_id.get(metric_id, {}), metric_id)
         measurements[metric_id] = value
     evidence = book.get("evidence_url")
-    if type(evidence) is not str or not evidence.startswith("https://github.com/drevendev/Scriptorium/blob/master/"):
+    if current_profiles and key == "anna":
+        # The v4 snapshot is derived from the exact digest-checked #817 receipt,
+        # not from a mutable master URL or an arbitrary commit URL.
+        from .reader_current_snapshot import RECEIPT_URL
+
+        valid_evidence = type(evidence) is str and evidence == RECEIPT_URL
+    else:
+        valid_evidence = type(evidence) is str and evidence.startswith(
+            "https://github.com/drevendev/Scriptorium/blob/master/")
+    if not valid_evidence:
         raise ValueError("missing retained source evidence: " + key)
     if type(book.get("display_title")) is not str or not book["display_title"]:
         raise ValueError("invalid work title: " + key)
@@ -165,8 +176,29 @@ def build_corrected_preview(raw: bytes) -> dict[str, object]:
     return artifact
 
 
+def build_current_preview(raw: bytes, receipt: bytes) -> dict[str, object]:
+    """Restore the Tolstoy group only from the exact reviewed Anna replay."""
+    from .reader_current_snapshot import refresh_anna_snapshot
+
+    if _git_blob_sha(raw) != _PACKAGED_SOURCE_BLOB_SHA1:
+        raise ValueError("unrecognized historical voice snapshot")
+    refreshed = refresh_anna_snapshot(raw, receipt)
+    snapshot = json.loads(refreshed.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    artifact = _build_preview(snapshot, source_blob_sha1=_git_blob_sha(raw),
+                              include_dostoevsky=True, current_profiles=True)
+    artifact.update(
+        current_snapshot_git_blob_sha1=_git_blob_sha(refreshed),
+        profile_correction_evidence_url=snapshot["profile_correction_evidence_url"],
+        anna_current_receipt_git_blob_sha1=snapshot["anna_current_receipt_git_blob_sha1"],
+        anna_current_receipt_url=snapshot["anna_current_receipt_url"],
+        excluded_author_groups=[],
+    )
+    return artifact
+
+
 def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
-                   include_dostoevsky: bool, corrected_profiles: bool = False) -> dict[str, object]:
+                   include_dostoevsky: bool, corrected_profiles: bool = False,
+                   current_profiles: bool = False) -> dict[str, object]:
     """Aggregate only selected groups; the corrected entry point binds exact input bytes."""
     if type(include_dostoevsky) is not bool:
         raise ValueError("invalid optional author selection")
@@ -175,7 +207,8 @@ def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
     else:
         selected_authors = AUTHORS + (_DOSTOEVSKY_AUTHOR,) if include_dostoevsky else AUTHORS
     required_keys = {key for _, _, keys in selected_authors for key in keys}
-    expected_schema = "scriptorium-ru-reader-v3" if corrected_profiles else "scriptorium-ru-reader-v2"
+    expected_schema = ("scriptorium-ru-reader-v4" if current_profiles else
+                       "scriptorium-ru-reader-v3" if corrected_profiles else "scriptorium-ru-reader-v2")
     if (not isinstance(snapshot, dict) or snapshot.get("schema") != expected_schema
             or snapshot.get("language_module") != "ru"
             or snapshot.get("scientific_claim") != "DIAGNOSTIC_ONLY"
@@ -197,7 +230,8 @@ def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
         raise ValueError("incomplete frozen work inventory")
     output_authors = []
     for author_id, name, keys in selected_authors:
-        work_rows = [_frozen_work(indexed[key], key, name) for key in keys]
+        work_rows = [_frozen_work(indexed[key], key, name, current_profiles=current_profiles)
+                     for key in keys]
         if len({row["source_sha256"] for row in work_rows}) != len(keys):
             raise ValueError("duplicate source body in author preview")
         weights = [int(row["word_weight"]) for row in work_rows]
@@ -227,7 +261,8 @@ def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
             "works": work_rows, "metrics": metrics,
         })
     return {
-        "schema_version": (CORRECTED_VERSION if corrected_profiles else
+        "schema_version": (CURRENT_VERSION if current_profiles else
+                           CORRECTED_VERSION if corrected_profiles else
                            EXTENDED_VERSION if include_dostoevsky else VERSION),
         "language": "ru",
         "source_snapshot": "assets/evidence-snapshot.json",
@@ -265,14 +300,14 @@ def _markdown_cell(value: object) -> str:
 def render_markdown(artifact: Mapping[str, object]) -> str:
     """A source-free human report, not a FantLab or statistically accepted author profile."""
     selected_version = artifact.get("schema_version")
-    if (selected_version not in (VERSION, EXTENDED_VERSION, CORRECTED_VERSION)
-            or len(artifact.get("authors", [])) != (3 if selected_version == EXTENDED_VERSION else 2)
+    if (selected_version not in (VERSION, EXTENDED_VERSION, CORRECTED_VERSION, CURRENT_VERSION)
+            or len(artifact.get("authors", [])) != (3 if selected_version in (EXTENDED_VERSION, CURRENT_VERSION) else 2)
             or artifact.get("scientific_boundary", {}).get("m3_accepted") is not False
             or artifact.get("scientific_boundary", {}).get("m2_source_matched") != 0):
         raise ValueError("unverified author-preview scientific boundary")
     lines = [
         ("# Scriptorium — ритм трёх авторов (исследовательский предпросмотр)"
-         if selected_version == EXTENDED_VERSION else
+         if selected_version in (EXTENDED_VERSION, CURRENT_VERSION) else
          "# Scriptorium — ритм двух авторов (исследовательский предпросмотр)"),
         "",
         "> Только описательное расширение Scriptorium: по две измеренные русские книги "
@@ -295,6 +330,18 @@ def render_markdown(artifact: Mapping[str, object]) -> str:
             "",
             "Для включённых книг: metrics-v4 / punctuation-v2. Исправленный снимок: Git blob "
             "`" + _markdown_cell(artifact["corrected_snapshot_git_blob_sha1"]) + "`.",
+            "",
+        ]
+    if selected_version == CURRENT_VERSION:
+        lines[0] = "# Scriptorium — ритм трёх авторов (сопоставимые профили v4)"
+        lines[4:4] = [
+            "**Лев Толстой возвращён:** «Анна Каренина» использует проверенный повторный "
+            "расчёт #817. Все шесть книг имеют metrics-v4 / punctuation-v2. "
+            "Исторические результаты не изменены.",
+            "",
+            "Актуальный снимок: Git blob `" + _markdown_cell(artifact["current_snapshot_git_blob_sha1"])
+            + "`. Подтверждение #817: Git blob `"
+            + _markdown_cell(artifact["anna_current_receipt_git_blob_sha1"]) + "`.",
             "",
         ]
     for author in artifact["authors"]:
@@ -347,6 +394,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--corrected-profiles", action="store_true",
                         help="compare only Grin and Dostoevsky with compatible corrected profiles (v3); "
                              "the historical Tolstoy group mixes profiles")
+    parser.add_argument("--current-anna-receipt", type=Path,
+                        help="restore Tolstoy with the exact reviewed #817 receipt (three-author v4)")
     parser.add_argument("--format", choices=("json", "markdown", "csv"), default="json")
     analysis_group = parser.add_mutually_exclusive_group()
     analysis_group.add_argument("--holdout", action="store_true",
@@ -357,6 +406,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     group.add_argument("--output", type=Path, help="create a new derived report; never overwrite")
     group.add_argument("--check", type=Path, help="verify an existing JSON artifact")
     args = parser.parse_args(argv)
+    if args.current_anna_receipt is not None and (
+            args.corrected_profiles or args.include_dostoevsky or args.holdout or args.ablate):
+        parser.error("--current-anna-receipt is a separate three-author descriptive preview")
     if args.corrected_profiles and (args.include_dostoevsky or args.holdout or args.ablate):
         parser.error("--corrected-profiles is a separate descriptive preview; no holdout or ablation")
     if args.format == "csv" and not (args.holdout and args.include_dostoevsky):
@@ -372,7 +424,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         raw = _read_bounded_regular_file(source, 8 * 1024 * 1024, "snapshot")
         if args.snapshot is None and _git_blob_sha(raw) != _PACKAGED_SOURCE_BLOB_SHA1:
             raise ValueError("bundled source-free snapshot identity drift")
-        if args.corrected_profiles:
+        if args.current_anna_receipt is not None:
+            receipt = _read_bounded_regular_file(args.current_anna_receipt, 8 * 1024 * 1024, "receipt")
+            artifact = build_current_preview(raw, receipt)
+        elif args.corrected_profiles:
             artifact = build_corrected_preview(raw)
         else:
             artifact = build_preview(
@@ -385,7 +440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             actual = json.loads(reference.decode("utf-8"), object_pairs_hook=_unique_pairs)
             if artifact != actual:
                 raise ValueError("retained preview differs from source evidence")
-            print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky
+            print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or args.current_anna_receipt is not None
                   else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
         else:
             if args.holdout:
@@ -405,7 +460,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(rendered, end="")
             else:
                 _write_new(args.output, rendered)
-                print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky
+                print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or args.current_anna_receipt is not None
                       else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
     except FileExistsError:
         parser.error("derived report already exists; choose another destination")

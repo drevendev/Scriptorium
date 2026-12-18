@@ -323,7 +323,7 @@ ACCEPTED_XIV_PROJECTION = {
 
 
 def review_only_composite(rows, bodies, residual, mixed_html, *,
-                          terminal_sensitivity=False, pinned_fetcher=None):
+                          terminal_sensitivity=False, pinned_fetcher=None, note_html=None):
     """Assemble a separate diagnostic lane; never alter original route results."""
     if (len(rows) != 23 or len(bodies) != 23
             or [row["ordinal"] for row in rows] != list(range(23))
@@ -376,10 +376,15 @@ def review_only_composite(rows, bodies, residual, mixed_html, *,
         from .veresaev_doctor_terminal_scope import terminal_diagnostic
         report["terminal_scope_diagnostic"] = terminal_diagnostic(
             selected, report, pinned_fetcher=pinned_fetcher)
+    if note_html is not None:
+        from .veresaev_doctor_note_participation import audit
+        report["sampled_note_participation"] = audit(
+            selected, report, rows, note_html, pinned_fetcher=pinned_fetcher)
     return report
 
 
-def capture(routes, *, query, pinned_fetcher=None, terminal_sensitivity=False):
+def capture(routes, *, query, pinned_fetcher=None, terminal_sensitivity=False,
+            note_participation=False):
     verify_routes(routes)
     pins = identities()
     if any(any(row.get(key) != pin[key] for key in pin)
@@ -388,6 +393,7 @@ def capture(routes, *, query, pinned_fetcher=None, terminal_sensitivity=False):
     rows, bodies = [], []
     residual = None
     mixed_html = None
+    note_html = {} if note_participation else None
     for pin, (first, last) in zip(pins, RANGES, strict=True):
         ordinal = pin["ordinal"]
         result = query({"action": "parse", "oldid": str(pin["revision_id"]),
@@ -397,6 +403,8 @@ def capture(routes, *, query, pinned_fetcher=None, terminal_sensitivity=False):
             raise ValueError("RENDER_IDENTITY")
         dependencies = inspect_dependencies(result.get("templates"), set(range(first, last + 1)))
         observation, body = inspect_html(result.get("text"))
+        if note_html is not None and ordinal in (1, 6, 8):
+            note_html[ordinal] = result["text"]
         if (ordinal == 14 and observation["status"] == "UNEXPANDED_BRACES"
                 and pinned_fetcher is not None):
             mixed_html = result["text"]
@@ -418,7 +426,7 @@ def capture(routes, *, query, pinned_fetcher=None, terminal_sensitivity=False):
         "page293_residual_diagnostic": residual,
         "review_only_modern_composite": review_only_composite(
             rows, bodies, residual, mixed_html, terminal_sensitivity=terminal_sensitivity,
-            pinned_fetcher=pinned_fetcher),
+            pinned_fetcher=pinned_fetcher, note_html=note_html),
         "rendered_candidate_count": sum(body is not None for body in bodies),
         "reported_coverage_match_count": sum(r["reported_coverage_matches"] for r in rows),
         "known_note_control_match_count": sum(r["note_control"] == "MATCH" for r in rows),
@@ -441,6 +449,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--terminal-sensitivity", action="store_true")
+    parser.add_argument("--note-participation", action="store_true")
     args = parser.parse_args(argv)
     stage = "ROUTES"
     try:
@@ -448,7 +457,8 @@ def main(argv=None):
         stage = "RENDER"
         receipt = capture(routes, query=_api_query,
                           pinned_fetcher=fetch_pinned_chapter_revisions,
-                          terminal_sensitivity=args.terminal_sensitivity)
+                          terminal_sensitivity=args.terminal_sensitivity,
+                          note_participation=args.note_participation)
         stage = "OUTPUT"
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:

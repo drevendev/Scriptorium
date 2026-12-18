@@ -74,15 +74,20 @@ def current_catalog(raw: bytes, receipt: bytes) -> bytes:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("."))
-    parser.add_argument("--expanded", action="store_true", help="use expanded Beketova evidence")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--root", type=Path, help="repository root (default: current directory)")
+    source.add_argument("--catalog", type=Path, help="exact downloaded historical CSV; variant identified by digest")
+    parser.add_argument("--expanded", action="store_true", help="use expanded Beketova evidence with repository root")
     parser.add_argument("--receipt", type=Path, required=True, help="exact reviewed #817 Anna JSON")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path, help="create a new CSV; never overwrite")
     mode.add_argument("--check", type=Path, help="verify an existing CSV byte-for-byte; never modify")
     args = parser.parse_args(argv)
+    if args.catalog is not None and args.expanded:
+        parser.error("--expanded cannot be combined with --catalog; the input digest selects the variant")
     try:
-        raw = (args.root / (EXPANDED if args.expanded else LEGACY)).read_bytes()
+        path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
+        raw = path.read_bytes()
         result = current_catalog(raw, args.receipt.read_bytes())
         if args.check is not None:
             with args.check.open("rb") as candidate:

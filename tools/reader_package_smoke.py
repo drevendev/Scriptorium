@@ -62,6 +62,22 @@ def main():
         _, _, curation = fixture["inputs"]()
         receipt = root / "anna-replay.json"
         receipt.write_bytes((repo / RECEIPT_PATH).read_bytes())
+        # Current author profiles must use the installed bundle from outside the checkout.
+        voice_report = root / "voice-v4.json"
+        voice_command = [sys.executable, "-I", "-m", "scriptorium", "voice",
+                         "--current-anna-receipt", str(receipt)]
+        subprocess.run(voice_command + ["--output", str(voice_report)], cwd=root,
+                       check=True, capture_output=True, timeout=60)
+        current_voice = json.loads(voice_report.read_bytes())
+        assert current_voice["schema_version"] == "scriptorium-author-rhythm-preview-v4"
+        assert [a["author_id"] for a in current_voice["authors"]] == ["grin", "tolstoy", "dostoevsky"]
+        assert not current_voice["scientific_boundary"]["m3_accepted"]
+        subprocess.run(voice_command + ["--check", str(voice_report)], cwd=root,
+                       check=True, capture_output=True, timeout=60)
+        voice_markdown = subprocess.run(voice_command + ["--format", "markdown"], cwd=root,
+                                        check=True, capture_output=True, timeout=60)
+        assert "40.055538" in voice_markdown.stdout.decode("utf-8")
+        print("Installed current author preview PASS: six works, JSON replay and Markdown")
         snapshot, curator = root / "tag-snapshot.json", root / "tag-curation.json"
         # Verify the exact current snapshot from the installed module, with no checkout as cwd.
         for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):

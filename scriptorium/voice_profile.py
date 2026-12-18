@@ -94,7 +94,8 @@ def _number(row: Mapping[str, object], key: str, *, integer: bool = False) -> in
     return value
 
 
-def _frozen_work(book: Mapping[str, object], key: str, author: str) -> dict[str, object]:
+def _frozen_work(book: Mapping[str, object], key: str, author: str, *,
+                 current_profiles: bool = False) -> dict[str, object]:
     pins = _PINS if key in _PINS else _DOSTOEVSKY_PINS
     expected_candidate, expected_edition, expected_hash, expected_chars = pins[key]
     if (book.get("key") != key or book.get("candidate_id") != expected_candidate
@@ -122,7 +123,16 @@ def _frozen_work(book: Mapping[str, object], key: str, author: str) -> dict[str,
         value = _number(by_id.get(metric_id, {}), metric_id)
         measurements[metric_id] = value
     evidence = book.get("evidence_url")
-    if type(evidence) is not str or not evidence.startswith("https://github.com/drevendev/Scriptorium/blob/master/"):
+    if current_profiles and key == "anna":
+        # The v4 snapshot is derived from the exact digest-checked #817 receipt,
+        # not from a mutable master URL or an arbitrary commit URL.
+        from .reader_current_snapshot import RECEIPT_URL
+
+        valid_evidence = type(evidence) is str and evidence == RECEIPT_URL
+    else:
+        valid_evidence = type(evidence) is str and evidence.startswith(
+            "https://github.com/drevendev/Scriptorium/blob/master/")
+    if not valid_evidence:
         raise ValueError("missing retained source evidence: " + key)
     if type(book.get("display_title")) is not str or not book["display_title"]:
         raise ValueError("invalid work title: " + key)
@@ -220,7 +230,8 @@ def _build_preview(snapshot: Mapping[str, object], *, source_blob_sha1: str,
         raise ValueError("incomplete frozen work inventory")
     output_authors = []
     for author_id, name, keys in selected_authors:
-        work_rows = [_frozen_work(indexed[key], key, name) for key in keys]
+        work_rows = [_frozen_work(indexed[key], key, name, current_profiles=current_profiles)
+                     for key in keys]
         if len({row["source_sha256"] for row in work_rows}) != len(keys):
             raise ValueError("duplicate source body in author preview")
         weights = [int(row["word_weight"]) for row in work_rows]

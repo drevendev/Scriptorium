@@ -77,12 +77,38 @@ def _markup_counts(value):
     }
 
 
-def _payload_needle(payload, *, project_italics=False):
+def _project_spacing_typo(payload):
+    """Only a single O1 correction moving one ASCII space; no prose export."""
+    matches = list(re.finditer(
+        r"\{\{опечатка\|([A-Za-z]+ [A-Za-z]+)\|([A-Za-z]+ [A-Za-z]+)\|О1\}\}", payload))
+    if len(matches) != 1 or payload.count("{{") != 1 or payload.count("}}") != 1:
+        return None
+    match = matches[0]
+    before, after = payload[:match.start()], payload[match.end():]
+    original, corrected = match.groups()
+    if (not before or not after or not before[-1].isspace() or not after[0].isspace()
+            or original == corrected or original.replace(" ", "") != corrected.replace(" ", "")
+            or any(c in before + after for c in "{}[]<>&|\r\n")
+            or "''" in before or len(re.findall(r"'{2,}", after)) != 2):
+        return None
+    return before + corrected + after
+
+
+def _payload_needle(payload, *, project_italics=False, project_typo_spacing=False):
     """Project only one or two balanced, nonempty pairs of italic delimiters.
 
-    No template expansion, entity decoding, link removal or source rewriting.
-    The projected candidate must still match a unique rendered item.
+    No general template expansion, entity decoding, link removal or source rewriting.
+    Only the explicitly selected pinned Page 246 first reference may use the
+    O1 spacing projection. The candidate must still match a unique rendered item.
     """
+    if project_typo_spacing:
+        candidate = _project_spacing_typo(payload)
+        if candidate is None:
+            return None, None
+        needle, comparison = _payload_needle(candidate, project_italics=True)
+        if comparison != "PAIRED_ITALIC_DELIMITERS_ONLY":
+            return None, None
+        return needle, "PINNED_O1_SPACING_AND_ITALICS"
     needle = _space(payload)
     if not needle:
         return None, None
@@ -105,9 +131,10 @@ def _payload_needle(payload, *, project_italics=False):
     return projected, "PAIRED_ITALIC_DELIMITERS_ONLY"
 
 
-def match_payload(payload, items, body, *, project_italics=False):
+def match_payload(payload, items, body, *, project_italics=False, project_typo_spacing=False):
     """Report only counts and closed statuses for literal/projected candidates."""
-    needle, comparison = _payload_needle(payload, project_italics=project_italics)
+    needle, comparison = _payload_needle(
+        payload, project_italics=project_italics, project_typo_spacing=project_typo_spacing)
     if needle is None:
         return {"status": "LITERAL_MARKUP_UNSUPPORTED", "note_item_matches": None,
                 "note_payload_occurrences": None, "body_payload_occurrences": None,
@@ -125,7 +152,8 @@ def match_payload(payload, items, body, *, project_italics=False):
         "body_payload_occurrences": in_body,
     }
 
-def observe_route(html, expected_body, payloads, expected_items):
+def observe_route(html, expected_body, payloads, expected_items, *,
+                  project_first_spacing_typo=False):
     probe = NoteProbe()
     probe.feed(html)
     probe.close()
@@ -135,14 +163,19 @@ def observe_route(html, expected_body, payloads, expected_items):
             or any(not item for item in probe.items)
             or _clean(probe.body) != expected_body):
         raise ValueError("ROUTE_PARTITION")
-    rows = [match_payload(payload, probe.items, expected_body, project_italics=True)
-            for payload in payloads]
-    # Use the same candidate for matching and the distinct-item guard.
+    options = [
+        dict(project_italics=True, project_typo_spacing=project_first_spacing_typo and i == 0)
+        for i in range(len(payloads))
+    ]
+    rows = [match_payload(payload, probe.items, expected_body, **option)
+            for payload, option in zip(payloads, options, strict=True)]
+    # Use the same candidate and projection options for the distinct-item guard.
     indices = [
         [i for i, item in enumerate(probe.items) if _occurrences(_space(item), needle)]
         if row["status"] == "UNIQUE_NOTE_PAYLOAD" and needle is not None else []
         for (needle, _), row in zip(
-            (_payload_needle(p, project_italics=True) for p in payloads), rows, strict=True)
+            (_payload_needle(p, **option) for p, option in zip(payloads, options, strict=True)),
+            rows, strict=True)
     ]
     identified = [index[0] for index in indices if len(index) == 1]
     distinct = len(identified) == len(set(identified))
@@ -178,10 +211,10 @@ def _payloads(pin, raw):
 
 def audit(selected, baseline, rows, html_by_ordinal, *, pinned_fetcher):
     report = {
-        "schema": "scriptorium-veresaev-note-participation-v2",
+        "schema": "scriptorium-veresaev-note-participation-v3",
         "status": "BASELINE_DRIFT",
         "routes": [],
-        "comparison": "LITERAL_OR_PAIRED_ITALIC_DELIMITERS_ONLY",
+        "comparison": "LITERAL_OR_PAIRED_ITALICS_OR_PINNED_O1_SPACING",
         "body_occurrence_scope": "CLEANED_ROUTE",
         "sampled_print_controls": "#841",
         "source_text_included": False,
@@ -223,8 +256,9 @@ def audit(selected, baseline, rows, html_by_ordinal, *, pinned_fetcher):
             expected_count = 3 if ordinal == 8 else 1
             if len(payloads) != expected_count:
                 return report
-            evidence = observe_route(html, selected[ordinal], payloads,
-                                     59 if ordinal == 8 else 1)
+            evidence = observe_route(
+                html, selected[ordinal], payloads, 59 if ordinal == 8 else 1,
+                project_first_spacing_typo=pin["physical_page"] == 246 and ordinal == 8)
         except (ValueError, KeyError, TypeError, IndexError, AttributeError):
             return report
         report["routes"].append({

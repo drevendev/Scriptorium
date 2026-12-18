@@ -105,6 +105,47 @@ class NoteParticipationTests(unittest.TestCase):
                                   ["''Book'' citation.", "Book citation."], 1)
         self.assertFalse(duplicate["distinct_matched_note_items"])
 
+    def test_pinned_o1_spacing_projection(self):
+        payload = "Test {{опечатка|abc d|ab cd|О1}} ''Book''."
+        plain = "Test ab cd Book."
+        row = match_payload(payload, [plain], plain, project_typo_spacing=True)
+        self.assertEqual(row["status"], "UNIQUE_NOTE_PAYLOAD")
+        self.assertEqual(row["comparison"], "PINNED_O1_SPACING_AND_ITALICS")
+        self.assertEqual(row["body_payload_occurrences"], 1)
+        self.assertNotIn(plain, json.dumps(row))
+        self.assertEqual(match_payload(payload, [plain, plain], "",
+                                       project_typo_spacing=True)["status"],
+                         "NOTE_PAYLOAD_NOT_UNIQUE_OR_MISSING")
+        self.assertEqual(match_payload(payload, ["Test abc d Book."], "",
+                                       project_typo_spacing=True)["status"],
+                         "NOTE_PAYLOAD_NOT_UNIQUE_OR_MISSING")
+        self.assertEqual(match_payload(payload, [plain], "",
+                                       project_italics=True)["status"],
+                         "LITERAL_MARKUP_UNSUPPORTED")
+        for bad in (
+            payload.replace("О1", "О2"), payload.replace("ab cd", "ab ce"),
+            payload.replace("ab cd", "abc d"), payload.replace("ab cd", "ab  cd"),
+            payload.replace("опечатка", "unknown"), payload.replace("Test ", "Test"),
+            payload.replace("}} ", "}}"), payload + " {{other}}",
+            payload.replace("''Book''", "'''Book'''"), payload.replace("''Book''", "Book"),
+            payload.replace("Test ", "Test | "), payload.replace("Test ", "Test\n"),
+            payload.replace("Test ", "''Test'' "),
+        ):
+            with self.subTest(case=bad):
+                row = match_payload(bad, [plain], "", project_typo_spacing=True)
+                self.assertEqual(row["status"], "LITERAL_MARKUP_UNSUPPORTED")
+                self.assertIsNone(row["body_payload_occurrences"])
+                self.assertNotIn("Book", json.dumps(row))
+        scoped = observe_route(fixture([plain, "Other."]), "Body only.",
+                               [payload, payload], 2, project_first_spacing_typo=True)
+        self.assertEqual([p["status"] for p in scoped["payloads"]],
+                         ["UNIQUE_NOTE_PAYLOAD", "LITERAL_MARKUP_UNSUPPORTED"])
+        self.assertEqual(scoped["payloads"][0]["body_payload_occurrences"], 0)
+        duplicate = observe_route(fixture([plain]), "Body only.",
+                                  [payload, plain], 1, project_first_spacing_typo=True)
+        self.assertFalse(duplicate["distinct_matched_note_items"])
+
+
     def test_baseline_and_source_refusal(self):
         selected = ["Body only."] * 23
         rows = [{} for _ in selected]
@@ -130,6 +171,10 @@ class NoteParticipationTests(unittest.TestCase):
                  8: ["Ref one.", "Ref two.", "Ref three."]}
         html = {i: fixture(items + (["Unrelated."] * 56 if i == 8 else []))
                 for i, items in notes.items()}
+        notes[8][0] = "{{опечатка|abc d|ab cd|О1}} ''Book''."
+        # The projection requires whitespace on both sides of the template.
+        notes[8][0] = "Test " + notes[8][0]
+        html[8] = fixture(["Test ab cd Book.", "Ref two.", "Ref three."] + ["Unrelated."] * 56)
         pins = []
         sources = {}
         for page, ordinal in ((170, 1), (221, 6), (246, 8)):
@@ -152,6 +197,10 @@ class NoteParticipationTests(unittest.TestCase):
             result = audit(selected, baseline, rows, html, pinned_fetcher=lambda _: sources)
             self.assertEqual(result["status"], "SAMPLED_NOTE_PAYLOADS_OBSERVED")
             self.assertEqual(sum(len(r["payloads"]) for r in result["routes"]), 5)
+            self.assertEqual(result["routes"][2]["payloads"][0]["comparison"],
+                             "PINNED_O1_SPACING_AND_ITALICS")
+            self.assertTrue(all(p["body_payload_occurrences"] == 0
+                                for r in result["routes"] for p in r["payloads"]))
             self.assertEqual(sum(r["rendered_note_items"] for r in result["routes"]), 61)
             self.assertFalse(result["corpus_admitted"])
             self.assertNotIn("Latin gloss", json.dumps(result))

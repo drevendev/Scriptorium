@@ -51,6 +51,47 @@ def main():
         assert not cohort["scientific_boundary"]["public_release_ready"]
         assert (root / "cohort.html").read_bytes().count(b'<th scope="row">') == 105
 
+        # Reuse the canonical synthetic curation fixture, not a second taxonomy.
+        # The subprocesses below receive only ordinary files in the temp directory.
+        from copy import deepcopy
+        import runpy
+        from scriptorium.measured_pair import packaged_snapshot, packaged_expanded_snapshot
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+
+        fixture = runpy.run_path(str(repo / "tests/test_tag_profile_real_snapshot.py"))
+        _, _, curation = fixture["inputs"]()
+        receipt = root / "anna-replay.json"
+        receipt.write_bytes((repo / RECEIPT_PATH).read_bytes())
+        snapshot, curator = root / "tag-snapshot.json", root / "tag-curation.json"
+        assert "--bundled-snapshot" in run("tags", "--help").stdout
+        for variant, data in (("historical", packaged_snapshot()),
+                              ("expanded", packaged_expanded_snapshot())):
+            snapshot.write_bytes(data)
+            for mode in ("historical", "corrected", "current"):
+                selected = deepcopy(curation)
+                if mode == "corrected":
+                    selected["editions"] = [c for c in selected["editions"] if c["key"] != "anna"]
+                curator.write_text(json.dumps(selected), encoding="utf-8")
+                flags = (["--corrected-profiles"] if mode == "corrected" else
+                         ["--current-anna-receipt", receipt] if mode == "current" else [])
+                report = root / f"tags-{variant}-{mode}.json"
+                for kind in ("json", "html", "csv"):
+                    explicit = root / f"explicit-{variant}-{mode}.{kind}"
+                    bundled = root / f"tags-{variant}-{mode}.{kind}"
+                    common = ("--curation", curator, "--format", kind, *flags)
+                    run("tags", "--snapshot", snapshot, *common, "--output", explicit)
+                    run("tags", "--bundled-snapshot", variant, *common, "--output", bundled)
+                    assert explicit.read_bytes() == bundled.read_bytes(), (variant, mode, kind)
+                    replay_flags = flags if mode == "current" else []
+                    replay = root / f"replay-{variant}-{mode}.{kind}"
+                    run("tags", "--report", report, *replay_flags, "--format", kind, "--output", replay)
+                    assert replay.read_bytes() == bundled.read_bytes(), (variant, mode, kind, "replay")
+                parsed = json.loads(report.read_bytes())
+                assert parsed["scientific_boundary"]["public_release_ready"] is False
+                assert parsed["scientific_boundary"]["rights_independently_verified"] is False
+                assert parsed["scientific_boundary"]["m2_source_matched"] == 0
+        print("Installed private tags PASS: 18 byte-identical explicit/bundled exports and 18 saved-report replays; test-only curation")
+
         assert "lexical-windows" in run("--help").stdout
         left, right = root / "window-left.txt", root / "window-right.txt"
         left.write_text("А А А Б Б Б", encoding="utf-8")

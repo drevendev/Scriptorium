@@ -396,7 +396,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                              "the historical Tolstoy group mixes profiles")
     parser.add_argument("--current-anna-receipt", type=Path,
                         help="restore Tolstoy with the exact reviewed #817 receipt (three-author v4)")
-    parser.add_argument("--format", choices=("json", "markdown", "csv"), default="json")
+    parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="json")
     analysis_group = parser.add_mutually_exclusive_group()
     analysis_group.add_argument("--holdout", action="store_true",
                                 help="exploratory four- or six-fold leave-one-book-out stress test; not accepted M3")
@@ -411,6 +411,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--current-anna-receipt is a separate three-author descriptive preview")
     if args.corrected_profiles and (args.include_dostoevsky or args.holdout or args.ablate):
         parser.error("--corrected-profiles is a separate descriptive preview; no holdout or ablation")
+    if args.format == "html" and args.current_anna_receipt is None:
+        parser.error("HTML requires --current-anna-receipt")
     if args.format == "csv" and not (args.holdout and args.include_dostoevsky):
         parser.error("CSV export requires --include-dostoevsky --holdout")
     if args.check is not None and args.format != "json":
@@ -454,6 +456,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 evaluation = build_ablation(artifact)
                 rendered = (render_ablation_markdown(evaluation) if args.format == "markdown"
                             else render_json(evaluation))
+            elif args.format == "html":
+                from .voice_profile_html import render_current_html
+                rendered = render_current_html(artifact)
             else:
                 rendered = render_markdown(artifact) if args.format == "markdown" else render_json(artifact)
             if args.output is None:

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 782
+STATE_REVISION: 783
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-18
-LAST_RESULT: #848 merged (6e7c7820); Reader and Pages push workflows succeeded. Candidate: current-profile three-author offline preview.
+LAST_RESULT: #849 merged (cbad587c); Reader and Pages push workflows succeeded, deployment skipped. Candidate: current-profile standalone HTML report.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-VOICE-CURRENT-PREVIEW
+UNIT_ID: SCRIP-VOICE-CURRENT-HTML
 STATUS: PR_CANDIDATE
-BRANCH: feat-voice-current-profile
-BASE: 6e7c78209cd55481697a50cf238ad15000b26839
+BRANCH: feat-voice-current-html
+BASE: cbad587c6f1df022b7528d3c9f5ac40691b3b9c4
 
-ACCEPTANCE: exact #817 receipt restores Tolstoy to the three-author compatible six-work preview; verify eight metrics per author, unchanged other observations, independent numerical check, historical outputs, installed JSON replay and Markdown, no new holdout or public release. Later exact-head acceptance.
+ACCEPTANCE: opt-in offline HTML renders the exact #849 current preview with eight shared mean rows, 24 per-author rows, all 48 per-work observations, between-work dispersion and provenance; no script or remote assets, create-only export and historical contracts preserved. Verify installed CLI and actual desktop/mobile/print presentation before acceptance; no public release or new holdout.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #794 current-profile three-author offline preview | Six pinned books, 24 weighted metrics, receipt-bound JSON/Markdown and installed replay | Candidate; later exact-head acceptance |
+| P1 | #794 current-profile standalone HTML report | Three-author comparison and source-bound book detail, installed CLI and responsive browser acceptance | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

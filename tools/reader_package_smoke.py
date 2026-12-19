@@ -77,7 +77,15 @@ def main():
         voice_markdown = subprocess.run(voice_command + ["--format", "markdown"], cwd=root,
                                         check=True, capture_output=True, timeout=60)
         assert "40.055538" in voice_markdown.stdout.decode("utf-8")
-        print("Installed current author preview PASS: six works, JSON replay and Markdown")
+        voice_html = root / "voice-v4.html"
+        subprocess.run(voice_command + ["--format", "html", "--output", str(voice_html)],
+                       cwd=root, check=True, capture_output=True, timeout=60)
+        html = voice_html.read_text(encoding="utf-8")
+        assert html.count('<th scope="row">') == 32
+        assert html.count('tabindex="0" role="region"') == 4
+        assert "40.055538" in html and "0.755769" in html
+        assert "<script" not in html
+        print("Installed current author preview PASS: six works, JSON replay, Markdown and HTML")
         snapshot, curator = root / "tag-snapshot.json", root / "tag-curation.json"
         # Verify the exact current snapshot from the installed module, with no checkout as cwd.
         for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):

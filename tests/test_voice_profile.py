@@ -317,6 +317,59 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
             self.assertEqual(exc.exception.code, 2)
             self.assertEqual(output.read_bytes(), original)
 
+    def test_current_html_contains_all_observations_and_preserves_create_only(self):
+        from tempfile import TemporaryDirectory
+        from html import escape
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+        from scriptorium.voice_profile_html import render_current_html
+        receipt = ROOT / RECEIPT_PATH
+        current = voice.build_current_preview(SNAPSHOT.read_bytes(), receipt.read_bytes())
+        html = render_current_html(current)
+        self.assertEqual(html, render_current_html(current))
+        self.assertEqual(html.count('<th scope="row">'), 32)
+        self.assertEqual(html.count('tabindex="0" role="region"'), 4)
+        self.assertIn('lang="ru"', html)
+        self.assertIn('M2: 0/5, M3: открыт', html)
+        self.assertIn('NOT_RUN', html)
+        self.assertNotIn('<script', html)
+        self.assertNotIn('<link', html)
+        self.assertNotIn('<img', html)
+        for field in ("source_snapshot_git_blob_sha1", "current_snapshot_git_blob_sha1",
+                      "anna_current_receipt_git_blob_sha1"):
+            self.assertIn(current[field], html)
+        for author in current["authors"]:
+            section = html.split(f'<section aria-labelledby="{author["author_id"]}">', 1)[1].split("</section>", 1)[0]
+            self.assertIn(escape(author["display_name"]), section)
+            for work in author["works"]:
+                self.assertIn(escape(work["title"]), section)
+                self.assertIn(work["source_sha256"], section)
+            for metric in author["metrics"]:
+                cells = [f'<td>{obs["value"]:.6f}</td>' for obs in metric["per_work"]]
+                cells += [f'<td>{metric[field]:.6f}</td>' for field in
+                          ("weighted_mean", "weighted_population_stddev")]
+                self.assertIn("".join(cells), section)
+        corrupt = deepcopy(current)
+        corrupt["scientific_boundary"]["m3_accepted"] = True
+        with self.assertRaises(ValueError):
+            render_current_html(corrupt)
+        escaped = deepcopy(current)
+        escaped["authors"][0]["works"][0]["title"] = '<script>alert(1)</script>'
+        self.assertNotIn('<script', render_current_html(escaped))
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "voice-v4.html"
+            args = ["--current-anna-receipt", str(receipt), "--format", "html"]
+            self.assertEqual(voice.main(args + ["--output", str(output)]), 0)
+            original = output.read_bytes()
+            self.assertEqual(original.decode("utf-8"), html)
+            for wrong in (args + ["--output", str(output)],
+                          args + ["--check", str(output)],
+                          ["--format", "html"],
+                          ["--corrected-profiles", "--format", "html"]):
+                with self.assertRaises(SystemExit) as exc:
+                    voice.main(wrong)
+                self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(output.read_bytes(), original)
+
     def test_optional_dostoevsky_pair_fails_closed(self):
         keys = {book["key"]: i for i, book in enumerate(self.input["books"])}
         cases = (

@@ -79,7 +79,7 @@ section{background:#fffdf8;border:1px solid #d5ccba;border-radius:.75rem;padding
 .table-wrap{overflow-x:auto;max-width:100%;margin-top:1rem}table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
 caption{text-align:left;font-weight:600;margin-bottom:.5rem}th,td{padding:.55rem .65rem;border-bottom:1px solid #ddd5c5;text-align:right}
 th:first-child,td:nth-child(2){text-align:left}thead th{background:#eee7d8}tbody tr:nth-child(even){background:#f8f5ed}
-td:nth-child(n+3){white-space:nowrap}code,dd,details p{overflow-wrap:anywhere}dd{margin:0 0 .75rem}summary{cursor:pointer;min-height:44px}
+td:nth-child(n+3){white-space:nowrap}code,dd,details p,.source-url{overflow-wrap:anywhere}dd{margin:0 0 .75rem}summary{cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid #80541f;outline-offset:3px}li{margin-bottom:.5rem}a{color:#674719}
 @media print{body,section{background:white}main{padding:0}section{border:0;padding:0;break-inside:avoid}table{font-size:8pt}th,td{padding:.2rem}.table-wrap{overflow:visible}}
 </style></head><body><main>
@@ -93,7 +93,7 @@ td:nth-child(n+3){white-space:nowrap}code,dd,details p{overflow-wrap:anywhere}dd
 <thead><tr><th scope="col">Метрика</th><th scope="col">Единица</th>""" + heading + """</tr></thead><tbody>""" + "".join(summary) + """</tbody></table></div></section>
 """ + "\n".join(sections) + """
 <section aria-labelledby="provenance"><h2 id="provenance">Воспроизводимость</h2><p>Git blob SHA-1 входных и производных данных:</p><dl>""" + provenance + """</dl>
-<p>Источник подтверждения: """ + esc(artifact["anna_current_receipt_url"]) + """</p>
+<p class="source-url">Источник подтверждения: """ + esc(artifact["anna_current_receipt_url"]) + """</p>
 <p>Отчёт не содержит исходных текстов и не обращается к сети. Только описательное сравнение, не объединённый повторный анализ корпуса.</p></section>
 </main></body></html>
 """

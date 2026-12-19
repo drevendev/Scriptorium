@@ -1,3 +1,5 @@
+import json
+from hashlib import sha256
 import unittest
 
 from scriptorium.morphology import (
@@ -48,6 +50,30 @@ class MorphologyMetricTests(unittest.TestCase):
         self.assertEqual(resolve_runtime_pos(iter(("ADV",))), "adverb")
         self.assertIsNone(resolve_runtime_pos(iter(("N", "V"))))
         self.assertIsNone(resolve_runtime_pos(iter(())))
+
+    def test_runtime_digest_matches_canonical_json_across_batch_boundaries(self):
+        # Include unknown Unicode codes, escaped text, ambiguous order and duplicates.
+        variants = ((), ("N",), ("A", "A"), ("V", "N"), ("неизвестно", 'quote"slash\\newline\n'))
+        for size in (0, 1, 1023, 1024, 1025, 2048, 2049):
+            with self.subTest(size=size):
+                rows = tuple(variants[i % len(variants)] for i in range(size))
+                expected = sha256(json.dumps(
+                    rows, ensure_ascii=False, separators=(",", ":")
+                ).encode("utf-8")).hexdigest()
+                artifact = analyze_pos_metrics(
+                    "слово " * size, (iter(row) for row in rows), runtime_profile="fixture"
+                )
+                self.assertEqual(artifact["runtime_analysis_sha256"], expected)
+                self.assertEqual(artifact["input"]["word_count"], size)
+
+    def test_digest_preserves_order_and_multiplicity(self):
+        rows = (("N", "V"), ("A", "A"))
+        candidates = (rows, (("V", "N"), rows[1]), (rows[0], ("A",)))
+        hashes = set()
+        for candidate in candidates:
+            artifact = analyze_pos_metrics("а б.", candidate, runtime_profile="fixture")
+            hashes.add(artifact["runtime_analysis_sha256"])
+        self.assertEqual(len(hashes), len(candidates))
 
     def test_empty_input_keeps_undefined_rates_null(self):
         artifact = analyze_pos_metrics("", [], runtime_profile="fixture")

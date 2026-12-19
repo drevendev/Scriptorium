@@ -27,6 +27,7 @@ PAGES = (
     "profile-pair-anna-beketova.html",
     "profile-pair-resurrection-oblomov.html",
     "voice/index.html",
+    "voice/current.html",
 )
 REQUIRED_ASSETS = (
     "assets/pages-reader.css",

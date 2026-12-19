@@ -43,6 +43,7 @@ const PUBLISHED = Object.freeze([
   "assets/scriptorium-ru-expanded-metrics.csv",
   "assets/trusov-1775-interior-metrics.csv",
   "voice/index.html",
+  "voice/current.html",
   "voice/holdout-three.csv",
 ]);
 const BASE = "https://drevendev.github.io/Scriptorium/";

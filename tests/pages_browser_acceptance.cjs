@@ -95,6 +95,19 @@ async function checkKeyboardFocusContrast(page, label) {
     contrastRatio(light.ring, light.surface).toFixed(2));
 }
 
+async function checkCurrentVoiceLink(page, origin, destination) {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.locator('a[href="current.html"]').click();
+  assert.equal(new URL(page.url()).pathname, new URL(origin + "/voice/current.html").pathname);
+  assert.match(await page.title(), /Scriptorium.*v4/);
+  assert.equal(await page.locator("tbody th[scope=row]").count(), 32);
+  assert.equal(await page.locator("details").count(), 6);
+  assert.match(await page.locator(".notice").innerText(), /M2: 0\/5/);
+  const dims = await page.evaluate(() => ({width:document.documentElement.scrollWidth, viewport:innerWidth}));
+  assert.ok(dims.width <= dims.viewport + 2, JSON.stringify(dims));
+  await page.screenshot({path:destination, fullPage:true, animations:"disabled"});
+}
+
 function staticServer() {
   return http.createServer((req, res) => {
     try {
@@ -1028,6 +1041,8 @@ async function inspectLive() {
     assert.equal(csv.status(), 200);
     assert.match(await csv.text(), /DIAGNOSTIC_ONLY|diagnostic_only|2\/6|Dostoevsky|Достоевск/i);
 
+    await checkCurrentVoiceLink(voice, origin, path.join(evidenceDir, "live-voice-current.png"));
+
     // A successful UI test against a moving deployment is not an exact-master claim.
     receipt = await verifyLiveBytes(context.request, repoRoot, BASE, revision);
     fs.writeFileSync(path.join(evidenceDir, "status.json"), JSON.stringify({
@@ -1733,6 +1748,7 @@ async function main() {
     assert.equal(csvResponse.status(), 200);
     assert.match(await csvResponse.text(), /DIAGNOSTIC_ONLY|diagnostic_only|2\/6|Dostoevsky|Достоевск/i);
 
+    await checkCurrentVoiceLink(voice, origin, path.join(output, "public-voice-current.png"));
     console.log("Chromium PASS: real desktop/mobile Reader, 7/9 paired rows, " +
       "keyboard skip, 29 glossary targets, voice table, CSV and A4 PDF.");
     console.log("Evidence artifacts are branch-preview screenshots/PDF, NOT live Pages.");

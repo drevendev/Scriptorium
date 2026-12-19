@@ -79,9 +79,19 @@ async function inspect(page, url, expected, label) {
     } else if (label!=="print") {
       const size=await target.evaluate(n=>({client:n.clientWidth,scroll:n.scrollWidth,left:n.scrollLeft}));
       if(size.scroll>size.client+2) {
+        assert.equal(size.left,0,label+": table "+i+" starts at the first column");
         await page.keyboard.press("ArrowRight");
-        await page.waitForFunction(n=>n.scrollLeft>0,await target.elementHandle(),{timeout:3000});
+        // Match the established no-JS lexical-pairs check: poll native scroll
+        // from Node rather than waiting on a page-side script scheduler.
+        let after=size.left;
+        for(let poll=0;poll<30;poll++){
+          after=await target.evaluate(n=>n.scrollLeft);
+          if(after>size.left)break;
+          await new Promise(resolve=>setTimeout(resolve,80));
+        }
+        assert.ok(after>size.left,label+": table "+i+" native ArrowRight must scroll "+JSON.stringify({...size,after}));
         assert.equal(await target.evaluate(n=>n===document.activeElement),true);
+        console.log(label+": table "+i+" native keyboard scroll "+size.left+" -> "+after);
         // Keep the full-page evidence at the original left edge.
         await target.evaluate(n=>{n.scrollLeft=0;});
       }

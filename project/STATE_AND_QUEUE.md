@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 785
+STATE_REVISION: 786
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-19
-LAST_RESULT: #851 merged (655eb38c); exact public report LIVE_VERIFIED in push Pages 50445281398 and #794 receipt. Candidate: bounded POS runtime digest serialization.
+LAST_RESULT: #852 merged (85d0b641); push Reader 50462135469 and Pages 50462135483 succeeded. #851 public report remains the accepted showcase. Candidate: bounded POS sequence aggregation.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-POS-CANDIDATE-DIGEST
+UNIT_ID: SCRIP-POS-SEQUENCE-COUNTS
 STATUS: PR_CANDIDATE
-BRANCH: perf-pos-candidate-digest
-BASE: 655eb38c3a9c6e5a6bcde91f91e144523b794024
+BRANCH: perf-pos-sequence-counts
+BASE: 85d0b641d70a80bc5ee6fffcb71158e523f6da33
 
-ACCEPTANCE: identical canonical POS runtime matrix SHA-256 across empty, batch-boundary, Unicode and ambiguous rows; unchanged inference and all historical artifacts; exact-head regression and later independent acceptance. Isolated synthetic Python benchmark covers digest allocation only, not whole analyzer or native runtime.
+ACCEPTANCE: unchanged POS bigram and position counts/rates, sentence and unresolved-token boundaries, wordless sentence denominators and alignment refusals; preserve historical artifacts and the N-diagnostic row helper. Isolated synthetic helper experiment covers sequence aggregation allocations only, not the whole analyzer. Exact-head tests and later independent acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | POS runtime digest bounded serialization | Canonical digest equality, all POS metrics unchanged, exact-head CI | Candidate; later independent acceptance |
+| P1 | POS sequence aggregation without a second sentence matrix | Exact bigram and position equality; shared alignment, unchanged historical/native artifacts | Candidate; later independent acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

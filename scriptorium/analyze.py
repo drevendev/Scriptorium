@@ -15,7 +15,7 @@ import stat
 import sys
 import tempfile
 from pathlib import Path
-from typing import Final, Iterable
+from typing import Callable, Final, Iterable, TextIO
 
 from .metrics import METRIC_CONTRACT_ID, METRIC_DEFINITIONS, analyze_deterministic_metrics
 from .metric_labels import METRIC_LABELS, METRIC_LABELS_RU
@@ -794,6 +794,10 @@ def _read_bounded_stdin(limit: int) -> bytes:
 
 
 def _write_new(path: Path, content: str) -> None:
+    _write_new_with(path, lambda handle: handle.write(content))
+
+
+def _write_new_with(path: Path, write: Callable[[TextIO], object]) -> None:
     # Publish complete derived output with no replacement, including symlink targets.
     # Keep the temporary file on the same filesystem for atomic hard-link creation.
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -804,7 +808,7 @@ def _write_new(path: Path, content: str) -> None:
             prefix=".scriptorium-", suffix=".tmp", dir=path.parent, delete=False,
         ) as handle:
             temporary = Path(handle.name)
-            handle.write(content)
+            write(handle)
             handle.flush()
             os.fsync(handle.fileno())
         os.link(temporary, path)

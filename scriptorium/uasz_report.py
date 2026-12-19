@@ -99,12 +99,69 @@ def render_html(report: dict) -> str:
 '''
 
 
+def render_csv(report: dict) -> str:
+    """Export the freshly built exact series and its evidence, without source words."""
+    import csv
+    import io
+    from .csv_safety import safe_csv_text
+
+    d, source = report["dynamics"], report["source"]
+    dep, size = d["dictionary_dependency"], d["window_size_words"]
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(("record", "field", "value", "unit",
+                     "start_word_index", "end_word_index_exclusive"))
+
+    def meta(field, value, unit=""):
+        if isinstance(value, str):
+            value = safe_csv_text(value)
+        writer.writerow(("metadata", field, value, unit, "", ""))
+
+    for field, value in (
+        ("csv_schema", "scriptorium-uasz-series-csv-v1"),
+        ("report_schema", report["schema_version"]),
+        ("scientific_boundary", report["scientific_boundary"]),
+        ("compatibility", d["compatibility"]),
+        ("dynamics_profile", d["profile"]),
+        ("vocabulary_profile", d["vocabulary_profile"]),
+        ("normalization_profile", source["normalization_profile"]),
+        ("dictionary_profile", dep["profile"]),
+        ("dictionary_normalized_sha256", dep["normalized_lexemes_sha256"]),
+        ("raw_source_sha256", source["raw_sha256"]),
+        ("normalized_source_sha256", source["normalized_sha256"]),
+        ("source_text_embedded", "false"),
+        ("index_policy", "zero-based half-open word-token intervals"),
+        ("status", "OBSERVED" if d["window_count"] else "INSUFFICIENT_TOKENS"),
+    ):
+        meta(field, value)
+    for field, value, unit in (
+        ("dictionary_lexeme_count", dep["lexeme_count"], "forms"),
+        ("source_byte_count", source["byte_count"], "bytes"),
+        ("normalized_character_count", source["normalized_character_count"], "characters"),
+        ("calibration_threshold_characters",
+         report["representativeness"]["calibration_threshold_characters"], "characters"),
+        ("word_count", d["word_count"], "words"),
+        ("window_size_words", size, "words"),
+        ("step_words", d["step_words"], "words"),
+        ("window_count", d["window_count"], "windows"),
+        ("mean", d["mean"], "unique_dictionary_forms/window"),
+    ):
+        meta(field, value, unit)
+    meta("meets_length_threshold",
+         "true" if report["representativeness"]["meets_length_threshold"] else "false")
+    meta("representativeness_note", report["representativeness"]["note"])
+    for start, count in enumerate(d["counts"]):
+        writer.writerow(("window", "distinct_dictionary_forms", count,
+                         "forms", start, start + size))
+    return output.getvalue()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Report inferred UASZ-3000 dynamics locally, without source prose.")
     parser.add_argument("text", type=Path, help="UTF-8 manuscript or - for piped stdin")
     parser.add_argument("--dictionary", type=Path, required=True, help="UTF-8 dictionary, one word per line")
     parser.add_argument("--dictionary-profile", required=True, help="nonempty dictionary identity")
-    parser.add_argument("--format", choices=("json", "html"), default="json")
+    parser.add_argument("--format", choices=("json", "html", "csv"), default="json")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output", type=Path, help="new local destination; never overwrite")
     destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON against current inputs")
@@ -120,8 +177,12 @@ def main(argv: list[str] | None = None) -> int:
         except UnicodeDecodeError:
             raise LocalInputError("dictionary must be UTF-8") from None
         report = build_report(raw, dictionary, args.dictionary_profile)
-        rendered = (render_html(report) if args.format == "html" else
-                    json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n")
+        if args.format == "csv":
+            rendered = render_csv(report)
+        elif args.format == "html":
+            rendered = render_html(report)
+        else:
+            rendered = json.dumps(report, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n"
         if args.check is not None:
             # Bound the untrusted file by the actual canonical replay size. Never
             # parse or echo saved report content, and never write during a check.
@@ -131,7 +192,11 @@ def main(argv: list[str] | None = None) -> int:
                 raise LocalInputError("saved UASZ report differs from current analyzer replay")
             print("PASS: exact UASZ JSON replay (current analyzer only; not FantLab parity).")
         elif args.output is None:
-            print(rendered, end="")
+            if args.format == "csv":
+                from .csv_safety import write_csv_stdout
+                write_csv_stdout(rendered)
+            else:
+                print(rendered, end="")
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

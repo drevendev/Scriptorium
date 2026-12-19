@@ -58,6 +58,19 @@ def resolve_runtime_pos(candidates: Iterable[str]) -> str | None:
     return first if all(bucket == first for bucket in mapped) else None
 
 
+def _runtime_candidates_sha256(candidate_rows: tuple[tuple[str, ...], ...]) -> str:
+    """Hash the unchanged canonical JSON matrix in bounded batches of rows."""
+    digest = sha256(b"[")
+    batch_size = 1024
+    for start in range(0, len(candidate_rows), batch_size):
+        if start:
+            digest.update(b",")
+        batch = json.dumps(candidate_rows[start:start + batch_size], ensure_ascii=False, separators=(",", ":"))
+        digest.update(batch[1:-1].encode("utf-8"))
+    digest.update(b"]")
+    return digest.hexdigest()
+
+
 def analyze_pos_metrics(
     text: str,
     runtime_pos_candidates: Iterable[Iterable[str]],
@@ -133,12 +146,6 @@ def analyze_pos_metrics(
             for bucket in FANTLAB_POS_BUCKETS
         }
 
-    canonical_candidates = json.dumps(
-        candidate_rows,
-        ensure_ascii=False,
-        separators=(",", ":"),
-    ).encode("utf-8")
-
     return {
         "schema_version": POS_SCHEMA_VERSION,
         "metric_contract_id": "fantlab-2022-v1",
@@ -147,7 +154,7 @@ def analyze_pos_metrics(
         "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
         "mapping_contract": POS_MAPPING_CONTRACT,
         "runtime_profile": runtime_profile.strip(),
-        "runtime_analysis_sha256": sha256(canonical_candidates).hexdigest(),
+        "runtime_analysis_sha256": _runtime_candidates_sha256(candidate_rows),
         "compatibility_status": "inferred",
         "input": {
             "word_count": word_count,

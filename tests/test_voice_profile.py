@@ -326,6 +326,8 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
         current = voice.build_current_preview(SNAPSHOT.read_bytes(), receipt.read_bytes())
         html = render_current_html(current)
         self.assertEqual(html, render_current_html(current))
+        # The public branch-root projection must be exactly the reviewed renderer output.
+        self.assertEqual((ROOT / "voice/current.html").read_bytes(), html.encode("utf-8"))
         self.assertEqual(html.count('<th scope="row">'), 32)
         self.assertEqual(html.count('tabindex="0" role="region"'), 4)
         self.assertIn('lang="ru"', html)

@@ -1,4 +1,4 @@
-/* Actual offline v4 author HTML acceptance; never a public Pages projection. */
+/* Actual v4 author HTML acceptance on byte-identical staged branch-root projection; not live. */
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -137,6 +137,8 @@ async function main() {
     assert.equal(expected.anna_current_receipt_git_blob_sha1,"7a6c6fd90f90be42465638017ab4872a54029463");
     const report=path.join(temp,"voice-v4.html");
     execFileSync("python",[...cli,"--format","html","--output",report],{cwd:root});
+    const published=path.join(root,"build","branch-root-preview","voice","current.html");
+    assert.deepEqual(fs.readFileSync(published),fs.readFileSync(report),"published report must equal offline renderer bytes");
     browser=await chromium.launch({headless:true});
     for (const [label,width,height] of [["desktop",1280,900],["mobile",390,844],
       ["narrow",320,700],["print",718,1047]]) {
@@ -144,7 +146,7 @@ async function main() {
         javaScriptEnabled:false,offline:true,reducedMotion:"reduce"});
       try {
         if(label==="print")await page.emulateMedia({media:"print"});
-        await inspect(page,pathToFileURL(report).href,expected,label);
+        await inspect(page,pathToFileURL(published).href,expected,label);
       } finally {await page.close();}
     }
     console.log("Standalone current author Chromium PASS: 32 rows, 48 observations, 24 means and dispersion values, 24 shared means, six provenance panels, native keyboard, desktop/mobile/320px/A4, offline.");

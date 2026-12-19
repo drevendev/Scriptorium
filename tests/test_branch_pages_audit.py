@@ -15,7 +15,7 @@ class BranchPagesAuditTests(unittest.TestCase):
     def test_real_reader_links_assets_and_fragments_resolve(self):
         pages, links = audit_site(ROOT)
         # Eleven historical routes plus both corrected-profile examples.
-        self.assertEqual(pages, 13)
+        self.assertEqual(pages, 14)
         self.assertGreaterEqual(links, 40)
 
     def _run(self, html, *, voice=None, files=()):

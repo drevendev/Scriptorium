@@ -100,7 +100,7 @@ def analyze_pos_metrics(
         )
 
     resolved = tuple(resolve_runtime_pos(row) for row in candidate_rows)
-    sentence_rows = _sentence_bucket_rows(words, sentences, resolved)
+    bigram_counts, position_counts = _sequence_counts(words, sentences, resolved)
     word_count = len(words)
     sentence_count = len(sentences)
     defined_count = sum(bucket is not None for bucket in resolved)
@@ -115,11 +115,6 @@ def analyze_pos_metrics(
         for bucket in FANTLAB_POS_BUCKETS
     }
 
-    bigram_counts: Counter[tuple[str, str]] = Counter()
-    for sentence in sentence_rows:
-        for first, second in zip(sentence, sentence[1:]):
-            if first is not None and second is not None:
-                bigram_counts[(first, second)] += 1
     bigrams = {
         first: {
             second: {
@@ -133,11 +128,7 @@ def analyze_pos_metrics(
 
     positions: dict[str, dict[str, dict[str, int | float | None]]] = {}
     for position in range(1, MAX_POSITION + 1):
-        counts: Counter[str] = Counter()
-        index = position - 1
-        for sentence in sentence_rows:
-            if index < len(sentence) and sentence[index] is not None:
-                counts[sentence[index]] += 1
+        counts = position_counts[position - 1]
         positions[str(position)] = {
             bucket: {
                 "raw_count": counts[bucket],
@@ -182,8 +173,8 @@ def analyze_pos_metrics(
     }
 
 
-def _sentence_bucket_rows(words, sentences, resolved):
-    rows: list[list[str | None]] = [[] for _ in sentences]
+def _iter_aligned_buckets(words, sentences, resolved):
+    """Yield the sentence index and POS slot for each aligned word."""
     sentence_index = 0
     for token, bucket in zip(words, resolved):
         while sentence_index < len(sentences) and token.start >= sentences[sentence_index].end:
@@ -193,8 +184,36 @@ def _sentence_bucket_rows(words, sentences, resolved):
         sentence = sentences[sentence_index]
         if token.start < sentence.start or token.end > sentence.end:
             raise ValueError("word token crosses a sentence candidate boundary")
+        yield sentence_index, bucket
+
+
+def _sentence_bucket_rows(words, sentences, resolved):
+    rows: list[list[str | None]] = [[] for _ in sentences]
+    for sentence_index, bucket in _iter_aligned_buckets(words, sentences, resolved):
         rows[sentence_index].append(bucket)
     return tuple(tuple(row) for row in rows)
+
+
+def _sequence_counts(words, sentences, resolved):
+    """Aggregate adjacent pairs and the first 20 positions without a sentence matrix."""
+    bigrams: Counter[tuple[str, str]] = Counter()
+    positions: list[Counter[str]] = [Counter() for _ in range(MAX_POSITION)]
+    previous_sentence = -1
+    previous_bucket = None
+    position = 0
+    for sentence_index, bucket in _iter_aligned_buckets(words, sentences, resolved):
+        if sentence_index != previous_sentence:
+            previous_sentence = sentence_index
+            previous_bucket = None
+            position = 0
+        if bucket is not None:
+            if previous_bucket is not None:
+                bigrams[(previous_bucket, bucket)] += 1
+            if position < MAX_POSITION:
+                positions[position][bucket] += 1
+        previous_bucket = bucket
+        position += 1
+    return bigrams, positions
 
 
 def _percent(part: int, whole: int) -> float | None:

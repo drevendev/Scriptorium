@@ -1,4 +1,6 @@
+from collections import Counter
 import json
+import random
 from hashlib import sha256
 import unittest
 
@@ -8,10 +10,12 @@ from scriptorium.morphology import (
     POS_MAPPING_CONTRACT,
     POS_PROFILE,
     POS_SCHEMA_VERSION,
+    _sentence_bucket_rows,
+    _sequence_counts,
     analyze_pos_metrics,
     resolve_runtime_pos,
 )
-from scriptorium.text import NORMALIZATION_PROFILE
+from scriptorium.text import NORMALIZATION_PROFILE, TextSpan
 
 
 class MorphologyMetricTests(unittest.TestCase):
@@ -146,6 +150,57 @@ class MorphologyMetricTests(unittest.TestCase):
         self.assertEqual(len(positions), MAX_POSITION)
         self.assertEqual(positions["20"]["adjective"]["percent"], 100.0)
         self.assertNotIn("21", positions)
+
+    def test_sequence_counts_match_independent_sentence_reference(self):
+        # Expected slots are explicit, not computed by either alignment implementation.
+        variants = ((("A",), "adjective"), (("V",), "verb"),
+                    (("ADV",), "adverb"), (("N",), None),
+                    (("A", "V"), None), ((), None))
+        rng = random.Random(20261219)
+        cases = [[], [0], [1], [0, 1, 0, 20, 21, 0], [45]]
+        cases += [[rng.randrange(31) for _ in range(rng.randrange(1, 12))]
+                  for _ in range(35)]
+        for lengths in cases:
+            with self.subTest(lengths=lengths):
+                rows = [[rng.choice(variants) for _ in range(length)] for length in lengths]
+                text = " ".join(" ".join(["слово"] * length) + "." if length else "!"
+                                for length in lengths)
+                candidates = [codes for row in rows for codes, _ in row]
+                slots = [[slot for _, slot in row] for row in rows]
+                artifact = analyze_pos_metrics(text, candidates, runtime_profile="fixture")
+                words = sum(lengths)
+                self.assertEqual(artifact["input"], {"word_count": words, "sentence_count": len(lengths)})
+                pairs = Counter((first, second) for row in slots
+                                for first, second in zip(row, row[1:])
+                                if first is not None and second is not None)
+                for first in FANTLAB_POS_BUCKETS:
+                    for second in FANTLAB_POS_BUCKETS:
+                        count = pairs[first, second]
+                        self.assertEqual(artifact["metrics"]["bigrams"][first][second],
+                                         {"raw_count": count,
+                                          "per_1000_words": count * 1000.0 / words if words else None})
+                for position in range(MAX_POSITION):
+                    counts = Counter(row[position] for row in slots if position < len(row))
+                    for bucket in FANTLAB_POS_BUCKETS:
+                        count = counts[bucket]
+                        self.assertEqual(artifact["metrics"]["positions"][str(position + 1)][bucket],
+                                         {"raw_count": count,
+                                          "percent": count * 100.0 / len(lengths) if lengths else None})
+
+    def test_shared_alignment_preserves_empty_rows_and_refusals(self):
+        sentences = (TextSpan("!", 0, 1), TextSpan("а", 2, 3), TextSpan("!", 4, 5))
+        self.assertEqual(_sentence_bucket_rows((TextSpan("а", 2, 3),), sentences, ("verb",)),
+                         ((), ("verb",), ()))
+        malformed = (
+            ((TextSpan("а", 2, 3),), (), "not covered"),
+            ((TextSpan("абв", 0, 3),), (TextSpan("аб", 0, 2),), "crosses"),
+            ((TextSpan("а", 0, 1),), (TextSpan("б", 1, 2),), "crosses"),
+        )
+        for words, spans, message in malformed:
+            for aggregate in (_sentence_bucket_rows, _sequence_counts):
+                with self.subTest(aggregate=aggregate.__name__, message=message):
+                    with self.assertRaisesRegex(ValueError, message):
+                        aggregate(words, spans, ("verb",))
 
     def test_alignment_and_runtime_profile_are_required(self):
         with self.assertRaises(ValueError):

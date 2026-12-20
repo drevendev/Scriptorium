@@ -39,7 +39,7 @@ def _decimal(value: Fraction) -> str:
 
 
 def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
-                 anna_receipt: bytes | None = None) -> dict:
+                 anna_receipt: bytes | None = None, all_peers: bool = False) -> dict:
     """Rank complete same-profile witnesses; opt in to the accepted current Anna replay."""
     _books(raw)  # Existing pinned Reader/scientific contract.
     corrected = (correct_snapshot(raw) if anna_receipt is None else
@@ -77,6 +77,10 @@ def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
         report["schema"] = CURRENT_SENSITIVITY_SCHEMA if sensitivity else CURRENT_SCHEMA
         for key in ("anna_current_receipt_git_blob_sha1", "anna_current_receipt_url"):
             report[key] = doc[key]
+    if all_peers:
+        report["schema"] = report["schema"] + "-all-peers-v1"
+        report["rank_scope"] = "all-compatible-peers"
+        report["method"] += " Return every compatible peer, not just the first three."
     if sensitivity:
         report["sensitivity"] = {
             "method": "Omit one metric at a time; retain the complete baseline pool and its ranges; "
@@ -103,7 +107,8 @@ def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
         return sum((abs(numbers[anchor_key][j] - numbers[book["key"]][j]) / spans[j]
                     if spans[j] else Fraction(0) for j in indices), Fraction(0)) / len(indices)
     peers = [b for b in pool if b is not anchor]
-    ranked = sorted(peers, key=distance)[:3]
+    limit = None if all_peers else 3
+    ranked = sorted(peers, key=distance)[:limit]
     report["status"] = "RANKED"
     report["neighbors"] = [
         {"edition": {**_identity(b), "profiles": b["profiles"]},
@@ -113,12 +118,12 @@ def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
     ]
     if sensitivity:
         audit = report["sensitivity"]
-        baseline_keys = [b["key"] for b in ranked]
+        baseline_keys = [b["key"] for b in ranked[:3]]
         for omitted, (metric_id, _) in enumerate(METRICS):
             indices = tuple(j for j in range(len(METRICS)) if j != omitted)
             fold = {"omitted_metric_id": metric_id, "status": "NO_VARIATION", "neighbors": []}
             if any(spans[j] for j in indices):
-                order = sorted(peers, key=lambda b: distance(b, indices))[:3]
+                order = sorted(peers, key=lambda b: distance(b, indices))[:limit]
                 fold["status"] = "RANKED"
                 fold["neighbors"] = [
                     {"edition": {**_identity(b), "profiles": b["profiles"]},
@@ -128,7 +133,7 @@ def build_report(raw: bytes, anchor_key: str, *, sensitivity: bool = False,
         complete = all(f["status"] == "RANKED" for f in audit["folds"])
         audit["status"] = "COMPLETE" if complete else "PARTIAL"
         if complete:
-            keys = [[n["edition"]["key"] for n in f["neighbors"]] for f in audit["folds"]]
+            keys = [[n["edition"]["key"] for n in f["neighbors"][:3]] for f in audit["folds"]]
             audit["baseline_top1_retained_in_all_folds"] = all(k[0] == baseline_keys[0] for k in keys)
             audit["baseline_top3_membership_retained_in_all_folds"] = all(set(k) == set(baseline_keys) for k in keys)
     return report
@@ -257,19 +262,22 @@ def render_csv(report: dict) -> str:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Rank up to three measured editions with corrected compatible profiles.")
+    parser = argparse.ArgumentParser(description="Rank measured editions with corrected compatible profiles.")
     parser.add_argument("anchor")
     parser.add_argument("--expanded-beketova", action="store_true")
     parser.add_argument("--current-anna-receipt", type=Path,
                         help="opt in to exact reviewed current-profile Anna JSON (#817)")
     parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
+    parser.add_argument("--all-peers", action="store_true",
+                        help="rank every compatible peer; sensitivity verdicts still use the top three")
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         receipt = args.current_anna_receipt.read_bytes() if args.current_anna_receipt else None
-        report = build_report(raw, args.anchor, sensitivity=args.sensitivity, anna_receipt=receipt)
+        report = build_report(raw, args.anchor, sensitivity=args.sensitivity, anna_receipt=receipt,
+                              all_peers=args.all_peers)
         if args.format == "html":
             from .measured_neighbors_html import render_html
             output = render_html(report)

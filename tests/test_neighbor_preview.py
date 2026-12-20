@@ -33,8 +33,14 @@ class PreviewTests(unittest.TestCase):
         fragment = html[html.index(CURRENT_START):html.index(CURRENT_END) + len(CURRENT_END)] + '\n'
         self.assertEqual(fragment, render_preview(raw, anna_receipt=receipt))
         self.assertEqual(fragment.count('data-current-neighbor-anchor='), 11)
-        self.assertEqual(fragment.count('<li>'), 33)
-        self.assertEqual(fragment.count('#profile-pair-v3'), 33)
+        self.assertEqual(fragment.count('<li>'), 110)
+        self.assertEqual(fragment.count('#profile-pair-v3'), 110)
+        self.assertEqual(fragment.count('<details class="neighbor-more">'), 11)
+        self.assertEqual(fragment.count('<ol start="4">'), 11)
+        self.assertIn('href="?current_left=anna&amp;current_right=oblomov#profile-pair-v3"', fragment)
+        for section in fragment.split('data-current-neighbor-anchor=')[1:]:
+            self.assertEqual(section.count('<li>'), 10)
+            self.assertEqual(section.split('<details class="neighbor-more">')[0].count('<li>'), 3)
         self.assertIn('href="?current_left=anna&amp;current_right=waves#profile-pair-v3"', fragment)
         self.assertIn('href="?current_left=waves&amp;current_right=anna#profile-pair-v3"', fragment)
         self.assertNotIn('current_left=anna&amp;current_right=anna', fragment)

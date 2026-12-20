@@ -1257,15 +1257,16 @@ async function main() {
 
         // Current v4 is a separate opt-in projection of the accepted Anna replay.
         const current = page.locator("#current-neighbor-preview");
-        const currentSummary = current.locator("summary");
+        const currentSummary = current.locator(":scope > summary");
         assert.equal(await current.evaluate(e=>e.open),false);
         await currentSummary.focus();
         await page.keyboard.press("Enter");
         assert.equal(await current.evaluate(e=>e.open),true);
         assert.equal(await current.locator("[data-current-neighbor-anchor]").count(),11);
-        assert.equal(await current.locator("ol li").count(),33);
+        assert.equal(await current.locator("ol li").count(),110);
+        assert.equal(await current.locator("details.neighbor-more").count(),11);
         const anna = current.locator('[data-current-neighbor-anchor="anna"]');
-        assert.deepEqual(await anna.locator("li strong").allTextContents(),
+        assert.deepEqual(await anna.locator(":scope > ol li strong").allTextContents(),
           ["0.066010","0.131704","0.143697"]);
         assert.match(await anna.innerText(),/Первое место: да; состав тройки: нет/);
         assert.match(await current.innerText(),/7a6c6fd90f90be42465638017ab4872a54029463/);
@@ -1274,6 +1275,20 @@ async function main() {
           "Current neighbor summary must not overflow");
         await anna.screenshot({path:path.join(output,"current-neighbors-"+width+".png"),
           animations:"disabled"});
+        const more = anna.locator("details.neighbor-more");
+        assert.equal(await more.evaluate(e=>e.open),false);
+        assert.equal(await more.locator("li").count(),7);
+        assert.equal(await more.locator("li").first().isVisible(),false);
+        await more.locator("summary").focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await more.evaluate(e=>e.open),true);
+        assert.equal(await more.locator("ol").getAttribute("start"),"4");
+        assert.equal(await more.locator("li strong").first().textContent(),"0.152610");
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        await anna.screenshot({path:path.join(output,"current-neighbors-full-"+width+".png"),animations:"disabled"});
+        await more.locator("summary").focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await more.evaluate(e=>e.open),false);
         await currentSummary.focus();
         await page.keyboard.press("Enter");
         assert.equal(await current.evaluate(e=>e.open),false);
@@ -1582,9 +1597,9 @@ async function main() {
       try {
         assert.equal((await page.goto(origin+"/#current-neighbor-preview",{waitUntil:"networkidle"})).status(),200);
         const neighbors=page.locator("#current-neighbor-preview");
-        if (!(await neighbors.evaluate(e=>e.open))) await neighbors.locator("summary").click();
+        if (!(await neighbors.evaluate(e=>e.open))) await neighbors.locator(":scope > summary").click();
         const link=neighbors.locator('[data-current-neighbor-anchor="anna"] li a').first();
-        assert.equal(await neighbors.locator("li a").count(),33);
+        assert.equal(await neighbors.locator("li a").count(),110);
         await link.focus();
         await page.keyboard.press("Enter");
         const panel=page.locator("#profile-pair-v3"),button=panel.locator("#profile-pair-v3-json");
@@ -1602,6 +1617,21 @@ async function main() {
         await page.reload({waitUntil:"networkidle"});
         await button.waitFor({state:"visible"});
         assert.equal(await panel.locator("#profile-pair-v3-right").inputValue(),"waves");
+        await page.goto(origin+"/#current-neighbor-preview",{waitUntil:"networkidle"});
+        if (!(await neighbors.evaluate(e=>e.open))) await neighbors.locator(":scope > summary").click();
+        const extra = neighbors.locator('[data-current-neighbor-anchor="anna"] .neighbor-more');
+        await extra.locator("summary").focus();
+        if (!(await extra.evaluate(e=>e.open))) await page.keyboard.press("Enter");
+        const fourth = extra.locator("li a").first();
+        await fourth.focus();
+        await page.keyboard.press("Enter");
+        await button.waitFor({state:"visible"});
+        assert.equal(await panel.locator("#profile-pair-v3-left").inputValue(),"anna");
+        assert.equal(await panel.locator("#profile-pair-v3-right").inputValue(),"oblomov");
+        const [extraFile]=await Promise.all([page.waitForEvent("download"),button.click()]);
+        const extraReport=JSON.parse(fs.readFileSync(await extraFile.path(),"utf8"));
+        assert.equal(extraReport.schema,"scriptorium-ru-complete-pair-v3");
+        assert.equal(extraReport.left.key,"anna");assert.equal(extraReport.right.key,"oblomov");
       } finally {await page.close();}
     }
     for (const query of ["current_left=anna&current_right=anna",

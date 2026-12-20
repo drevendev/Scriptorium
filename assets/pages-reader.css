@@ -581,4 +581,6 @@ footer a { color:#ffdaa3; }
 .neighbor-v2 ol { padding-inline-start:1.4rem; margin:.55rem 0; }
 .neighbor-v2 li { margin:.4rem 0; }
 .neighbor-v2 strong { font-variant-numeric:tabular-nums; white-space:nowrap; }
-@media print { .neighbor-v2::details-content { content-visibility:visible !important; } .neighbor-v2 .pair-edition { break-inside:avoid; } }
+.neighbor-more { border-top:1px solid var(--line); margin-top:.5rem; }
+.neighbor-more summary { font-size:.9rem; }
+@media print { .neighbor-v2::details-content, .neighbor-more::details-content { content-visibility:visible !important; } .neighbor-v2 .pair-edition { break-inside:avoid; } }

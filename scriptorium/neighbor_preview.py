@@ -16,9 +16,11 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
     if git_blob(raw) != LEGACY_BLOB:
         raise ValueError('expected the exact historical Reader snapshot')
     keys = [b['key'] for b in json.loads(raw)['books'] if b['text_status'] == 'measured']
-    reports = [build_report(raw, key, sensitivity=True, anna_receipt=anna_receipt) for key in keys]
     current = anna_receipt is not None
+    reports = [build_report(raw, key, sensitivity=True, anna_receipt=anna_receipt,
+                            all_peers=current) for key in keys]
     if current and any(r['status'] != 'RANKED' or len(r['pool_keys']) != 11
+                       or len(r['neighbors']) != 10
                        or r['sensitivity']['status'] != 'COMPLETE' for r in reports):
         raise ValueError('unexpected current ranking coverage')
     lines = [START, '<details class="complete-pair neighbor-v2" id="corrected-neighbor-preview">',
@@ -30,7 +32,7 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
         lines[0] = CURRENT_START
         lines[1] = '<details class="complete-pair neighbor-v2" id="current-neighbor-preview">'
         lines[2] = '<summary>Похожие книги v4 · актуальная «Анна Каренина» · 11 редакций</summary>'
-        lines[4] = '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. Все 11 редакций имеют рейтинг: по три соседа. Повторный анализ «Анны Карениной» на metrics-v4 / punctuation-v2; остальные измерения прежние. Снимок из 298 полей, без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>'
+        lines[4] = '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. Все 11 редакций имеют рейтинг: по 10 соседей. Сначала показаны три ближайших; остальные семь можно раскрыть. Повторный анализ «Анны Карениной» на metrics-v4 / punctuation-v2; остальные измерения прежние. Снимок из 298 полей, без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>'
     if current:
         lines.insert(5, "<p>Название соседа открывает актуальное сравнение v3 (29 определений, включая расширенные измерения Бекетовой). Сам рейтинг рассчитан на указанном выше снимке без расширения.</p>")
     for r in reports:
@@ -46,7 +48,10 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
             lines.append('<p>Нет совместимых редакций: исторические metrics-v3 / punctuation-v1. Устойчивость: NOT_RUN.</p>')
         elif r['status'] == 'RANKED' and r['sensitivity']['status'] == 'COMPLETE':
             lines.append('<ol>')
-            for item in r['neighbors']:
+            for index, item in enumerate(r['neighbors']):
+                if current and index == 3:
+                    lines.extend(['</ol>', '<details class="neighbor-more">',
+                                  '<summary>Ещё 7 редакций · места 4–10</summary>', '<ol start="4">'])
                 name = title(item["edition"])
                 if current:
                     query = urlencode({"current_left": a["key"], "current_right": item["edition"]["key"]})
@@ -54,6 +59,8 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
                     name = f'<a href="{href}">{name}</a>'
                 lines.append(f'<li>{name} — <strong>{escape(item["distance"])}</strong></li>')
             lines.append('</ol>')
+            if current:
+                lines.append('</details>')
             yes = lambda flag: 'да' if flag else 'нет'
             audit = r['sensitivity']
             lines.append('<p>Первое место: ' + yes(audit['baseline_top1_retained_in_all_folds'])

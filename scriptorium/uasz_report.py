@@ -7,8 +7,11 @@ from collections.abc import Callable, Iterable, Iterator
 from hashlib import sha256
 from html import escape
 from itertools import islice
+import io
 import json
+import os
 from pathlib import Path
+import stat
 import tempfile
 from typing import BinaryIO, TextIO
 
@@ -206,6 +209,38 @@ def _write_csv(report: dict, output: TextIO) -> None:
                          "forms", start, start + size))
 
 
+def _check_csv(report: dict, path: Path) -> None:
+    """Compare canonical UTF-8 rows without buffering or parsing the saved file."""
+    label = "saved UASZ CSV"
+    if path.is_symlink():
+        raise LocalInputError(f"{label} must be a regular, non-symlink file")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise LocalInputError(f"{label} cannot be opened as a regular file") from exc
+    mismatch = "saved UASZ CSV differs from current analyzer replay"
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise LocalInputError(f"{label} must be a regular file")
+        with os.fdopen(fd, "rb") as handle:
+            fd = -1
+
+            class Comparator(io.TextIOBase):
+                def write(self, row: str) -> int:
+                    expected = row.encode("utf-8")
+                    if handle.read(len(expected)) != expected:
+                        raise LocalInputError(mismatch)
+                    return len(row)
+
+            _write_csv(report, Comparator())
+            if handle.read(1):
+                raise LocalInputError(mismatch)
+    finally:
+        if fd != -1:
+            os.close(fd)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Report inferred UASZ-3000 dynamics locally, without source prose.")
     parser.add_argument("text", type=Path, help="UTF-8 manuscript or - for piped stdin")
@@ -214,10 +249,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "html", "csv"), default="json")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output", type=Path, help="new local destination; never overwrite")
-    destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON against current inputs")
+    destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON or CSV against current inputs")
     args = parser.parse_args(argv)
-    if args.check is not None and args.format != "json":
-        parser.error("--check requires JSON format")
+    if args.check is not None and args.format == "html":
+        parser.error("--check requires JSON or CSV format")
     try:
         raw = (_read_bounded_stdin(MAX_ANALYSIS_BYTES) if str(args.text) == "-" else
                _read_bounded_regular_file(args.text, MAX_ANALYSIS_BYTES, "manuscript"))
@@ -226,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
             dictionary = words.decode("utf-8").splitlines()
         except UnicodeDecodeError:
             raise LocalInputError("dictionary must be UTF-8") from None
-        if args.format == "csv" and args.output is not None:
+        if args.format == "csv" and (args.output is not None or args.check is not None):
             # Metadata precedes rows in the canonical CSV. Consume the rolling
             # series once, then replay only derived counts from a private spool.
             with tempfile.TemporaryFile(mode="w+b") as spool:
@@ -234,7 +269,11 @@ def main(argv: list[str] | None = None) -> int:
                     raw, dictionary, args.dictionary_profile,
                     collect_counts=lambda series: _spool_window_counts(series, spool),
                 )
-                _write_new_with(args.output, lambda handle: _write_csv(report, handle))
+                if args.check is not None:
+                    _check_csv(report, args.check)
+                    print("PASS: exact UASZ CSV replay (current analyzer only; not FantLab parity).")
+                else:
+                    _write_new_with(args.output, lambda handle: _write_csv(report, handle))
             return 0
         report = build_report(raw, dictionary, args.dictionary_profile)
         if args.format == "csv":

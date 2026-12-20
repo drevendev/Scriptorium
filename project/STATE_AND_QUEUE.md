@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 790
+STATE_REVISION: 791
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-20
-LAST_RESULT: #856 merged (3b79e8f1); push Reader 50572577655 and Pages 50572577666 succeeded; deploy skipped. Candidate: bounded private CSV count spooling.
+LAST_RESULT: #857 merged (a1c019ad); push Reader 50583012787 and Pages 50583012807 succeeded. Candidate: read-only exact private CSV replay.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-UASZ-CSV-SPOOL
+UNIT_ID: SCRIP-UASZ-CSV-CHECK
 STATUS: PR_CANDIDATE
-BRANCH: uasz-csv-spooled-counts-20261220
-BASE: 3b79e8f1af421fae686e2dbec3a810aef41d6eff
+BRANCH: uasz-csv-check-20261220
+BASE: a1c019add20b74f756601b5896342200dac85e55
 
-ACCEPTANCE: consume the exact private CSV rolling series once, spool derived counts in bounded batches, and replay with unchanged metadata/row bytes. Preserve public list API, stdout, JSON/HTML/replay, atomic publication, privacy and scientific profiles. Verify batch edges, short I/O, cleanup, and prior controls. Exact-head tests and later independent acceptance required.
+ACCEPTANCE: verify saved private CSV byte-for-byte by streaming canonical rows through the existing numeric spool, without parsing or modifying the saved report. Reject changed/truncated/appended bytes, changed dictionary and nonregular inputs. Preserve JSON replay, HTML refusal, output bytes and privacy. Exact-head tests and later independent acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Private UASZ CSV bounded count spooling | Byte-identical metadata/rows, single rolling pass, bounded series RAM and temporary cleanup | Candidate; later independent acceptance |
+| P1 | Private UASZ CSV exact replay | Read-only incremental byte comparison, changed input/bytes refusal, bounded series RAM | Candidate; later independent acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

@@ -1,4 +1,5 @@
 """Exact private UASZ CSV export and CLI safety."""
+from collections.abc import Iterator
 import contextlib
 import csv
 import io
@@ -9,7 +10,9 @@ import unittest
 from unittest.mock import patch
 
 from scriptorium import cli
-from scriptorium.uasz_report import _build_report, _write_csv, build_report, render_csv
+from scriptorium.uasz_report import (
+    _build_report, _spool_window_counts, _write_csv, build_report, render_csv,
+)
 
 
 def parse(data):
@@ -45,26 +48,57 @@ class UaszCsvTests(unittest.TestCase):
         self.assertNotIn("собака", data)
         self.assertEqual(data, render_csv(report))
 
-    def test_packed_file_series_preserves_exact_csv_and_public_list(self):
-        from array import array
-
+    def test_spooled_file_series_preserves_exact_csv_and_public_list(self):
         for raw, words in (
             (b"", []),
             (b"word " * 2999, ["word"]),
             (b"word " * 3000, []),
+            (b"word other " * 5596, ["word"]),
             (("Ёж\r\n" + "кот " * 2999 + "е\u0308ж").encode(), ["ёж", "кот"]),
             ((" ".join(f"w{i}" for i in range(3000)) + " w3000").encode(),
              [f"w{i}" for i in range(3001)]),
         ):
             with self.subTest(length=len(raw), dictionary_size=len(words)):
                 plain = build_report(raw, iter(words), "test")
-                packed = _build_report(raw, iter(words), "test", compact_counts=True)
-                self.assertIsInstance(plain["dynamics"]["counts"], list)
-                self.assertIsInstance(packed["dynamics"]["counts"], array)
-                self.assertEqual(packed["dynamics"]["counts"].typecode, "H")
-                self.assertEqual(render_csv(packed), render_csv(plain))
-                packed["dynamics"]["counts"] = list(packed["dynamics"]["counts"])
-                self.assertEqual(packed, plain)
+                with tempfile.TemporaryFile(mode="w+b") as spool:
+                    spooled = _build_report(
+                        raw, iter(words), "test",
+                        collect_counts=lambda series: _spool_window_counts(series, spool),
+                    )
+                    self.assertIsInstance(plain["dynamics"]["counts"], list)
+                    self.assertIsInstance(spooled["dynamics"]["counts"], Iterator)
+                    self.assertEqual(render_csv(spooled), render_csv(plain))
+                    self.assertEqual(list(spooled["dynamics"]["counts"]), [])
+                    spooled["dynamics"]["counts"] = plain["dynamics"]["counts"]
+                    self.assertEqual(spooled, plain)
+
+    def test_spool_batch_edges_and_short_io(self):
+        for size in (0, 1, 4095, 4096, 4097, 8193):
+            values = [i % 3001 for i in range(size)]
+            with self.subTest(size=size), tempfile.TemporaryFile(mode="w+b") as spool:
+                series, count, total = _spool_window_counts(iter(values), spool)
+                self.assertEqual((count, total), (size, sum(values)))
+                self.assertEqual(list(series), values)
+
+        for damage in ("truncate", "append"):
+            with self.subTest(damage=damage):
+                spool = io.BytesIO()
+                series, _, _ = _spool_window_counts(iter([0, 3000]), spool)
+                if damage == "truncate":
+                    spool.truncate(1)
+                else:
+                    spool.seek(0, 2)
+                    spool.write(b"x")
+                    spool.seek(0)
+                with self.assertRaises(OSError):
+                    list(series)
+
+        class ShortWrite(io.BytesIO):
+            def write(self, data):
+                return super().write(data[:-1])
+
+        with self.assertRaises(OSError):
+            _spool_window_counts(iter([1]), ShortWrite())
 
     def test_short_input_and_observed_zero(self):
         for size in (0, 2999, 3000):
@@ -105,8 +139,7 @@ class UaszCsvTests(unittest.TestCase):
                 patch("scriptorium.uasz_report._write_csv", wraps=_write_csv) as write,
             ):
                 self.assertEqual(cli.main(call), 0)
-                from array import array
-                self.assertIsInstance(write.call_args.args[0]["dynamics"]["counts"], array)
+                self.assertIsInstance(write.call_args.args[0]["dynamics"]["counts"], Iterator)
             data = output.read_bytes()
             self.assertEqual(data, stdout.getvalue().encode("utf-8"))
             self.assertIn(b"\r\n", data)
@@ -138,9 +171,14 @@ class UaszCsvTests(unittest.TestCase):
                 raise OSError("PRIVATE-ERROR")
 
             stderr = io.StringIO()
-            with patch("scriptorium.uasz_report._write_csv", side_effect=fail):
+            spool = io.BytesIO()
+            with (
+                patch("scriptorium.uasz_report._write_csv", side_effect=fail),
+                patch("scriptorium.uasz_report.tempfile.TemporaryFile", return_value=spool),
+            ):
                 with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit):
                     cli.main(args)
+            self.assertTrue(spool.closed)
             self.assertEqual(set(root.iterdir()), {manuscript, dictionary})
             self.assertNotIn("PRIVATE-ERROR", stderr.getvalue())
 

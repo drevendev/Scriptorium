@@ -89,6 +89,7 @@ async function inspect(page, url, expected, label) {
     }
   }
   const mainText = await page.locator("main").textContent();
+  if(expected.rank_scope==="all-compatible-peers") assert.ok(mainText.includes("Return every compatible peer"));
   for (const fragment of [expected.status,expected.snapshot_git_blob_sha1,
       expected.source_snapshot_git_blob_sha1,expected.profile_correction_evidence_url,
       "Compatible complete pool (including anchor if eligible): "+(expected.pool_keys.join(", ")||"none"),
@@ -161,18 +162,42 @@ async function main() {
       ["anna",["anna","--sensitivity"]],
       ["anna-current",["anna","--sensitivity","--current-anna-receipt",annaReceipt]],
       ["anna-current-expanded",["anna","--sensitivity","--expanded-beketova","--current-anna-receipt",annaReceipt]],
-      ["beketova-baseline",["beketova","--expanded-beketova"]]
+      ["beketova-baseline",["beketova","--expanded-beketova"]],
+      ["waves-expanded-all",["waves","--sensitivity","--expanded-beketova","--all-peers"]],
+      ["anna-all",["anna","--sensitivity","--all-peers"]],
+      ["anna-current-all",["anna","--sensitivity","--current-anna-receipt",annaReceipt,"--all-peers"]],
+      ["anna-current-expanded-all",["anna","--sensitivity","--expanded-beketova","--current-anna-receipt",annaReceipt,"--all-peers"]]
     ]) {
       const expected=JSON.parse(execFileSync("python",[...cli,...args,"--format","json"],
         {cwd:root,encoding:"utf8"}));
-      assert.equal(expected.status,tag==="anna"?"NO_COMPATIBLE_PEERS":"RANKED");
+      const allPeers=args.includes("--all-peers");
+      const historicalAnna=args[0]==="anna" && !args.includes("--current-anna-receipt");
+      assert.equal(expected.status,historicalAnna?"NO_COMPATIBLE_PEERS":"RANKED");
+      if(allPeers) {
+        assert.equal(expected.rank_scope,"all-compatible-peers");
+        assert.match(expected.schema,/-all-peers-v1$/);
+        assert.match(expected.method,/Return every compatible peer/);
+        const count=historicalAnna?0:expected.pool_keys.length-1;
+        assert.equal(expected.neighbors.length,count);
+        const baseline=JSON.parse(execFileSync("python",[...cli,...args.filter(a=>a!=="--all-peers"),"--format","json"],
+          {cwd:root,encoding:"utf8"}));
+        assert.deepEqual(expected.neighbors.slice(0,3),baseline.neighbors);
+        assert.equal(expected.sensitivity.status,baseline.sensitivity.status);
+        assert.equal(expected.sensitivity.baseline_top1_retained_in_all_folds,baseline.sensitivity.baseline_top1_retained_in_all_folds);
+        assert.equal(expected.sensitivity.baseline_top3_membership_retained_in_all_folds,baseline.sensitivity.baseline_top3_membership_retained_in_all_folds);
+        assert.equal(expected.sensitivity.folds.length,baseline.sensitivity.folds.length);
+        for(const [i,fold] of expected.sensitivity.folds.entries()) {
+          assert.equal(fold.neighbors.length,count);
+          assert.deepEqual(fold.neighbors.slice(0,3),baseline.sensitivity.folds[i].neighbors);
+        }
+      }
       if(tag.startsWith("anna-current")) {
-        assert.equal(expected.schema,"scriptorium-measured-neighbors-current-sensitivity-v1");
+        assert.equal(expected.schema,"scriptorium-measured-neighbors-current-sensitivity-v1"+(allPeers?"-all-peers-v1":""));
         assert.equal(expected.pool_keys.length,11);
         assert.deepEqual(expected.excluded_mixed_profile_keys,[]);
         assert.deepEqual(expected.excluded_missing_keys,[]);
         assert.equal(expected.anchor.blob_sha1,annaReceiptBlob);
-        assert.deepEqual(expected.neighbors.map(n=>[n.edition.key,n.distance]),
+        assert.deepEqual(expected.neighbors.slice(0,3).map(n=>[n.edition.key,n.distance]),
           [["waves","0.066010"],["resurrection","0.131704"],["karamazov","0.143697"]]);
         assert.equal(expected.sensitivity.status,"COMPLETE");
         assert.equal(expected.sensitivity.folds.length,3);
@@ -190,7 +215,7 @@ async function main() {
         } finally {await page.close();}
       }
     }
-    console.log("Standalone metric-neighbor Chromium PASS: both pinned snapshots, current Anna in both catalogue variants, exact ordered rows and omission folds, no-peer and baseline-only states, edition provenance, native keyboard, desktop/mobile/320px/A4, no external requests.");
+    console.log("Standalone metric-neighbor Chromium PASS: both pinned snapshots, current Anna in both catalogue variants, all-peer and top-three modes, exact ordered rows and omission folds, no-peer and baseline-only states, edition provenance, native keyboard, desktop/mobile/320px/A4, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 from decimal import Decimal, localcontext
 from fractions import Fraction
 import json
 from pathlib import Path
 
 from .analyze import _write_new
+from .csv_safety import safe_csv_text, write_csv_stdout
 from .measured_pair import _books, _identity, _observation, packaged_snapshot
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .reader_profile_snapshot import correct_snapshot
@@ -180,6 +183,79 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_csv(report: dict) -> str:
+    """Export the pinned ranking as spreadsheet-safe rows, including empty states."""
+    fields = (
+        "csv_schema", "report_schema", "record", "status", "anchor_key",
+        "omitted_metric_id", "rank", "edition_key", "title", "author", "translator",
+        "dialogue_percent", "sentence_characters", "commas_per_1000_words", "distance",
+        "source_snapshot_git_blob_sha1", "snapshot_git_blob_sha1",
+        "anna_current_receipt_git_blob_sha1", "anna_current_receipt_url",
+        "profile_correction_evidence_url", "edition_identity_json", "pool_keys_json",
+        "excluded_mixed_profile_keys_json", "excluded_missing_keys_json", "ranges_json",
+        "sensitivity_status", "top1_retained", "top3_membership_retained",
+        "method", "sensitivity_method", "scientific_boundary",
+    )
+    def encoded(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+    audit = report.get("sensitivity", {})
+    common = {
+        "csv_schema": "scriptorium-measured-neighbors-csv-v1",
+        "report_schema": report["schema"],
+        "anchor_key": report["anchor"]["key"],
+        "source_snapshot_git_blob_sha1": report["source_snapshot_git_blob_sha1"],
+        "snapshot_git_blob_sha1": report["snapshot_git_blob_sha1"],
+        "anna_current_receipt_git_blob_sha1": report.get("anna_current_receipt_git_blob_sha1", ""),
+        "anna_current_receipt_url": report.get("anna_current_receipt_url", ""),
+        "profile_correction_evidence_url": report["profile_correction_evidence_url"],
+        "scientific_boundary": report["scientific_boundary"],
+    }
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=fields, lineterminator="\r\n")
+    writer.writeheader()
+
+    def emit(record, status, *, edition=None, values=None, rank=None, distance=None, omitted="", **extra):
+        row = {**common, "record": record, "status": status, "omitted_metric_id": omitted, **extra}
+        if edition is not None:
+            translator = edition["translator"]
+            row.update(edition_key=edition["key"], title=edition["display_title"],
+                       author=edition["display_author"],
+                       translator=translator["name"] if translator else "",
+                       edition_identity_json=encoded(edition))
+        # Only exact source decimals from the validated report are numeric.
+        row = {key: safe_csv_text(value) if isinstance(value, str) else value for key, value in row.items()}
+        if values is not None:
+            row.update(zip(("dialogue_percent", "sentence_characters", "commas_per_1000_words"), values))
+        row.update(rank=rank, distance=distance)
+        writer.writerow(row)
+
+    def verdict(key):
+        value = audit.get(key)
+        return "" if value is None else str(value).lower()
+
+    emit("anchor", report["status"], edition=report["anchor"],
+         values=[m["anchor_value"] for m in report["metrics"]],
+         pool_keys_json=encoded(report["pool_keys"]),
+         excluded_mixed_profile_keys_json=encoded(report["excluded_mixed_profile_keys"]),
+         excluded_missing_keys_json=encoded(report["excluded_missing_keys"]),
+         ranges_json=encoded(report["ranges"]), sensitivity_status=audit.get("status", ""),
+         top1_retained=verdict("baseline_top1_retained_in_all_folds"),
+         top3_membership_retained=verdict("baseline_top3_membership_retained_in_all_folds"),
+         method=report["method"], sensitivity_method=audit.get("method", ""))
+    for rank, neighbor in enumerate(report["neighbors"], 1):
+        emit("neighbor", report["status"], edition=neighbor["edition"],
+             values=neighbor["values"], rank=rank, distance=neighbor["distance"])
+    for fold in audit.get("folds", []):
+        omitted = fold["omitted_metric_id"]
+        if not fold["neighbors"]:
+            emit("omission", fold["status"], omitted=omitted)
+        for rank, neighbor in enumerate(fold["neighbors"], 1):
+            emit("omission", fold["status"], edition=neighbor["edition"],
+                 rank=rank, distance=neighbor["distance"], omitted=omitted)
+    return "\ufeff" + buffer.getvalue()
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Rank up to three measured editions with corrected compatible profiles.")
     parser.add_argument("anchor")
@@ -187,7 +263,7 @@ def main(argv=None) -> int:
     parser.add_argument("--current-anna-receipt", type=Path,
                         help="opt in to exact reviewed current-profile Anna JSON (#817)")
     parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
-    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     try:
@@ -197,11 +273,16 @@ def main(argv=None) -> int:
         if args.format == "html":
             from .measured_neighbors_html import render_html
             output = render_html(report)
+        elif args.format == "csv":
+            output = render_csv(report)
         else:
             output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                       if args.format == "json" else render_markdown(report))
         if args.output is None:
-            print(output, end="")
+            if args.format == "csv":
+                write_csv_stdout(output)
+            else:
+                print(output, end="")
         else:
             _write_new(args.output, output)
     except FileExistsError:

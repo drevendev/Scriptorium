@@ -15,6 +15,25 @@ scriptorium distinctives left.txt right.txt \
   --format json --output private-contrast.json
 ```
 
+## Verify a saved private rendering
+
+```console
+scriptorium distinctives left.txt right.txt \
+  --left-edition edition-A --right-edition edition-B \
+  --format json --check private-contrast.json
+scriptorium distinctives --report private-contrast.json --format html --check private-contrast.html
+```
+
+With local sources, `--check` recomputes the full aggregate using the same
+identity flags and compares exact UTF-8 bytes. With `--report`, it validates
+and renders the saved JSON instead; this checks rendering consistency, not
+whether the source manuscript or declared metadata is authentic. Use the same
+format and options as the original export. All four formats are supported.
+Success is silent (exit 0); changed bytes, missing/nonregular/symlink targets,
+and incompatible arguments fail (exit 2). The target is never created or
+modified. `--check` and `--output` are mutually exclusive. No change to
+historical report schemas, numerical definitions, corpus eligibility or rights.
+
 ## Re-render an existing private report (no manuscript needed)
 
 After creating `private-contrast.json` above, make an accessible offline HTML,

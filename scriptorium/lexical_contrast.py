@@ -338,7 +338,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--right-language")
     parser.add_argument("--translation-pair", action="store_true")
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="json")
-    parser.add_argument("--output", type=Path, help="New local output file; never overwrite")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path, help="New local output file; never overwrite")
+    mode.add_argument("--check", type=Path,
+                      help="Verify a saved rendering byte-for-byte; never modify")
     args = parser.parse_args(argv)
     if args.report is None:
         if (args.left is None or args.right is None or
@@ -394,7 +397,15 @@ def main(argv: list[str] | None = None) -> int:
                 translation_pair=args.translation_pair,
             )
         rendered = render_lexical_contrast(result, args.format)
-        if args.output is None:
+        if args.check is not None:
+            expected = rendered.encode("utf-8")
+            try:
+                actual = _read_bounded_regular_file(args.check, len(expected), "saved lexical contrast")
+            except ValueError:
+                parser.error("saved lexical contrast is unreadable, nonregular or exceeds expected size")
+            if actual != expected:
+                parser.error("saved report differs from the exact lexical contrast replay")
+        elif args.output is None:
             print(rendered, end="")
         else:
             with args.output.open("x", encoding="utf-8", newline="") as destination:

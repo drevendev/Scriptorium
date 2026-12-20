@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 796
+STATE_REVISION: 797
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-20
-LAST_RESULT: #862 merged (af413bd8); push Reader 50646711093 and Pages 50646711120 succeeded. Full current ranking has 110 positions. Candidate: repair the stale README count and test the exact current CSV export/check recipe.
+LAST_COMMITTED_RUN_AT: 2026-12-21
+LAST_RESULT: #863 merged (82203a43); exact push Reader 50684658808 and Pages 50684658827 succeeded, deploy skipped. Candidate: private lexical contrast exact check (#562).
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-CURRENT-NEIGHBOR-README-REPLAY
+UNIT_ID: SCRIP-LEXICAL-CONTRAST-EXACT-CHECK
 STATUS: PR_CANDIDATE
-BRANCH: fix-neighbor-readme-replay-20261220
-BASE: af413bd899bb57bb9b48e04614ede8849c48140f
+BRANCH: feat-distinctives-exact-check-20261221
+BASE: 82203a4377e57fe80c850d86ab4c55b7304e1ea0
 
-ACCEPTANCE: describe the 110 current ranking positions and default top three accurately; execute the documented current CSV export and exact check against the pinned receipt, verify ten baseline and thirty omission rows, refuse historical-mode replay of the current file, preserve bytes. No change to ranking algorithm, corpus or Pages assets. Later exact-head acceptance required.
+ACCEPTANCE: verify all four private lexical contrast formats byte-for-byte, from original local sources or validated saved JSON; reject changed bytes, wrong identity, nonregular targets and conflicting output options, never modify targets. Saved JSON replay is not source authentication. No change to metrics, corpus or Pages. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Current ranking README and exact replay recipe | Accurate coverage and matching export/check commands exercised in integration tests | Candidate; later exact-head acceptance |
+| P1 | #562 private lexical contrast exact check | Exact local-source recomputation or saved-report rendering; four formats, safe refusals | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

@@ -6,10 +6,11 @@ from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
+from typing import TextIO
 
 from .analyze import (
     MAX_ANALYSIS_BYTES, MAX_DICTIONARY_BYTES, REPRESENTATIVE_CHARACTERS,
-    LocalInputError, _read_bounded_regular_file, _read_bounded_stdin, _write_new,
+    LocalInputError, _read_bounded_regular_file, _read_bounded_stdin, _write_new, _write_new_with,
 )
 from .text import NORMALIZATION_PROFILE, normalize_text
 from .vocabulary import analyze_uasz_dynamics
@@ -101,13 +102,21 @@ def render_html(report: dict) -> str:
 
 def render_csv(report: dict) -> str:
     """Export the freshly built exact series and its evidence, without source words."""
-    import csv
     import io
+
+    output = io.StringIO(newline="")
+    _write_csv(report, output)
+    return output.getvalue()
+
+
+def _write_csv(report: dict, output: TextIO) -> None:
+    """Write canonical CSV rows to an already opened text stream."""
+    import csv
+
     from .csv_safety import safe_csv_text
 
     d, source = report["dynamics"], report["source"]
     dep, size = d["dictionary_dependency"], d["window_size_words"]
-    output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\r\n")
     writer.writerow(("record", "field", "value", "unit",
                      "start_word_index", "end_word_index_exclusive"))
@@ -153,7 +162,6 @@ def render_csv(report: dict) -> str:
     for start, count in enumerate(d["counts"]):
         writer.writerow(("window", "distinct_dictionary_forms", count,
                          "forms", start, start + size))
-    return output.getvalue()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -177,6 +185,9 @@ def main(argv: list[str] | None = None) -> int:
         except UnicodeDecodeError:
             raise LocalInputError("dictionary must be UTF-8") from None
         report = build_report(raw, dictionary, args.dictionary_profile)
+        if args.format == "csv" and args.output is not None:
+            _write_new_with(args.output, lambda handle: _write_csv(report, handle))
+            return 0
         if args.format == "csv":
             rendered = render_csv(report)
         elif args.format == "html":

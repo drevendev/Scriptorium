@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scriptorium import cli
 from scriptorium.uasz_report import build_report, render_csv
@@ -78,7 +79,8 @@ class UaszCsvTests(unittest.TestCase):
             with contextlib.redirect_stdout(stdout):
                 self.assertEqual(cli.main(args + ["--format", "csv"]), 0)
             call = args + ["--format", "csv", "--output", str(output)]
-            self.assertEqual(cli.main(call), 0)
+            with patch("scriptorium.uasz_report.render_csv", side_effect=AssertionError("buffered")):
+                self.assertEqual(cli.main(call), 0)
             data = output.read_bytes()
             self.assertEqual(data, stdout.getvalue().encode("utf-8"))
             self.assertIn(b"\r\n", data)
@@ -93,6 +95,28 @@ class UaszCsvTests(unittest.TestCase):
             with contextlib.redirect_stdout(json_stdout):
                 self.assertEqual(cli.main(args), 0)
             self.assertEqual(json.loads(json_stdout.getvalue())["dynamics"]["counts"], [1, 1])
+
+
+    def test_csv_stream_failure_does_not_publish_partial_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manuscript, dictionary = root / "input.txt", root / "dictionary.txt"
+            manuscript.write_bytes(b"word " * 3000)
+            dictionary.write_text("word\n", encoding="utf-8")
+            output = root / "windows.csv"
+            args = ["uasz-dynamics", str(manuscript), "--dictionary", str(dictionary),
+                    "--dictionary-profile", "v1", "--format", "csv", "--output", str(output)]
+
+            def fail(report, handle):
+                handle.write("partial")
+                raise OSError("PRIVATE-ERROR")
+
+            stderr = io.StringIO()
+            with patch("scriptorium.uasz_report._write_csv", side_effect=fail):
+                with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit):
+                    cli.main(args)
+            self.assertEqual(set(root.iterdir()), {manuscript, dictionary})
+            self.assertNotIn("PRIVATE-ERROR", stderr.getvalue())
 
 
 if __name__ == "__main__":

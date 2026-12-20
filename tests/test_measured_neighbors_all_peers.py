@@ -110,3 +110,78 @@ class AllPeersTests(unittest.TestCase):
             self.assertIn(peer["edition"]["display_title"], markdown)
         self.assertIn("Return every compatible peer", html)
         self.assertIn("Return every compatible peer", markdown)
+
+
+class ReplayTests(unittest.TestCase):
+    def test_exact_replay_all_formats_and_snapshot_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report"
+            for variant in ([], ["--expanded-beketova"]):
+                for current in ([], ["--current-anna-receipt", str(RECEIPT)]):
+                    for key in ("anna", "waves"):
+                        for scope in ([], ["--all-peers", "--sensitivity"]):
+                            for fmt in ("json", "markdown", "html", "csv"):
+                                with self.subTest(variant=variant, current=bool(current),
+                                                  key=key, scope=scope, fmt=fmt):
+                                    args = ["metric-neighbors", key, *variant, *current,
+                                            *scope, "--format", fmt]
+                                    self.assertEqual(cli.main([*args, "--output", str(target)]), 0)
+                                    original = target.read_bytes()
+                                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                                        self.assertEqual(cli.main([*args, "--check", str(target)]), 0)
+                                    self.assertEqual(out.getvalue(), "")
+                                    self.assertEqual(target.read_bytes(), original)
+                                    target.unlink()
+
+    def test_refuses_changed_truncated_extended_and_wrong_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report"
+            args = ["metric-neighbors", "waves", "--all-peers", "--sensitivity",
+                    "--format", "csv"]
+            self.assertEqual(cli.main([*args, "--output", str(target)]), 0)
+            original = target.read_bytes()
+            for altered in (b"X" + original[1:], original[:-1], original + b"\n",
+                            original.replace(b"\r\n", b"\n")):
+                target.write_bytes(altered)
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    cli.main([*args, "--check", str(target)])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(target.read_bytes(), altered)
+            target.write_bytes(original)
+            for wrong in (["metric-neighbors", "waves", "--format", "csv"],
+                          ["metric-neighbors", "waves", "--all-peers", "--sensitivity",
+                           "--format", "json"],
+                          ["metric-neighbors", "anna", "--all-peers", "--sensitivity",
+                           "--format", "csv"],
+                          ["metric-neighbors", "waves", "--all-peers", "--sensitivity",
+                           "--format", "csv", "--expanded-beketova"]):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    cli.main([*wrong, "--check", str(target)])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(target.read_bytes(), original)
+            other = Path(tmp) / "other"
+            for extra in (["--output", str(other)],):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    cli.main([*args, "--check", str(target), *extra])
+            self.assertFalse(other.exists())
+            for invalid in (Path(tmp), other):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    cli.main([*args, "--check", str(invalid)])
+            self.assertEqual(target.read_bytes(), original)
+
+    def test_refuses_symlink_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report"
+            link = Path(tmp) / "link"
+            args = ["metric-neighbors", "anna", "--format", "json"]
+            self.assertEqual(cli.main([*args, "--output", str(target)]), 0)
+            original = target.read_bytes()
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks unavailable")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main([*args, "--check", str(link)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), original)
+            self.assertTrue(link.is_symlink())

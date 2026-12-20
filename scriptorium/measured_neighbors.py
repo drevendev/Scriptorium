@@ -9,7 +9,7 @@ from fractions import Fraction
 import json
 from pathlib import Path
 
-from .analyze import _write_new
+from .analyze import _read_bounded_regular_file, _write_new
 from .csv_safety import safe_csv_text, write_csv_stdout
 from .measured_pair import _books, _identity, _observation, packaged_snapshot
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
@@ -271,7 +271,10 @@ def main(argv=None) -> int:
     parser.add_argument("--all-peers", action="store_true",
                         help="rank every compatible peer; sensitivity verdicts still use the top three")
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
-    parser.add_argument("--output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--check", type=Path,
+                      help="verify a saved ranking byte-for-byte; never modify")
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
@@ -286,7 +289,11 @@ def main(argv=None) -> int:
         else:
             output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                       if args.format == "json" else render_markdown(report))
-        if args.output is None:
+        if args.check is not None:
+            expected = output.encode("utf-8")
+            if _read_bounded_regular_file(args.check, len(expected), "saved ranking") != expected:
+                parser.error("report differs from the exact metric-neighbors replay")
+        elif args.output is None:
             if args.format == "csv":
                 write_csv_stdout(output)
             else:

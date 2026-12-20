@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from scriptorium import cli
-from scriptorium.uasz_report import build_report, render_csv
+from scriptorium.uasz_report import _build_report, _write_csv, build_report, render_csv
 
 
 def parse(data):
@@ -45,6 +45,27 @@ class UaszCsvTests(unittest.TestCase):
         self.assertNotIn("собака", data)
         self.assertEqual(data, render_csv(report))
 
+    def test_packed_file_series_preserves_exact_csv_and_public_list(self):
+        from array import array
+
+        for raw, words in (
+            (b"", []),
+            (b"word " * 2999, ["word"]),
+            (b"word " * 3000, []),
+            (("Ёж\r\n" + "кот " * 2999 + "е\u0308ж").encode(), ["ёж", "кот"]),
+            ((" ".join(f"w{i}" for i in range(3000)) + " w3000").encode(),
+             [f"w{i}" for i in range(3001)]),
+        ):
+            with self.subTest(length=len(raw), dictionary_size=len(words)):
+                plain = build_report(raw, iter(words), "test")
+                packed = _build_report(raw, iter(words), "test", compact_counts=True)
+                self.assertIsInstance(plain["dynamics"]["counts"], list)
+                self.assertIsInstance(packed["dynamics"]["counts"], array)
+                self.assertEqual(packed["dynamics"]["counts"].typecode, "H")
+                self.assertEqual(render_csv(packed), render_csv(plain))
+                packed["dynamics"]["counts"] = list(packed["dynamics"]["counts"])
+                self.assertEqual(packed, plain)
+
     def test_short_input_and_observed_zero(self):
         for size in (0, 2999, 3000):
             metadata, windows = parse(render_csv(build_report(b"word " * size, [], "empty")))
@@ -79,8 +100,13 @@ class UaszCsvTests(unittest.TestCase):
             with contextlib.redirect_stdout(stdout):
                 self.assertEqual(cli.main(args + ["--format", "csv"]), 0)
             call = args + ["--format", "csv", "--output", str(output)]
-            with patch("scriptorium.uasz_report.render_csv", side_effect=AssertionError("buffered")):
+            with (
+                patch("scriptorium.uasz_report.render_csv", side_effect=AssertionError("buffered")),
+                patch("scriptorium.uasz_report._write_csv", wraps=_write_csv) as write,
+            ):
                 self.assertEqual(cli.main(call), 0)
+                from array import array
+                self.assertIsInstance(write.call_args.args[0]["dynamics"]["counts"], array)
             data = output.read_bytes()
             self.assertEqual(data, stdout.getvalue().encode("utf-8"))
             self.assertIn(b"\r\n", data)

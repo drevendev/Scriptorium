@@ -264,6 +264,20 @@ def analyze_uasz_dynamics(
     plotting/aggregation policy. The explicit series uses O(window count)
     output space; token spans and whole-text lexeme tuples are not retained.
     """
+    return _analyze_uasz_dynamics(
+        text, dictionary_words=dictionary_words, dictionary_profile=dictionary_profile,
+        compact_counts=False,
+    )
+
+
+def _analyze_uasz_dynamics(
+    text: str,
+    *,
+    dictionary_words: Iterable[str],
+    dictionary_profile: str,
+    compact_counts: bool,
+) -> dict[str, object]:
+    """Use packed unsigned counts only for private CSV file serialization."""
     if dictionary_words is None:
         raise ValueError("UASZ dynamics requires dictionary_words")
     dictionary, dependency = _resolve_dictionary_dependency(dictionary_words, dictionary_profile)
@@ -277,9 +291,17 @@ def analyze_uasz_dynamics(
             token_count += 1
             yield lexeme
 
-    counts = list(_iter_rolling_unique_counts(
+    series = _iter_rolling_unique_counts(
         counted_lexemes(), size, dictionary_lexemes=dictionary
-    ))
+    )
+    if compact_counts:
+        from array import array
+
+        # Each count is in [0, 3000]; unsigned short holds all values.
+        # This representation is private and is never serialized as binary.
+        counts = array("H", series)
+    else:
+        counts = list(series)
     return {
         "profile": UASZ_DYNAMICS_PROFILE,
         "vocabulary_profile": VOCABULARY_PROFILE,

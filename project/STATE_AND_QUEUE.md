@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 788
+STATE_REVISION: 789
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-20
-LAST_RESULT: #854 merged (50b9ed80); push Reader 50549704490 and Pages build 50549704477 succeeded; deploy skipped. Candidate: bounded serialization memory for private UASZ CSV file output.
+LAST_RESULT: #855 merged (b5e464b8); push Reader 50561626174 and Pages build 50561626149 succeeded; deploy skipped. Candidate: compact private UASZ CSV window counts.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-UASZ-CSV-STREAM
+UNIT_ID: SCRIP-UASZ-CSV-COMPACT
 STATUS: PR_CANDIDATE
-BRANCH: uasz-csv-stream-file-20261220
-BASE: 50b9ed8007955bf7e645529db603990caa2c589d
+BRANCH: uasz-csv-compact-counts-20261220
+BASE: b5e464b89ccfeb99f0b001feeac169966f8a45d5
 
-ACCEPTANCE: stream private UASZ CSV file rows through the existing atomic create-only publication path; preserve exact CSV bytes, stdout, JSON/HTML/replay and scientific profiles. Test no buffered file serialization and cleanup after partial write failure. Exact-head tests and later independent acceptance required.
+ACCEPTANCE: retain exact private CSV file window counts in a packed unsigned array; preserve public list API, CSV bytes, stdout, JSON/HTML/replay, atomic publication and scientific profiles. Verify empty, zero, Unicode and maximum-count controls. Exact-head tests and later independent acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Private UASZ CSV streaming file output | Byte-identical rows, bounded serialization overhead, atomic no-replacement and failure cleanup | Candidate; later independent acceptance |
+| P1 | Private UASZ CSV compact window counts | Byte-identical rows and lower retained series memory; public list API unchanged | Candidate; later independent acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

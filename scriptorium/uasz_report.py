@@ -13,7 +13,7 @@ from .analyze import (
     LocalInputError, _read_bounded_regular_file, _read_bounded_stdin, _write_new, _write_new_with,
 )
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import analyze_uasz_dynamics
+from .vocabulary import _analyze_uasz_dynamics
 
 SCHEMA = "scriptorium-uasz-report-v1"
 MAX_CHART_BINS = 120
@@ -23,10 +23,16 @@ BOUNDARY = ("Inferred candidate, not FantLab parity. The original dictionary and
 
 
 def build_report(raw: bytes, dictionary_words, dictionary_profile: str) -> dict:
+    return _build_report(raw, dictionary_words, dictionary_profile, compact_counts=False)
+
+
+def _build_report(raw: bytes, dictionary_words, dictionary_profile: str, *, compact_counts: bool) -> dict:
     text = raw.decode("utf-8")
     normalized = normalize_text(text)
-    dynamics = analyze_uasz_dynamics(text, dictionary_words=dictionary_words,
-                                     dictionary_profile=dictionary_profile)
+    dynamics = _analyze_uasz_dynamics(
+        text, dictionary_words=dictionary_words, dictionary_profile=dictionary_profile,
+        compact_counts=compact_counts,
+    )
     return {"schema_version": SCHEMA, "scientific_boundary": BOUNDARY,
             "source": {"raw_sha256": sha256(raw).hexdigest(), "byte_count": len(raw),
                        "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
@@ -184,7 +190,10 @@ def main(argv: list[str] | None = None) -> int:
             dictionary = words.decode("utf-8").splitlines()
         except UnicodeDecodeError:
             raise LocalInputError("dictionary must be UTF-8") from None
-        report = build_report(raw, dictionary, args.dictionary_profile)
+        report = _build_report(
+            raw, dictionary, args.dictionary_profile,
+            compact_counts=args.format == "csv" and args.output is not None,
+        )
         if args.format == "csv" and args.output is not None:
             _write_new_with(args.output, lambda handle: _write_csv(report, handle))
             return 0

@@ -148,13 +148,59 @@ class UaszCsvTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 cli.main(call)
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                cli.main(args + ["--format", "csv", "--check", str(output)])
+                cli.main(args + ["--format", "html", "--check", str(output)])
             self.assertEqual(output.read_bytes(), data)
             json_stdout = io.StringIO()
             with contextlib.redirect_stdout(json_stdout):
                 self.assertEqual(cli.main(args), 0)
             self.assertEqual(json.loads(json_stdout.getvalue())["dynamics"]["counts"], [1, 1])
 
+
+    def test_csv_check_exact_bytes_and_read_only_refusals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manuscript, dictionary = root / "input.txt", root / "dictionary.txt"
+            dictionary.write_text("кот\n", encoding="utf-8")
+            args = ["uasz-dynamics", str(manuscript), "--dictionary", str(dictionary),
+                    "--dictionary-profile", "словарь-v1", "--format", "csv"]
+            output = root / "windows.csv"
+            for size in (2999, 3000, 7100):
+                with self.subTest(size=size):
+                    manuscript.write_bytes(("кот " * size).encode())
+                    expected = render_csv(build_report(manuscript.read_bytes(), ["кот"], "словарь-v1")).encode()
+                    output.write_bytes(expected)
+                    with (
+                        patch("scriptorium.uasz_report.render_csv", side_effect=AssertionError("buffered")),
+                        patch("scriptorium.uasz_report._write_new_with", side_effect=AssertionError("write")),
+                        contextlib.redirect_stdout(io.StringIO()) as stdout,
+                    ):
+                        self.assertEqual(cli.main(args + ["--check", str(output)]), 0)
+                    self.assertIn("PASS: exact UASZ CSV replay", stdout.getvalue())
+                    for bad in (expected[:-1], expected + b"x",
+                                b"X" + expected[1:], expected.replace(b"\r\n", b"\n")):
+                        output.write_bytes(bad)
+                        stderr = io.StringIO()
+                        with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit):
+                            cli.main(args + ["--check", str(output)])
+                        self.assertIn("differs", stderr.getvalue())
+                        self.assertEqual(output.read_bytes(), bad)
+                    output.write_bytes(expected)
+                    dictionary.write_text("other\n", encoding="utf-8")
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        cli.main(args + ["--check", str(output)])
+                    self.assertEqual(output.read_bytes(), expected)
+                    dictionary.write_text("кот\n", encoding="utf-8")
+            self.assertEqual(set(root.iterdir()), {manuscript, dictionary, output})
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args + ["--check", str(root)])
+            link = root / "link.csv"
+            try:
+                link.symlink_to(output)
+            except (OSError, NotImplementedError):
+                return
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args + ["--check", str(link)])
+            self.assertEqual(output.read_bytes(), expected)
 
     def test_csv_stream_failure_does_not_publish_partial_file(self):
         with tempfile.TemporaryDirectory() as tmp:

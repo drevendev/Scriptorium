@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import argparse
+from array import array
+from collections.abc import Callable, Iterable, Iterator
 from hashlib import sha256
 from html import escape
+from itertools import islice
 import json
 from pathlib import Path
-from typing import TextIO
+import tempfile
+from typing import BinaryIO, TextIO
 
 from .analyze import (
     MAX_ANALYSIS_BYTES, MAX_DICTIONARY_BYTES, REPRESENTATIVE_CHARACTERS,
@@ -23,15 +27,18 @@ BOUNDARY = ("Inferred candidate, not FantLab parity. The original dictionary and
 
 
 def build_report(raw: bytes, dictionary_words, dictionary_profile: str) -> dict:
-    return _build_report(raw, dictionary_words, dictionary_profile, compact_counts=False)
+    return _build_report(raw, dictionary_words, dictionary_profile, collect_counts=None)
 
 
-def _build_report(raw: bytes, dictionary_words, dictionary_profile: str, *, compact_counts: bool) -> dict:
+def _build_report(
+    raw: bytes, dictionary_words, dictionary_profile: str, *,
+    collect_counts: Callable[[Iterator[int]], tuple[Iterable[int], int, int]] | None,
+) -> dict:
     text = raw.decode("utf-8")
     normalized = normalize_text(text)
     dynamics = _analyze_uasz_dynamics(
         text, dictionary_words=dictionary_words, dictionary_profile=dictionary_profile,
-        compact_counts=compact_counts,
+        collect_counts=collect_counts,
     )
     return {"schema_version": SCHEMA, "scientific_boundary": BOUNDARY,
             "source": {"raw_sha256": sha256(raw).hexdigest(), "byte_count": len(raw),
@@ -43,6 +50,35 @@ def _build_report(raw: bytes, dictionary_words, dictionary_profile: str, *, comp
                                    "meets_length_threshold": len(normalized) >= REPRESENTATIVE_CHARACTERS,
                                    "note": "Length alone does not establish corpus eligibility."},
             "dynamics": dynamics}
+
+
+def _spool_window_counts(series: Iterator[int], spool: BinaryIO) -> tuple[Iterator[int], int, int]:
+    """Store only derived counts in a private temporary file, in bounded batches."""
+    batch_size = 4096
+    window_count = total = 0
+    while batch := array("H", islice(series, batch_size)):
+        data = batch.tobytes()
+        if spool.write(data) != len(data):
+            raise OSError("short window-count spool write")
+        window_count += len(batch)
+        total += sum(batch)
+    spool.seek(0)
+
+    def replay() -> Iterator[int]:
+        remaining = window_count
+        while remaining:
+            block = array("H")
+            count = min(batch_size, remaining)
+            data = spool.read(count * block.itemsize)
+            if len(data) != count * block.itemsize:
+                raise OSError("short window-count spool read")
+            block.frombytes(data)
+            yield from block
+            remaining -= count
+        if spool.read(1):
+            raise OSError("unexpected window-count spool data")
+
+    return replay(), window_count, total
 
 
 def chart_bins(counts: list[int]) -> list[tuple[int, int, int, int, float]]:
@@ -190,13 +226,17 @@ def main(argv: list[str] | None = None) -> int:
             dictionary = words.decode("utf-8").splitlines()
         except UnicodeDecodeError:
             raise LocalInputError("dictionary must be UTF-8") from None
-        report = _build_report(
-            raw, dictionary, args.dictionary_profile,
-            compact_counts=args.format == "csv" and args.output is not None,
-        )
         if args.format == "csv" and args.output is not None:
-            _write_new_with(args.output, lambda handle: _write_csv(report, handle))
+            # Metadata precedes rows in the canonical CSV. Consume the rolling
+            # series once, then replay only derived counts from a private spool.
+            with tempfile.TemporaryFile(mode="w+b") as spool:
+                report = _build_report(
+                    raw, dictionary, args.dictionary_profile,
+                    collect_counts=lambda series: _spool_window_counts(series, spool),
+                )
+                _write_new_with(args.output, lambda handle: _write_csv(report, handle))
             return 0
+        report = build_report(raw, dictionary, args.dictionary_profile)
         if args.format == "csv":
             rendered = render_csv(report)
         elif args.format == "html":

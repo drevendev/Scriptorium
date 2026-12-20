@@ -9,7 +9,7 @@ compatibility evidence.
 from __future__ import annotations
 
 from collections import Counter, deque
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from hashlib import sha256
 from itertools import islice
 import json
@@ -266,7 +266,7 @@ def analyze_uasz_dynamics(
     """
     return _analyze_uasz_dynamics(
         text, dictionary_words=dictionary_words, dictionary_profile=dictionary_profile,
-        compact_counts=False,
+        collect_counts=None,
     )
 
 
@@ -275,9 +275,9 @@ def _analyze_uasz_dynamics(
     *,
     dictionary_words: Iterable[str],
     dictionary_profile: str,
-    compact_counts: bool,
+    collect_counts: Callable[[Iterator[int]], tuple[Iterable[int], int, int]] | None,
 ) -> dict[str, object]:
-    """Use packed unsigned counts only for private CSV file serialization."""
+    """Collect exact counts and their integer summary using the selected private sink."""
     if dictionary_words is None:
         raise ValueError("UASZ dynamics requires dictionary_words")
     dictionary, dependency = _resolve_dictionary_dependency(dictionary_words, dictionary_profile)
@@ -294,14 +294,11 @@ def _analyze_uasz_dynamics(
     series = _iter_rolling_unique_counts(
         counted_lexemes(), size, dictionary_lexemes=dictionary
     )
-    if compact_counts:
-        from array import array
-
-        # Each count is in [0, 3000]; unsigned short holds all values.
-        # This representation is private and is never serialized as binary.
-        counts = array("H", series)
-    else:
+    if collect_counts is None:
         counts = list(series)
+        window_count, total = len(counts), sum(counts)
+    else:
+        counts, window_count, total = collect_counts(series)
     return {
         "profile": UASZ_DYNAMICS_PROFILE,
         "vocabulary_profile": VOCABULARY_PROFILE,
@@ -309,11 +306,11 @@ def _analyze_uasz_dynamics(
         "dictionary_dependency": dependency,
         "window_size_words": size,
         "step_words": 1,
-        "first_window_start_word_index": 0 if counts else None,
+        "first_window_start_word_index": 0 if window_count else None,
         "word_count": token_count,
-        "window_count": len(counts),
+        "window_count": window_count,
         "counts": counts,
-        "mean": sum(counts) / len(counts) if counts else None,
+        "mean": total / window_count if window_count else None,
     }
 
 

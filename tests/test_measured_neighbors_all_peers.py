@@ -5,6 +5,7 @@ from decimal import Decimal
 from fractions import Fraction
 import io
 import json
+import shlex
 from pathlib import Path
 import tempfile
 import unittest
@@ -113,6 +114,45 @@ class AllPeersTests(unittest.TestCase):
 
 
 class ReplayTests(unittest.TestCase):
+    def test_readme_current_csv_recipe_replays_exact_bytes(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+        commands = {}
+        for label in ("Rank all compatible editions", "Verify a saved metric-neighbor ranking"):
+            line = next(line for line in readme.splitlines() if line.startswith(f"**{label}:**"))
+            command, = (part for part in line.split("`") if part.startswith("scriptorium metric-neighbors "))
+            commands[label] = shlex.split(command)[1:]
+        export = commands["Rank all compatible editions"]
+        verify = commands["Verify a saved metric-neighbor ranking"]
+        self.assertIn("--current-anna-receipt", export)
+        self.assertIn("--all-peers", export)
+        self.assertEqual(export[:-2], verify[:-2])
+        self.assertEqual(export[-2:], ["--output", "all-neighbors.csv"])
+        self.assertEqual(verify[-2:], ["--check", "all-neighbors.csv"])
+        with tempfile.TemporaryDirectory() as tmp:
+            receipt = Path(tmp) / "anna-replay.json"
+            receipt.write_bytes(RECEIPT.read_bytes())
+            target = Path(tmp) / "all-neighbors.csv"
+            export = [str(receipt) if arg == receipt.name else str(target) if arg == target.name else arg
+                      for arg in export]
+            verify = [str(receipt) if arg == receipt.name else str(target) if arg == target.name else arg
+                      for arg in verify]
+            self.assertEqual(cli.main(export), 0)
+            original = target.read_bytes()
+            rows = list(csv.DictReader(io.StringIO(original.decode("utf-8-sig"))))
+            self.assertEqual(len([r for r in rows if r["record"] == "neighbor"]), 10)
+            self.assertEqual(len([r for r in rows if r["record"] == "omission"]), 30)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.main(verify), 0)
+            self.assertEqual(out.getvalue(), "")
+            self.assertEqual(target.read_bytes(), original)
+            historical = verify.copy()
+            receipt_index = historical.index("--current-anna-receipt")
+            del historical[receipt_index:receipt_index + 2]
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main(historical)
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), original)
+
     def test_exact_replay_all_formats_and_snapshot_modes(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "report"

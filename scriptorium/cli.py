@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  lexical-richness  Two private UTF-8 texts -> equal-token expected forms (Markdown/JSON/CSV/HTML)")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
         print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")
-        print("  metric-neighbors  Rank measured editions offline with corrected same-profile distances (JSON/Markdown/HTML)")
+        print("  metric-neighbors  Rank measured editions offline with corrected same-profile distances (JSON/Markdown/HTML/CSV)")
         print("  tags        Curated measured-edition tags or --report saved.json -> private profiles")
         print("  cohort-weighting  Eight measured originals: equal work vs author-group weights (JSON/HTML)")
         print("  metrics     Look up the 29 installed metric IDs, units and evidence (text/JSON)")

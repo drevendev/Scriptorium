@@ -284,7 +284,7 @@ def extract_epub(archive_bytes: bytes) -> tuple[bytes, dict[str, object]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from .analyze import (LocalInputError, _read_bounded_regular_file, _write_new,
+    from .analyze import (LocalInputError, MAX_DICTIONARY_BYTES, _read_bounded_regular_file, _write_new,
                           build_local_analysis, render_csv, render_html, render_markdown)
     from .csv_safety import write_csv_stdout
     parser = argparse.ArgumentParser(description="Analyze a local unencrypted XHTML EPUB; no uploads or DRM bypass.")
@@ -294,7 +294,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--provenance-output", type=Path,
                         help="separate create-only JSON containing archive/body/normalized identities")
     parser.add_argument("--title", help="title for the local HTML report")
+    parser.add_argument("--dictionary", type=Path, help="local UTF-8 vocabulary dictionary, one word per line")
+    parser.add_argument("--dictionary-profile", help="explicit vocabulary dictionary identity")
     args = parser.parse_args(argv)
+    if (args.dictionary is None) != (args.dictionary_profile is None):
+        parser.error("--dictionary and --dictionary-profile must be supplied together")
     try:
         if args.output is not None and args.provenance_output is not None:
             # An existing sidecar used to fail after the report had been created.
@@ -307,7 +311,16 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("report or provenance already exists; no files were overwritten")
         raw = _read_bounded_regular_file(args.epub, MAX_ARCHIVE_BYTES, "EPUB")
         body, provenance = extract_epub(raw)
-        analysis = build_local_analysis(body)
+        dictionary_words = None
+        if args.dictionary is not None:
+            dictionary_bytes = _read_bounded_regular_file(args.dictionary, MAX_DICTIONARY_BYTES, "dictionary")
+            try:
+                dictionary_words = dictionary_bytes.decode("utf-8").splitlines()
+            except UnicodeDecodeError as exc:
+                raise LocalInputError("dictionary must be UTF-8") from exc
+        analysis = build_local_analysis(
+            body, dictionary_words=dictionary_words, dictionary_profile=args.dictionary_profile,
+        )
         provenance["normalized_sha256"] = analysis["source"]["normalized_sha256"]
         provenance["analysis_schema"] = analysis["schema_version"]
         if args.format == "json":

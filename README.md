@@ -353,11 +353,18 @@ scriptorium epub book.epub --output analysis.json --provenance-output epub-ident
 scriptorium epub book.epub --format html --output analysis.html
 scriptorium epub book.epub --format csv --output metrics.csv
 scriptorium epub book.epub --format markdown --output analysis.md
+# Optional local vocabulary dictionary; both options are required together:
+scriptorium epub book.epub --dictionary dictionary.txt --dictionary-profile local-v1 --output dictionary-analysis.json --provenance-output dictionary-identity.json
+scriptorium verify --epub book.epub dictionary-analysis.json --dictionary dictionary.txt --dictionary-profile local-v1 --provenance dictionary-identity.json
 ```
 
 The regular Reader **29-metric** reports use the same evidence and profile labels as
-TXT analysis. Markdown is a portable source-free table; retain a JSON report for
-`scriptorium compare`.
+TXT analysis. An optional UTF-8 dictionary (one word per line, up to 8 MiB) uses
+exactly the TXT vocabulary engine and records its normalized set digest and profile
+in the analysis report. Verify with the same normalized dictionary set/profile;
+without a dictionary the five dependent fields remain unavailable. This is not
+FantLab's established dictionary. Markdown is a portable source-free table; retain
+a JSON report for `scriptorium compare`.
 The separate source-free receipt records the **archive**, **extracted UTF-8
 body** and **engine-normalized text** SHA-256 identities plus the versioned
 extraction profile. EPUB reading order follows OPF spine order; unsupported
@@ -424,7 +431,9 @@ is a claim of reproduced FantLab behavior. CSV/JSON retain those fields.
 
 The `--epubs` mode uses the same bounded EPUB 2/3 XHTML-spine extractor and
 29-metric analyzer as the separate `scriptorium epub` command; all four export
-formats match separately analyzing each EPUB as JSON and comparing the two reports.
+formats match separately analyzing each EPUB as JSON with default (no-dictionary)
+settings and comparing the two reports. For dictionary-enabled EPUB comparisons,
+stage both JSON reports with the same dictionary configuration first.
 No extracted prose or intermediate JSON is written. Comparison source hashes
 identify **extracted UTF-8 bodies, not EPUB archive bytes**; use
 `scriptorium epub --provenance-output` for archive/body identities. Encryption,

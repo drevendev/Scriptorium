@@ -14,6 +14,9 @@ scriptorium epub my-book.epub --format html --title 'Private reading' --output a
 scriptorium epub my-book.epub --format csv --output analysis.csv
 scriptorium epub my-book.epub --format markdown --title 'Private reading' --output analysis.md
 scriptorium compare analysis.json another-analysis.json --output comparison.html
+# Optional local dictionary; both options are required together:
+scriptorium epub my-book.epub --dictionary dictionary.txt --dictionary-profile local-v1 --output dictionary-analysis.json --provenance-output dictionary-identity.json
+scriptorium verify --epub my-book.epub dictionary-analysis.json --dictionary dictionary.txt --dictionary-profile local-v1 --provenance dictionary-identity.json
 ```
 
 The main JSON/HTML/CSV/Markdown outputs use the *existing* 29-metric Reader analysis
@@ -21,6 +24,17 @@ contract. Markdown reuses the exact same renderer as `scriptorium analyze`, incl
 escaped display titles, explicit unavailable values, source digests and profile labels. `analysis.json` is immediately accepted by the normal private comparison
 command. The JSON contains the SHA-256 of the extracted UTF-8 body, **not** the
 raw EPUB container. It never contains the manuscript's prose.
+
+For dictionary-dependent vocabulary measurements, supply a local UTF-8 dictionary
+(one word per line, at most 8 MiB) and explicit `--dictionary-profile`. This uses
+the identical TXT analyzer on the extracted body for all four formats. The report
+records the normalized dictionary-set digest, lexeme count and declared profile,
+not dictionary contents. `verify --epub` accepts the same options and requires that
+normalized set and profile to reproduce the report; raw dictionary line order and
+repeated entries are not authenticated. The optional EPUB provenance sidecar still
+binds the archive and extracted/normalized body separately. Without a dictionary,
+the five dictionary-dependent fields remain unavailable. This does not establish
+FantLab's dictionary or its parity.
 
 Supply `--provenance-output` to record all three identities in a separate
 create-only, source-free file:
@@ -101,7 +115,9 @@ hostile ZIP/XML inputs. No copyrighted full book is committed.
 
 `scriptorium compare --epubs first.epub second.epub --format markdown --output comparison.md`
 uses this same bounded XHTML spine extraction and canonical 29-metric comparison
-without writing book prose or intermediate reports. Source hashes identify the
+with default (no-dictionary) analysis, without writing book prose or intermediate
+reports. For a dictionary-enabled comparison, generate both private JSON reports
+with the same dictionary configuration and compare those reports. Source hashes identify the
 extracted text bodies, not ZIP archives; run `scriptorium epub --provenance-output`
 on each file for archive-level identity. No translator/edition proof or FantLab
 parity is implied (M2 0/5).

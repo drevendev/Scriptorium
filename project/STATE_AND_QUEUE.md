@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 797
+STATE_REVISION: 798
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-21
-LAST_RESULT: #863 merged (82203a43); exact push Reader 50684658808 and Pages 50684658827 succeeded, deploy skipped. Candidate: private lexical contrast exact check (#562).
+LAST_RESULT: #864 merged (53174919); push Reader 50696517746 and Pages 50696517684 succeeded, deploy skipped. Candidate: opt-in dictionary analysis and replay for private EPUBs.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-CONTRAST-EXACT-CHECK
+UNIT_ID: SCRIP-EPUB-DICTIONARY
 STATUS: PR_CANDIDATE
-BRANCH: feat-distinctives-exact-check-20261221
-BASE: 82203a4377e57fe80c850d86ab4c55b7304e1ea0
+BRANCH: feat-epub-dictionary-20261221
+BASE: 53174919adca1c958541814cac55d325ca838464
 
-ACCEPTANCE: verify all four private lexical contrast formats byte-for-byte, from original local sources or validated saved JSON; reject changed bytes, wrong identity, nonregular targets and conflicting output options, never modify targets. Saved JSON replay is not source authentication. No change to metrics, corpus or Pages. Later exact-head acceptance required.
+ACCEPTANCE: opt-in EPUB dictionary/profile uses the same bounded TXT engine; all four formats match extracted TXT; verify accepts the same normalized dictionary identity and optional archive receipt. Bad dictionaries fail before outputs, existing default bytes and extraction contract remain unchanged. No metrics/profile, corpus or Pages promotion. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 private lexical contrast exact check | Exact local-source recomputation or saved-report rendering; four formats, safe refusals | Candidate; later exact-head acceptance |
+| P1 | Private EPUB vocabulary dictionary | Exact four-format TXT equivalence, normalized dictionary and archive replay, safe refusals, default-byte stability | Candidate; later exact-head acceptance |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

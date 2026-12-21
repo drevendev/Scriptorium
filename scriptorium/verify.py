@@ -147,8 +147,6 @@ def main(argv=None):
         parser.error("--provenance requires --epub")
     if args.epub and str(args.text) == "-":
         parser.error("--epub requires an original regular EPUB file")
-    if args.epub and args.dictionary is not None:
-        parser.error("EPUB reports do not support a vocabulary dictionary")
     try:
         if args.epub:
             archive = _read_bounded_regular_file(args.text, MAX_ARCHIVE_BYTES, "EPUB")

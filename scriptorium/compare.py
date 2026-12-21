@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 
 from .analyze import (
-    LOCAL_ANALYSIS_SCHEMA, MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS,
+    LOCAL_ANALYSIS_SCHEMA, MAX_ANALYSIS_BYTES, MAX_DICTIONARY_BYTES, REPRESENTATIVE_CHARACTERS,
     LocalInputError, build_local_analysis, _markdown_text, _read_bounded_regular_file, _write_new,
 )
 from .csv_safety import safe_csv_text, write_csv_stdout
@@ -772,7 +772,10 @@ tbody td:nth-of-type(8)::before{content:"Definition evidence"}
             "<footer><p>No tracking, server, manuscript text or FantLab parity claim.</p></footer></main></body></html>\n")
 
 
-def _load_local_input(path: Path, kind: str) -> dict[str, object]:
+def _load_local_input(
+    path: Path, kind: str, *, dictionary_words: list[str] | None = None,
+    dictionary_profile: str | None = None,
+) -> dict[str, object]:
     """Analyze a local manuscript/EPUB or validate a precomputed report.
 
     Never infer a private file type from its name, write intermediate bodies,
@@ -781,13 +784,14 @@ def _load_local_input(path: Path, kind: str) -> dict[str, object]:
     if kind == "json":
         return load_report(path)
     if kind == "text":
-        return build_local_analysis(
-            _read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript")
-        )
-    if kind == "epub":
+        body = _read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript")
+    elif kind == "epub":
         body, _ = extract_epub(_read_bounded_regular_file(path, MAX_ARCHIVE_BYTES, "EPUB"))
-        return build_local_analysis(body)
-    raise CompareError("unsupported local input type")
+    else:
+        raise CompareError("unsupported local input type")
+    return build_local_analysis(
+        body, dictionary_words=dictionary_words, dictionary_profile=dictionary_profile,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -801,6 +805,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="Explicit left input type for mixed local comparisons (requires --right-kind)")
     parser.add_argument("--right-kind", choices=("json", "text", "epub"),
                         help="Explicit right input type for mixed local comparisons (requires --left-kind)")
+    parser.add_argument("--dictionary", type=Path,
+                        help="shared local UTF-8 vocabulary dictionary for two raw inputs")
+    parser.add_argument("--dictionary-profile", help="explicit shared vocabulary dictionary identity")
     parser.add_argument("--format", choices=("json", "html", "csv", "markdown"), default="html")
     parser.add_argument("--title", default="Two private analyses")
     parser.add_argument("--output", type=Path)
@@ -817,9 +824,23 @@ def main(argv: list[str] | None = None) -> int:
         kinds = ("epub", "epub")
     else:
         kinds = ("json", "json")
+    if (args.dictionary is None) != (args.dictionary_profile is None):
+        parser.error("--dictionary and --dictionary-profile must be supplied together")
+    if args.dictionary is not None and "json" in kinds:
+        parser.error("shared dictionary options require two raw TXT or EPUB inputs; analyze separately for JSON comparisons")
+    dictionary_words = None
+    if args.dictionary is not None:
+        try:
+            dictionary_words = _read_bounded_regular_file(
+                args.dictionary, MAX_DICTIONARY_BYTES, "dictionary",
+            ).decode("utf-8").splitlines()
+        except (LocalInputError, OSError, UnicodeError):
+            parser.error("invalid or unsupported UTF-8 dictionary")
     try:
-        left = _load_local_input(args.left, kinds[0])
-        right = _load_local_input(args.right, kinds[1])
+        left = _load_local_input(args.left, kinds[0], dictionary_words=dictionary_words,
+                                 dictionary_profile=args.dictionary_profile)
+        right = _load_local_input(args.right, kinds[1], dictionary_words=dictionary_words,
+                                  dictionary_profile=args.dictionary_profile)
         comparison = build_comparison(left, right)
         rendered = {"html": lambda: render_html(comparison, title=args.title),
                     "json": lambda: render_json(comparison),

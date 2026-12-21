@@ -115,9 +115,13 @@ hostile ZIP/XML inputs. No copyrighted full book is committed.
 
 `scriptorium compare --epubs first.epub second.epub --format markdown --output comparison.md`
 uses this same bounded XHTML spine extraction and canonical 29-metric comparison
-with default (no-dictionary) analysis, without writing book prose or intermediate
-reports. For a dictionary-enabled comparison, generate both private JSON reports
-with the same dictionary configuration and compare those reports. Source hashes identify the
+without writing book prose or intermediate reports. Add
+`--dictionary dictionary.txt --dictionary-profile local-v1` to apply the same
+local dictionary to both books in one call. The options also work for two TXT
+inputs or mixed raw TXT/EPUB inputs, but not when either input is saved JSON.
+The default remains dictionary-free; the four formats match staged reports
+under identical settings. A local dictionary does not establish FantLab parity.
+Source hashes identify the
 extracted text bodies, not ZIP archives; run `scriptorium epub --provenance-output`
 on each file for archive-level identity. No translator/edition proof or FantLab
 parity is implied (M2 0/5).

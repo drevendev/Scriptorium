@@ -12,9 +12,11 @@ from scriptorium import cli, epub
 from scriptorium.analyze import build_local_analysis
 
 
-def _book(extra=b""):
+def _book(extra=b"", *, extra_word=None):
     # Distinct synthetic unknown forms keep the test well below the ZIP ratio cap.
     words = ["Кот", "пёс", *(f"слово{i}" for i in range(3000)), "кот", "пёс"]
+    if extra_word is not None:
+        words.append(extra_word)
     body = ("<html xmlns='http://www.w3.org/1999/xhtml'><body><p>" +
             " ".join(words) + ".</p></body></html>").encode("utf-8")
     data = BytesIO()
@@ -140,3 +142,62 @@ class EpubDictionaryTests(unittest.TestCase):
         else:
             self._refused([*base, *self.options])
             self.assertFalse(self.report.exists() or self.receipt.exists())
+
+
+    def test_direct_dictionary_comparison_matches_staged_reports(self):
+        second = self.root / "PRIVATE-second.epub"
+        second.write_bytes(_book(extra_word="лиса")[0])
+        second_txt = self.root / "PRIVATE-second.txt"
+        second_txt.write_bytes(epub.extract_epub(second.read_bytes())[0])
+        self.dictionary.write_text("кот\nпёс\nлиса\nнепубликуемыйсловарь\n", encoding="utf-8")
+        reports = [self.root / "left.json", self.root / "right.json"]
+        for source, report in zip((self.source, second), reports):
+            self.assertEqual(cli.main(["epub", str(source), *self.options, "--output", str(report)]), 0)
+        pairs = (
+            (self.source, second, ["--epubs"]),
+            (self.txt, second_txt, ["--texts"]),
+            (self.txt, second, ["--left-kind", "text", "--right-kind", "epub"]),
+        )
+        for fmt in ("json", "html", "csv", "markdown"):
+            expected = self.root / ("expected." + fmt)
+            self.assertEqual(cli.main(["compare", *map(str, reports), "--format", fmt,
+                                       "--output", str(expected)]), 0)
+            for i, (left, right, mode) in enumerate(pairs):
+                with self.subTest(format=fmt, mode=mode):
+                    direct = self.root / (str(i) + "." + fmt)
+                    self.assertEqual(cli.main(["compare", str(left), str(right), *mode,
+                                               *self.options, "--format", fmt, "--output", str(direct)]), 0)
+                    self.assertEqual(direct.read_bytes(), expected.read_bytes())
+                    self.assertNotIn("непубликуемыйсловарь".encode(), direct.read_bytes())
+                    self.assertNotIn(b"PRIVATE-", direct.read_bytes())
+        result = json.loads((self.root / "expected.json").read_bytes())
+        rows = {row["metric_id"]: row for row in result["metrics"]}
+        active = rows["fantlab.vocabulary.active_dictionary"]
+        self.assertEqual((active["left"], active["right"], active["difference"]), ("2", "3", "1"))
+        self.assertEqual(active["comparison_status"], "comparable")
+        self.assertEqual(rows["fantlab.vocabulary.uasz_3000"]["comparison_status"], "comparable")
+        self.assertEqual(rows["fantlab.vocabulary.uasz_10000"]["comparison_status"], "unavailable")
+
+    def test_direct_dictionary_comparison_refuses_invalid_configuration(self):
+        output = self.root / "comparison.json"
+        base = ["compare", "--epubs", str(self.source), str(self.source),
+                "--format", "json", "--output", str(output)]
+        for opts in (self.options[:2], self.options[2:],
+                     ["--dictionary", str(self.root / "PRIVATE-missing"), "--dictionary-profile", "x"],
+                     ["--dictionary", str(self.root), "--dictionary-profile", "x"]):
+            self._refused([*base, *opts])
+            self.assertFalse(output.exists())
+        self.dictionary.write_bytes(b"\xff")
+        self._refused([*base, *self.options])
+        self.assertFalse(output.exists())
+        self.dictionary.write_bytes(b"a" * 9)
+        with patch("scriptorium.compare.MAX_DICTIONARY_BYTES", 8):
+            self._refused([*base, *self.options])
+        self.assertFalse(output.exists())
+        self.dictionary.write_text("кот\n", encoding="utf-8")
+        self._refused(["compare", str(self.source), str(self.report), "--left-kind", "epub",
+                       "--right-kind", "json", *self.options, "--output", str(output)])
+        self.assertFalse(output.exists())
+        output.write_bytes(b"preserve")
+        self._refused([*base, *self.options])
+        self.assertEqual(output.read_bytes(), b"preserve")

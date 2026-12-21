@@ -403,6 +403,8 @@ scriptorium compare analysis.json second-analysis.json --format markdown --outpu
 scriptorium compare --texts first-manuscript.txt second-manuscript.txt --format markdown --output direct-comparison.md
 # Or compare two private unencrypted EPUB editions without intermediate JSON:
 scriptorium compare --epubs translation-a.epub translation-b.epub --format markdown --output translations.md
+# Optional shared dictionary for two raw inputs:
+scriptorium compare --epubs translation-a.epub translation-b.epub --dictionary dictionary.txt --dictionary-profile local-v1 --format markdown --output vocabulary.md
 # Or mix local TXT, EPUB and existing analysis JSON inputs explicitly:
 scriptorium compare draft.txt edition.epub --left-kind text --right-kind epub --output mixed.html
 scriptorium compare edition.epub analysis.json --left-kind epub --right-kind json --format markdown --output mixed.md
@@ -431,9 +433,13 @@ is a claim of reproduced FantLab behavior. CSV/JSON retain those fields.
 
 The `--epubs` mode uses the same bounded EPUB 2/3 XHTML-spine extractor and
 29-metric analyzer as the separate `scriptorium epub` command; all four export
-formats match separately analyzing each EPUB as JSON with default (no-dictionary)
-settings and comparing the two reports. For dictionary-enabled EPUB comparisons,
-stage both JSON reports with the same dictionary configuration first.
+formats match separately analyzing each EPUB as JSON with the same settings
+and comparing the two reports. Optional paired `--dictionary` and
+`--dictionary-profile` apply the same bounded UTF-8 dictionary to both raw
+inputs (TXT, EPUB, or a mixed TXT/EPUB pair). Dictionary options are refused
+when either input is saved JSON: analyze separately to choose distinct dictionary
+identities or compare existing reports. Without the options, default bytes are
+unchanged. A shared dictionary is not evidence of FantLab dictionary identity.
 No extracted prose or intermediate JSON is written. Comparison source hashes
 identify **extracted UTF-8 bodies, not EPUB archive bytes**; use
 `scriptorium epub --provenance-output` for archive/body identities. Encryption,

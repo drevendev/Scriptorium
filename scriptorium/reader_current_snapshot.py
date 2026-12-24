@@ -9,11 +9,23 @@ from .reader_profile_snapshot import correct_snapshot
 from .reader_profile_correction import ANNA_SOURCE, ANNA_EVIDENCE
 
 SCHEMA = "scriptorium-ru-reader-v4"
+# The accepted receipt is immutable; its exact length is independently pinned.
+RECEIPT_BYTES = 7413
 RECEIPT_BLOB = "7a6c6fd90f90be42465638017ab4872a54029463"
 RECEIPT_PATH = "benchmarks/fantlab/work270306-current-profile-diagnostic.json"
 RECEIPT_URL = ("https://github.com/drevendev/Scriptorium/blob/"
                "4125133e17882d7fed02d02c88cf51a2813ed92e/" + RECEIPT_PATH)
 DASH = "fantlab.punctuation.dash.per_1000_words"
+
+
+def read_anna_receipt(path: Path) -> bytes:
+    """Read only the exact, bounded regular file accepted by the current Reader."""
+    from .analyze import _read_bounded_regular_file
+
+    raw = _read_bounded_regular_file(path, RECEIPT_BYTES, "current Anna receipt")
+    if len(raw) != RECEIPT_BYTES or git_blob(raw) != RECEIPT_BLOB:
+        raise ValueError("current Anna receipt identity mismatch")
+    return raw
 
 
 def _replace_once(raw: bytes, old: bytes, new: bytes) -> bytes:
@@ -84,6 +96,7 @@ def refresh_anna_snapshot(raw: bytes, receipt: bytes) -> bytes:
 
 def main(argv=None) -> int:
     from .measured_pair import packaged_snapshot, packaged_expanded_snapshot
+    from .analyze import _read_bounded_regular_file
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--receipt", type=Path, required=True,
@@ -95,11 +108,9 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
-        result = refresh_anna_snapshot(raw, args.receipt.read_bytes())
+        result = refresh_anna_snapshot(raw, read_anna_receipt(args.receipt))
         if args.check is not None:
-            with args.check.open("rb") as candidate:
-                matches = candidate.read(len(result) + 1) == result
-            if not matches:
+            if _read_bounded_regular_file(args.check, len(result), "saved snapshot") != result:
                 parser.error("JSON differs from the exact current snapshot replay")
         else:
             with args.output.open("xb") as destination:

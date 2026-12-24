@@ -13,7 +13,7 @@ from .metric_catalog import build_catalog
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .measured_pair_csv import render_csv
 from .reader_profile_snapshot import correct_snapshot
-from .reader_current_snapshot import refresh_anna_snapshot
+from .reader_current_snapshot import read_anna_receipt, refresh_anna_snapshot
 from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
@@ -450,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             builder = build_profile_comparison if args.corrected_profiles else build_comparison
             report = (build_current_comparison(raw, args.left, args.right,
-                                               args.current_anna_receipt.read_bytes())
+                                               read_anna_receipt(args.current_anna_receipt))
                       if args.current_anna_receipt else builder(raw, args.left, args.right))
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else

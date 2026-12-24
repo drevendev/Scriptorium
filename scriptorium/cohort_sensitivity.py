@@ -213,7 +213,8 @@ def main(argv=None):
         else:
             raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
         if args.current_anna_receipt is not None:
-            receipt = build_current_receipt(raw, args.current_anna_receipt.read_bytes())
+            from .reader_current_snapshot import read_anna_receipt
+            receipt = build_current_receipt(raw, read_anna_receipt(args.current_anna_receipt))
         elif args.corrected_profiles:
             receipt = build_corrected_receipt(raw)
         else:

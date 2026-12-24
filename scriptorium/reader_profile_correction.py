@@ -13,6 +13,8 @@ PINNED = {
     "47682a950c44a80d130fb0a38755ad6525a27267": 298,
     "8dd37baec9489195613a4e9617c4d73a0c734a54": 316,
 }
+# Largest accepted immutable input (the expanded catalogue).
+CATALOG_BYTES_LIMIT = 236066
 ANNA_SOURCE = "1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205"
 ANNA_EVIDENCE = (
     "https://github.com/drevendev/Scriptorium/blob/"
@@ -61,15 +63,29 @@ def correct_catalog(raw: bytes) -> bytes:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .analyze import _read_bounded_regular_file
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("."))
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--root", type=Path, help="repository root (default: current directory)")
+    source.add_argument("--catalog", type=Path,
+                        help="exact downloaded historical CSV; variant identified by digest")
     parser.add_argument("--expanded", action="store_true", help="use the expanded Beketova catalogue")
-    parser.add_argument("--output", type=Path, required=True, help="create a new CSV; never overwrite")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="create a new CSV; never overwrite")
+    mode.add_argument("--check", type=Path, help="verify an existing CSV byte-for-byte; never modify")
     args = parser.parse_args(argv)
+    if args.catalog is not None and args.expanded:
+        parser.error("--expanded cannot be combined with --catalog; the input digest selects the variant")
     try:
-        corrected = correct_catalog((args.root / (EXPANDED if args.expanded else LEGACY)).read_bytes())
-        with args.output.open("xb") as destination:
-            destination.write(corrected)
+        path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
+        corrected = correct_catalog(_read_bounded_regular_file(path, CATALOG_BYTES_LIMIT, "historical catalogue"))
+        if args.check is not None:
+            if _read_bounded_regular_file(args.check, len(corrected), "saved catalogue") != corrected:
+                parser.error("CSV differs from the exact profile-correction replay")
+        else:
+            with args.output.open("xb") as destination:
+                destination.write(corrected)
     except FileExistsError:
         parser.error("output already exists; choose another filename")
     except (OSError, UnicodeError, ValueError, KeyError, csv.Error):

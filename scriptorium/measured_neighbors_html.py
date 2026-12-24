@@ -116,6 +116,19 @@ def render_html(report):
                        + '</strong>. Top-three membership retained in all folds (ignoring order): <strong>'
                        + _verdict(audit["baseline_top3_membership_retained_in_all_folds"])
                        + '</strong>.</p>' + "".join(folds) + '</section>')
+    if "pool_sensitivity" in report:
+        from .neighbor_pool_sensitivity import summary
+        audit = report["pool_sensitivity"]
+        def edition_name(key):
+            return _name(editions[key]) if key is not None else "NOT_RUN"
+        rows = [(edition_name(f["omitted_key"]), edition_name(f["fixed_first_key"]),
+                 edition_name(f["recomputed_first_key"]), _value(f["max_rank_shift"]), _e(f["status"]))
+                for f in audit["folds"]]
+        sensitivity += ('<section><h2>Catalogue sensitivity</h2><p>' + _e(audit["method"])
+                        + '</p><p>Status: ' + _e(audit["status"]) + '</p><p><strong>'
+                        + _e(summary(audit)) + '</strong></p>'
+                        + (_table("Leave-one-edition-out results", ("Omitted edition", "Fixed-scale first", "Recomputed first", "Max rank shift", "Status"), rows, stacked=True)
+                           if rows else '<p>No eligible folds.</p>') + '</section>')
     provenance = []
     for book in editions.values():
         fields = [("Edition key", book["key"]), ("Edition ID", book["edition_id"]),

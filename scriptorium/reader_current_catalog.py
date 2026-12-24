@@ -9,9 +9,12 @@ import json
 from pathlib import Path
 
 from .reader_profile_correction import ANNA_SOURCE, EXPANDED, LEGACY, correct_catalog, git_blob
-from .reader_current_snapshot import DASH, RECEIPT_BLOB, RECEIPT_URL
+from .reader_current_snapshot import DASH, RECEIPT_BLOB, RECEIPT_URL, read_anna_receipt
+from .analyze import _read_bounded_regular_file
 
 SCHEMA = "scriptorium-ru-metric-catalog-csv-v3"
+# Largest of the two immutable historical inputs; digest validation still applies.
+CATALOG_BYTES_LIMIT = 236066
 EXTRA = ("anna_current_receipt_git_blob_sha1", "anna_current_receipt_url")
 
 
@@ -87,12 +90,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--expanded cannot be combined with --catalog; the input digest selects the variant")
     try:
         path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
-        raw = path.read_bytes()
-        result = current_catalog(raw, args.receipt.read_bytes())
+        raw = _read_bounded_regular_file(path, CATALOG_BYTES_LIMIT, "historical catalogue")
+        result = current_catalog(raw, read_anna_receipt(args.receipt))
         if args.check is not None:
-            with args.check.open("rb") as candidate:
-                matches = candidate.read(len(result) + 1) == result
-            if not matches:
+            if _read_bounded_regular_file(args.check, len(result), "saved catalogue") != result:
                 parser.error("CSV differs from the exact current catalogue replay")
         else:
             with args.output.open("xb") as destination:

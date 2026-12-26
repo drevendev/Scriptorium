@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  compare     Two private JSON reports, --texts or --epubs -> HTML/JSON/CSV/Markdown")
         print("  distinctives Private TXT/EPUB pair or --report saved.json -> source-free lexical contrast")
         print("  lexical-windows  Private TXT/EPUB pair -> contiguous lexical richness (Markdown/JSON/CSV/HTML; --random-baseline)")
-        print("  uasz-dynamics  Private UTF-8 text + dictionary -> exact UASZ-3000 JSON/CSV or HTML chart; --check replays JSON or CSV")
+        print("  uasz-dynamics  Private UTF-8 text/EPUB + dictionary -> exact UASZ-3000 JSON/CSV or HTML chart; --check replays JSON or CSV")
         print("  lexical-richness  Private TXT/EPUB pair -> equal-token expected forms (Markdown/JSON/CSV/HTML)")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
         print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")

@@ -315,6 +315,92 @@ class LexicalContrastTests(unittest.TestCase):
 
 
 
+    def test_explicit_epub_and_mixed_sources_match_extracted_text_all_formats(self):
+        from test_epub import book
+        from scriptorium.epub import extract_epub
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second = root / "left.epub", root / "right.epub"
+            first.write_bytes(book())
+            second.write_bytes(book(chapter2=(
+                '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+                '<p>Другой текст. Другой мир.</p></body></html>'
+            ).encode("utf-8")))
+            left_txt, right_txt = root / "left.txt", root / "right.txt"
+            left_txt.write_bytes(extract_epub(first.read_bytes())[0])
+            right_txt.write_bytes(extract_epub(second.read_bytes())[0])
+            identity = ["--left-edition", "edition-a", "--right-edition", "edition-b"]
+
+            def run(left, right, fmt, kinds=(), extra=()):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(cli.main([
+                        "distinctives", str(left), str(right), *identity, "--format", fmt,
+                        *kinds, *extra,
+                    ]), 0)
+                return out.getvalue()
+
+            for fmt in ("json", "csv", "html", "markdown"):
+                expected = run(left_txt, right_txt, fmt)
+                for left, right, lk, rk in (
+                    (first, second, "epub", "epub"),
+                    (first, right_txt, "epub", "text"),
+                    (left_txt, second, "text", "epub"),
+                    (left_txt, right_txt, "text", "text"),
+                ):
+                    with self.subTest(fmt=fmt, left=lk, right=rk):
+                        kinds = ["--left-kind", lk, "--right-kind", rk]
+                        actual = run(left, right, fmt, kinds)
+                        self.assertEqual(actual, expected)
+                        self.assertNotIn("Первый", actual)
+                        self.assertNotIn("EXCLUDE", actual)
+                        saved = root / "saved"
+                        saved.write_bytes(expected.encode("utf-8"))
+                        self.assertEqual(run(left, right, fmt, kinds,
+                                             ["--check", str(saved)]), "")
+                        self.assertEqual(saved.read_bytes(), expected.encode("utf-8"))
+            # The digest describes the extracted text, not the EPUB container.
+            artifact = json.loads(run(first, second, "json",
+                                      ["--left-kind", "epub", "--right-kind", "epub"]))
+            self.assertEqual(artifact["status"], "COMPARABLE")
+            self.assertFalse(artifact["public_release_ready"])
+            self.assertEqual(artifact["corpus_admission"], "NOT_VERIFIED")
+
+    def test_explicit_source_kinds_refuse_invalid_archives_and_replay_flags(self):
+        from test_epub import book
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            left, right = root / "left.epub", root / "right.txt"
+            left.write_bytes(book())
+            right.write_text("Другой текст.", encoding="utf-8")
+            output = root / "report.json"
+            common = ["distinctives", str(left), str(right),
+                      "--left-edition", "a", "--right-edition", "b"]
+            kinds = ["--left-kind", "epub", "--right-kind", "text"]
+
+            def refuse(args):
+                with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as exc:
+                    cli.main(args)
+                self.assertEqual(exc.exception.code, 2)
+                self.assertNotIn(str(root), err.getvalue())
+                self.assertFalse(output.exists())
+
+            for extra in (["--left-kind", "epub"], ["--right-kind", "text"],
+                          ["--left-kind", "json", "--right-kind", "text"],
+                          []):  # No suffix-based type inference.
+                refuse(common + extra + ["--output", str(output)])
+            for invalid in (b"not an EPUB", book(missing={"OPS/chapter-1.xhtml"})):
+                left.write_bytes(invalid)
+                refuse(common + kinds + ["--output", str(output)])
+            left.write_bytes(book())
+            saved = root / "saved.json"
+            self.assertEqual(cli.main(common + kinds + ["--output", str(saved)]), 0)
+            for extra in (kinds, kinds[:2], kinds[2:]):
+                refuse(["distinctives", "--report", str(saved), *extra,
+                        "--output", str(output)])
+            self.assertFalse(output.exists())
+
     def test_replay_saved_source_free_json_in_all_formats_without_text_files(self):
         report = contrast("кот " * 8 + "пёс " * 2, "пёс " * 9 + "кот")
         with tempfile.TemporaryDirectory() as tmp:

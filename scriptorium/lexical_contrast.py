@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 
 from .analyze import MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS, _read_bounded_regular_file
+from .epub import MAX_ARCHIVE_BYTES, extract_epub
 from .text import NORMALIZATION_PROFILE, normalize_text
 from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes
 
@@ -320,14 +321,31 @@ def render_lexical_contrast(report: dict[str, object], kind: str = "json") -> st
     return "\n".join(lines)
 
 
+def _read_local_lexical_text(path: Path, kind: str) -> str:
+    """Read an explicitly declared local source; preserve extracted-body identity."""
+    if kind == "text":
+        body = _read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "local text")
+    elif kind == "epub":
+        body, _ = extract_epub(
+            _read_bounded_regular_file(path, MAX_ARCHIVE_BYTES, "EPUB")
+        )
+    else:
+        raise ValueError("unsupported lexical source kind")
+    return body.decode("utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Compare local lexical aggregates without emitting any source words"
+        description="Compare local TXT or EPUB lexical aggregates without emitting any source words"
     )
     parser.add_argument("left", nargs="?", type=Path)
     parser.add_argument("right", nargs="?", type=Path)
     parser.add_argument("--report", type=Path,
                         help="Replay an existing source-free lexical JSON report")
+    parser.add_argument("--left-kind", choices=("text", "epub"),
+                        help="Explicit left source type; requires --right-kind")
+    parser.add_argument("--right-kind", choices=("text", "epub"),
+                        help="Explicit right source type; requires --left-kind")
     parser.add_argument("--left-edition")
     parser.add_argument("--right-edition")
     parser.add_argument("--left-original")
@@ -344,6 +362,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="Verify a saved rendering byte-for-byte; never modify")
     args = parser.parse_args(argv)
     if args.report is None:
+        if (args.left_kind is None) != (args.right_kind is None):
+            parser.error("both --left-kind and --right-kind are required")
         if (args.left is None or args.right is None or
                 args.left_edition is None or args.right_edition is None):
             parser.error("two local files and both edition IDs are required without --report")
@@ -351,9 +371,9 @@ def main(argv: list[str] | None = None) -> int:
           any(value is not None for value in (
               args.left_edition, args.right_edition, args.left_original,
               args.right_original, args.left_translator, args.right_translator,
-              args.left_language, args.right_language,
+              args.left_language, args.right_language, args.left_kind, args.right_kind,
           ))):
-        parser.error("--report cannot be combined with source files or identity flags")
+        parser.error("--report cannot be combined with source files, source kinds or identity flags")
     try:
         if args.report is not None:
             # Reject JSON duplicate keys and non-standard NaN/Infinity before
@@ -379,12 +399,8 @@ def main(argv: list[str] | None = None) -> int:
             if type(result) is not dict:
                 raise ValueError("lexical report must be an object")
         else:
-            left = _read_bounded_regular_file(
-                args.left, MAX_ANALYSIS_BYTES, "left text"
-            ).decode("utf-8")
-            right = _read_bounded_regular_file(
-                args.right, MAX_ANALYSIS_BYTES, "right text"
-            ).decode("utf-8")
+            left = _read_local_lexical_text(args.left, args.left_kind or "text")
+            right = _read_local_lexical_text(args.right, args.right_kind or "text")
             result = build_lexical_contrast(
                 left, right, left_edition_id=args.left_edition,
                 right_edition_id=args.right_edition,

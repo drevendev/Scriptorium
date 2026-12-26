@@ -2,7 +2,7 @@
 
 Status: **private, executable Scriptorium extension** (#562), not FantLab reproduction, a rights clearance, corpus admission, or author attribution.
 
-The `scriptorium distinctives` command compares two **local UTF-8 files** without network access. It returns only numeric aggregates, declared edition/language/translation identities, normalized text digests, exact counts and methodology. It does **not** return word forms, top words, source excerpts, rare-word hashes or per-word frequencies. Input files are never added to the repository or Pages. This is deliberately separate from the 29 compatibility metrics and the existing Reader comparison.
+The `scriptorium distinctives` command compares two **local UTF-8 texts or unencrypted EPUB books** without network access. It returns only numeric aggregates, declared edition/language/translation identities, normalized text digests, exact counts and methodology. It does **not** return word forms, top words, source excerpts, rare-word hashes or per-word frequencies. Input files are never added to the repository or Pages. This is deliberately separate from the 29 compatibility metrics and the existing Reader comparison.
 
 ## Try offline
 
@@ -14,6 +14,26 @@ scriptorium distinctives left.txt right.txt \
   --left-edition edition-A --right-edition edition-B \
   --format json --output private-contrast.json
 ```
+
+## Compare EPUB directly, including mixed TXT/EPUB pairs
+
+```console
+scriptorium distinctives original.epub revision.txt \
+  --left-kind epub --right-kind text \
+  --left-edition edition-A --right-edition edition-B --format html
+```
+
+Declare both source kinds together (`text` or `epub`); use `epub` on both
+sides to compare two books. With neither flag, both inputs remain UTF-8 text,
+regardless of their filenames. The existing bounded EPUB XHTML-spine extractor
+runs entirely locally in memory and rejects invalid or unsupported archives.
+No extracted intermediate file is written. Reports retain the same normalized
+**extracted-body** identity and exact aggregate values as comparing the
+equivalent extracted UTF-8 texts, not a hash of the EPUB archive. To verify an
+archive's extraction provenance separately, use the existing `scriptorium epub`
+command. Use the same source-kind flags for source-based `--check`; saved
+`--report` replay rejects these flags. No new profile, rights or corpus status
+is implied.
 
 ## Verify a saved private rendering
 

@@ -221,6 +221,59 @@ def main():
                                  capture_output=True, timeout=60)
         assert refused.returncode == 2 and target.read_bytes() == original
         assert original.count(b"<meter ") == 3 and b"Not measured" in original
+
+        # Exercise the installed EPUB-to-lexical path using the same synthetic
+        # fixture as source tests. Only temporary local inputs are written.
+        from scriptorium.epub import extract_epub
+        epub_fixture = runpy.run_path(str(repo / "tests/test_epub.py"))["book"]
+        ebook, ebook2 = root / "lexical-left.epub", root / "lexical-right.epub"
+        ebook.write_bytes(epub_fixture())
+        ebook2.write_bytes(epub_fixture(chapter2=(
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+            '<p>Редчайшееслово. Другой мир.</p></body></html>'
+        ).encode("utf-8")))
+        staged_left, staged_right = root / "lexical-left.txt", root / "lexical-right.txt"
+        staged_left.write_bytes(extract_epub(ebook.read_bytes())[0])
+        staged_right.write_bytes(extract_epub(ebook2.read_bytes())[0])
+        cases = (
+            ("distinctives", ("--left-edition", "edition-A", "--right-edition", "edition-B")),
+            ("lexical-richness", ("--sample-size", "2", "--sample-size", "100")),
+            ("lexical-windows", ("--window-size", "2", "--random-baseline", "--dispersion")),
+        )
+        def lexical_run(*args):
+            return subprocess.run([sys.executable, "-I", "-m", "scriptorium", *map(str, args)],
+                                  cwd=root, capture_output=True, timeout=60)
+
+        for command, options in cases:
+            for fmt in ("json", "csv", "html", "markdown"):
+                expected = lexical_run(command, staged_left, staged_right, *options, "--format", fmt)
+                expected.check_returncode()
+                assert expected.stdout
+                for a, b, lk, rk in (
+                    (ebook, ebook2, "epub", "epub"),
+                    (ebook, staged_right, "epub", "text"),
+                    (staged_left, ebook2, "text", "epub"),
+                ):
+                    actual = lexical_run(command, a, b, *options, "--format", fmt,
+                                         "--left-kind", lk, "--right-kind", rk)
+                    actual.check_returncode()
+                    assert actual.stdout == expected.stdout, (command, fmt, lk, rk)
+                    assert not actual.stderr
+                    for private in ("Редчайшееслово", "Первый", "EXCLUDE",
+                                    ebook.name, staged_right.name, str(root)):
+                        assert private.encode("utf-8") not in actual.stdout
+            invalid = root / "invalid.epub"
+            invalid.write_bytes(b"not an EPUB")
+            for bad_args in (
+                (invalid, staged_right, "--left-kind", "epub", "--right-kind", "text"),
+                (ebook, staged_right, "--left-kind", "epub"),
+            ):
+                target = root / (command + "-refused.json")
+                refused = lexical_run(command, *bad_args, *options,
+                                      "--format", "json", "--output", target)
+                assert refused.returncode == 2 and not refused.stdout
+                assert not target.exists() and str(root).encode("utf-8") not in refused.stderr
+        print("Installed EPUB lexical comparisons PASS: 36 mixed-format equivalence checks and six refusals")
         assert "lexical-pairs" in run("--help").stdout
         run("lexical-pairs", "--root", repo, "--check", repo / "assets/lexical-pairs.csv")
         run("lexical-pairs", "--root", repo, "--format", "markdown", "--output", root / "pairs.md")

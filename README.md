@@ -4,6 +4,33 @@
 
 **[Explore the Russian Reader →](https://drevendev.github.io/Scriptorium/)** · [Compare Anna and Grin on current profiles](https://drevendev.github.io/Scriptorium/?current_left=anna&current_right=waves#profile-pair-v3) · [Current metric neighbors (11 editions; all 10 peers per book)](https://drevendev.github.io/Scriptorium/#current-neighbor-preview) · [See the real measured Robinson Crusoe translation](https://drevendev.github.io/Scriptorium/?book=shishmareva#measurements) · [Profile-corrected comparison examples](https://drevendev.github.io/Scriptorium/profile-pair-anna-beketova.html)
 
+### Analyze your own writing in two commands
+
+Python **3.13+**; run from a checkout (no account, telemetry, manuscript upload or runtime API required):
+
+```bash
+python -m pip install .
+scriptorium analyze manuscript.txt --format html --output report.html
+```
+
+Open `report.html` locally; use `--output analysis.json` for a reproducible JSON result. The standalone HTML renderer rejects saved JSON rows that relabel any of its 29 registered metrics' units or definition evidence (for example, punctuation rates mislabelled as percentages); this checks internal declarations, **not** the authenticity of source hashes or FantLab parity. For private text on stdin (without creating a manuscript file):
+
+```bash
+cat manuscript.txt | scriptorium analyze - --format html --output report.html
+```
+
+Only the explicit `-` reads a pipe/redirect, not an interactive terminal. Stdin is limited to 32 MiB, must be UTF-8 and never becomes a corpus upload. The derived report has no source prose; `--output` refuses to overwrite existing output. Avoid piping private results to external services. The analyzer also supports source-free Markdown/CSV, unencrypted EPUB and local pair comparison. **[Commands and examples ↓](#try-your-own-text)** · [EPUB security and limits](docs/PRIVATE_EPUB.md) · [Offline Reader preview](docs/READER_PREVIEW.md).
+
+**Private HTML dialogue chart:** each locally generated HTML report now includes a source-bound, no-JavaScript 0–100% dialogue-character bar alongside its exact numeric table and punctuation chart. The denominator is **non-whitespace characters**, not sentences; the unfilled region is not necessarily narration. Missing values say unavailable rather than drawing a zero bar, and short-excerpt and FantLab-parity caveats remain visible. The metric engine, JSON/CSV contracts and input privacy are unchanged.
+
+### What the numbers do — and do not — mean
+
+Measured counts and rates are **inferred Scriptorium metrics**, not a verified reimplementation of FantLab's hidden algorithms. The original input editions used by FantLab have not been identified, morphology still has documented unknowns, and **M2 parity remains 0/5**. `NOT_RUN` means unavailable, not zero. Short excerpts can be analyzed privately but do not qualify for the ≥300,000-character parity/author-profile corpus. Never assume web availability gives reuse rights; the public Reader stores derived values and provenance, **not book prose**.
+
+This repository serves two different experiences: [branch-root Pages Reader](https://drevendev.github.io/Scriptorium/) and the separately generated local/CI `build/site` Reader. GitHub merges and CI builds alone are **not** independent live-site or mobile-visual verification; current browser `LIVE_VERIFIED` / `VISUAL_VERIFIED` remains **NOT_RUN**. [Full project gates](project/PROJECT_MANIFEST.md) · [Current task state](project/STATE_AND_QUEUE.md) · [Historical Reader release notes](docs/reader-history.md).
+
+## Detailed capabilities and evidence
+
 **[Inspect signed differences between two frozen books →](https://drevendev.github.io/Scriptorium/works/two-full-work-differences/)** — the source-backed comparison now shows seven rate/mean deltas (Verne minus Grin), with explicit percentage-point units and an accessible table. These are descriptive differences, not quality scores or evidence of FantLab parity. The dedicated two-book page reads in Russian (book/translator names, all ten metric labels, seven signed differences and download controls). Every displayed metric now links to its exact Russian methodology definition, and the first-screen navigation opens the 29-metric guide. The underlying canonical JSON/CSV, hashes and scientific statuses stay unchanged. No manuscript text is published.
 
 **[Four-book native N comparison →](https://drevendev.github.io/Scriptorium/n-uncertainty.html#n-three-work)** — accessible, no-JavaScript bars and exact count/rate table across two Tolstoy and two Grin full works. *Road to Nowhere* adds a fourth independently checked pinned `pylem==0.0.18` native witness: 65,072 word tokens; 17,352 N-only (26.67%); 4,469 mixed N (6.87%). The [original CI evidence and SHA-256 receipt](https://github.com/drevendev/Scriptorium/pull/617#issuecomment-7086364319) back a **separate source-free public JSON projection**. N candidate rates are not noun/cardinal assignments, author scores or FantLab parity (M2 0/5). The `n-compare` command below replays only the two Tolstoy receipts; `n-four` replays all four reviewed receipts.
@@ -210,31 +237,6 @@ The report prints individual book values, word-count-weighted author means and *
 **[See the three-author nearest-profile matrix](https://drevendev.github.io/Scriptorium/voice/#triad-matrix-title):** a no-JavaScript 3×3 chart of which author's profile was nearest for each of the six already measured Russian books. Of Grin's two books, neither is nearest Grin; Tolstoy and Dostoevsky each have one self-nearest book. Every cell is a source-checked count out of two, with an accessible table and the six exact distances below. This describes within-sample mismatches, **not** classifier accuracy, author-quality ranks or FantLab parity.
 
 **Six-book falsification check (opt-in):** `scriptorium voice --include-dostoevsky --holdout --format markdown` independently removes each book before computing the three remaining author centroids, then compares the eight unchanged features. With six already frozen books, only **2/6** are nearest their known author (4/6 nearer another author; 0 ties). JSON is available using `--format json` or `--output six-book-holdout.json`; the result carries the snapshot Git blob, all six excluded keys, per-author training books, distances and an explicit `scriptorium-author-rhythm-holdout-v2` scientific boundary. The four-book v1 holdout and ablation outputs do not change; ablation remains deliberately unavailable with `--include-dostoevsky` to prevent accidental in-sample feature selection. This diagnostic is **not** a classifier accuracy estimate, independent external validation, or M3/FantLab completion. The holdout now checks that an imported preview's declared word-weight totals and all eight six-decimal weighted means/deviations agree with its per-work measurements and versioned metric profiles; inconsistent previews are rejected. This is an **internal consistency** gate, not cryptographic authentication of imported values or proof of source identity.
-
-### Analyze your own writing in two commands
-
-Python **3.13+**; run from a checkout (no account, telemetry, manuscript upload or runtime API required):
-
-```bash
-python -m pip install .
-scriptorium analyze manuscript.txt --format html --output report.html
-```
-
-Open `report.html` locally; use `--output analysis.json` for a reproducible JSON result. The standalone HTML renderer rejects saved JSON rows that relabel any of its 29 registered metrics' units or definition evidence (for example, punctuation rates mislabelled as percentages); this checks internal declarations, **not** the authenticity of source hashes or FantLab parity. For private text on stdin (without creating a manuscript file):
-
-```bash
-cat manuscript.txt | scriptorium analyze - --format html --output report.html
-```
-
-Only the explicit `-` reads a pipe/redirect, not an interactive terminal. Stdin is limited to 32 MiB, must be UTF-8 and never becomes a corpus upload. The derived report has no source prose; `--output` refuses to overwrite existing output. Avoid piping private results to external services. The analyzer also supports source-free Markdown/CSV, unencrypted EPUB and local pair comparison. **[Commands and examples ↓](#try-your-own-text)** · [EPUB security and limits](docs/PRIVATE_EPUB.md) · [Offline Reader preview](docs/READER_PREVIEW.md).
-
-**Private HTML dialogue chart:** each locally generated HTML report now includes a source-bound, no-JavaScript 0–100% dialogue-character bar alongside its exact numeric table and punctuation chart. The denominator is **non-whitespace characters**, not sentences; the unfilled region is not necessarily narration. Missing values say unavailable rather than drawing a zero bar, and short-excerpt and FantLab-parity caveats remain visible. The metric engine, JSON/CSV contracts and input privacy are unchanged.
-
-### What the numbers do — and do not — mean
-
-Measured counts and rates are **inferred Scriptorium metrics**, not a verified reimplementation of FantLab's hidden algorithms. The original input editions used by FantLab have not been identified, morphology still has documented unknowns, and **M2 parity remains 0/5**. `NOT_RUN` means unavailable, not zero. Short excerpts can be analyzed privately but do not qualify for the ≥300,000-character parity/author-profile corpus. Never assume web availability gives reuse rights; the public Reader stores derived values and provenance, **not book prose**.
-
-This repository serves two different experiences: [branch-root Pages Reader](https://drevendev.github.io/Scriptorium/) and the separately generated local/CI `build/site` Reader. GitHub merges and CI builds alone are **not** independent live-site or mobile-visual verification; current browser `LIVE_VERIFIED` / `VISUAL_VERIFIED` remains **NOT_RUN**. [Full project gates](project/PROJECT_MANIFEST.md) · [Current task state](project/STATE_AND_QUEUE.md) · [Historical Reader release notes](docs/reader-history.md).
 
 **Offline HTML diagnostic:** `scriptorium n-evidence --root . --format html --output native-n.html` writes a create-only, self-contained and printable source-free report with observed counts, conditional POS/bigram/position intervals, native fixture controls, units and provenance. It never reads or embeds a manuscript, and cannot establish noun/cardinal labels or FantLab parity.
 

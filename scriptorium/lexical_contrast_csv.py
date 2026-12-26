@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import re
+from fractions import Fraction
 from io import StringIO
 from math import isfinite, log
 
@@ -381,12 +382,19 @@ def render_lexical_contrast_csv(report: dict[str, object]) -> str:
             raise ValueError("inconsistent lexical dominance partition")
         # A dominance class with no forms cannot own any observed tokens.
         # These source-independent identities apply even to pre-overlap v1.
-        for count_key, share_key in (
-            ("left_dominant_form_count", "left_dominant_token_share_percent"),
-            ("right_dominant_form_count", "right_dominant_token_share_percent"),
-        ):
-            if aggregate[count_key] == 0 and aggregate[share_key] != 0:
+        for side, witness in (("left", left), ("right", right)):
+            count = aggregate[f"{side}_dominant_form_count"]
+            share = aggregate[f"{side}_dominant_token_share_percent"]
+            if count == 0 and share != 0:
                 raise ValueError("inconsistent lexical dominance token share")
+            # A reported percentage must be the builder's six-place rounding
+            # of an integer number of observed tokens. The nearest integer is
+            # sufficient: rounding is monotone, and each true share is in
+            # the rounding interval centered at the reported percentage.
+            tokens = witness["word_tokens"]
+            numerator = round(Fraction(share) * tokens / 100)
+            if round(100 * numerator / tokens, 6) != share:
+                raise ValueError("unattainable lexical dominance token share")
         # Matching normalized digests identify one empirical distribution.
         # No manuscript bytes are needed to reject contradictory summaries.
         if status == "IDENTICAL_NORMALIZED_TEXT" and (

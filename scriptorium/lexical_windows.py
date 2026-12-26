@@ -214,11 +214,14 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
     import json
     from pathlib import Path
-    from .analyze import MAX_ANALYSIS_BYTES, _read_bounded_regular_file, _write_new
+    from .analyze import _write_new
+    from .lexical_contrast import _read_local_lexical_text
 
-    parser = argparse.ArgumentParser(description="Compare complete contiguous word-token windows privately.")
+    parser = argparse.ArgumentParser(description="Compare complete contiguous word-token windows in local TXT or EPUB privately.")
     parser.add_argument("left", type=Path)
     parser.add_argument("right", type=Path)
+    parser.add_argument("--left-kind", choices=("text", "epub"), help="Explicit left source type; requires --right-kind")
+    parser.add_argument("--right-kind", choices=("text", "epub"), help="Explicit right source type; requires --left-kind")
     parser.add_argument("--window-size", type=int, default=DEFAULT_WINDOW,
                         help="word tokens per complete window (1–100000; default 1000)")
     parser.add_argument("--random-baseline", action="store_true",
@@ -228,11 +231,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
     parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
     args = parser.parse_args(argv)
+    if (args.left_kind is None) != (args.right_kind is None):
+        parser.error("both --left-kind and --right-kind are required")
     if not 1 <= args.window_size <= 100000:
         parser.error("window size must be an integer from 1 to 100000")
     try:
-        texts = [_read_bounded_regular_file(path, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
-                 for path in (args.left, args.right)]
+        texts = [_read_local_lexical_text(path, kind or "text")
+                 for path, kind in ((args.left, args.left_kind), (args.right, args.right_kind))]
         report = build_report(*texts, window_size=args.window_size,
                               include_random_baseline=args.random_baseline, include_dispersion=args.dispersion)
         if args.format == "html":
@@ -251,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     except FileExistsError:
         parser.error("output already exists; choose a different destination")
     except (OSError, UnicodeError, ValueError, TypeError):
-        parser.error("unable to compare inputs: check UTF-8 regular files, size and output destination")
+        parser.error("unable to compare inputs: check UTF-8 regular files or EPUB sources, size and output destination")
     return 0
 
 

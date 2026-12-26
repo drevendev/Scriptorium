@@ -14,7 +14,7 @@ from .csv_safety import safe_csv_text, write_csv_stdout
 from .measured_pair import _books, _identity, _observation, packaged_snapshot
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .reader_profile_snapshot import correct_snapshot
-from .reader_current_snapshot import read_anna_receipt, refresh_anna_snapshot
+from .reader_current_snapshot import packaged_anna_receipt, read_anna_receipt, refresh_anna_snapshot
 
 SCHEMA = "scriptorium-measured-neighbors-v2"
 SENSITIVITY_SCHEMA = "scriptorium-measured-neighbors-sensitivity-v1"
@@ -276,8 +276,11 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Rank measured editions with corrected compatible profiles.")
     parser.add_argument("anchor")
     parser.add_argument("--expanded-beketova", action="store_true")
-    parser.add_argument("--current-anna-receipt", type=Path,
-                        help="opt in to exact reviewed current-profile Anna JSON (#817)")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--current-anna-receipt", type=Path,
+                          help="opt in to exact reviewed current-profile Anna JSON (#817)")
+    profiles.add_argument("--bundled-current", action="store_true",
+                          help="use the installed exact #817 receipt; no download")
     sensitivity_mode = parser.add_mutually_exclusive_group()
     sensitivity_mode.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
     sensitivity_mode.add_argument("--pool-sensitivity", action="store_true",
@@ -292,7 +295,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
-        receipt = read_anna_receipt(args.current_anna_receipt) if args.current_anna_receipt else None
+        receipt = (packaged_anna_receipt() if args.bundled_current else
+                   read_anna_receipt(args.current_anna_receipt) if args.current_anna_receipt else None)
         report = build_report(raw, args.anchor, sensitivity=args.sensitivity, anna_receipt=receipt,
                               all_peers=args.all_peers or args.pool_sensitivity)
         if args.pool_sensitivity:

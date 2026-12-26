@@ -13,7 +13,7 @@ from .metric_catalog import build_catalog
 from .reader_snapshot import git_blob, packaged_expanded_snapshot
 from .measured_pair_csv import render_csv
 from .reader_profile_snapshot import correct_snapshot
-from .reader_current_snapshot import read_anna_receipt, refresh_anna_snapshot
+from .reader_current_snapshot import packaged_anna_receipt, read_anna_receipt, refresh_anna_snapshot
 from .csv_safety import write_csv_stdout
 
 SCHEMA = "scriptorium-measured-pair-v1"
@@ -419,10 +419,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("right", nargs="?")
     parser.add_argument("--expanded-beketova", action="store_true",
                         help="use the reviewed 24-field Beketova evidence; default keeps historical snapshot")
-    parser.add_argument("--corrected-profiles", action="store_true",
-                        help="version 2 JSON, HTML, Markdown or CSV with corrected profiles; mixed-profile deltas omitted")
-    parser.add_argument("--current-anna-receipt", type=Path,
-                        help="version 3 report from exact reviewed current-profile Anna JSON (#817)")
+    profiles = parser.add_mutually_exclusive_group()
+    profiles.add_argument("--corrected-profiles", action="store_true",
+                          help="version 2 JSON, HTML, Markdown or CSV with corrected profiles; mixed-profile deltas omitted")
+    profiles.add_argument("--current-anna-receipt", type=Path,
+                          help="version 3 report from exact reviewed current-profile Anna JSON (#817)")
+    profiles.add_argument("--bundled-current", action="store_true",
+                          help="version 3 report using the installed exact #817 receipt; no download")
     parser.add_argument("--list", action="store_true", help="list measured edition keys")
     parser.add_argument("--format", choices=("markdown", "json", "html", "csv"), default="markdown")
     mode = parser.add_mutually_exclusive_group()
@@ -433,8 +436,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--check requires a pair, not --list")
     if args.corrected_profiles and args.list:
         parser.error("--corrected-profiles requires a pair")
-    if args.current_anna_receipt and (args.list or args.corrected_profiles):
-        parser.error("--current-anna-receipt requires a pair and excludes --corrected-profiles")
+    if (args.current_anna_receipt or args.bundled_current) and args.list:
+        parser.error("current profile mode requires a pair, not --list")
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         if args.list:
@@ -449,9 +452,10 @@ def main(argv: list[str] | None = None) -> int:
                                   for b in catalog) + "\n")
         else:
             builder = build_profile_comparison if args.corrected_profiles else build_comparison
-            report = (build_current_comparison(raw, args.left, args.right,
-                                               read_anna_receipt(args.current_anna_receipt))
-                      if args.current_anna_receipt else builder(raw, args.left, args.right))
+            receipt = (packaged_anna_receipt() if args.bundled_current else
+                       read_anna_receipt(args.current_anna_receipt) if args.current_anna_receipt else None)
+            report = (build_current_comparison(raw, args.left, args.right, receipt)
+                      if receipt is not None else builder(raw, args.left, args.right))
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else
                         render_html(report) if args.format == "html" else

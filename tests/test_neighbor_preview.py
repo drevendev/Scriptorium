@@ -16,6 +16,7 @@ class PreviewTests(unittest.TestCase):
         fragment = html[html.index(START):html.index(END) + len(END)] + '\n'
         self.assertEqual(fragment, render_preview(raw))
         self.assertEqual(fragment.count('data-neighbor-anchor='), 11)
+        self.assertNotIn('neighbor-pool-summary', fragment)
         self.assertEqual(fragment.count('<li>'), 30)
         self.assertEqual(fragment.count('Первое место: да;'), 2)
         self.assertEqual(fragment.count('состав тройки: да.'), 1)
@@ -33,6 +34,13 @@ class PreviewTests(unittest.TestCase):
         fragment = html[html.index(CURRENT_START):html.index(CURRENT_END) + len(CURRENT_END)] + '\n'
         self.assertEqual(fragment, render_preview(raw, anna_receipt=receipt))
         self.assertEqual(fragment.count('data-current-neighbor-anchor='), 11)
+        self.assertEqual(fragment.count('class="neighbor-pool-summary"'), 11)
+        # Independent exact-integer ranking controls for the pinned 298-field catalogue.
+        expected = {'anna':[0,9,0,2],'waves':[0,9,0,3],'silver':[1,9,0,3],'karamazov':[0,9,0,2],'hyperboloid':[0,9,0,4],'beketova':[0,9,0,2],'resurrection':[0,9,0,2],'road':[1,9,0,2],'oblomov':[1,9,0,2],'humiliated':[0,9,0,1],'shishmareva':[0,9,0,1]}
+        for key, (changes, ranked, unranked, shift) in expected.items():
+            section = fragment.split(f'data-current-neighbor-anchor="{key}"', 1)[1].split('</section>', 1)[0]
+            self.assertIn(f'Состав каталога: смена лидера {changes} из {ranked}; без рейтинга {unranked}; макс. сдвиг позиции {shift}.', section)
+        self.assertIn('где прежний лидер остаётся и рейтинг вычислим', fragment)
         self.assertEqual(fragment.count('<li>'), 110)
         self.assertEqual(fragment.count('#profile-pair-v3'), 110)
         self.assertEqual(fragment.count('<details class="neighbor-more">'), 11)

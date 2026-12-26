@@ -1269,6 +1269,13 @@ async function main() {
         assert.deepEqual(await anna.locator(":scope > ol li strong").allTextContents(),
           ["0.066010","0.131704","0.143697"]);
         assert.match(await anna.innerText(),/Первое место: да; состав тройки: нет/);
+        assert.equal(await current.locator('.neighbor-pool-summary').count(),11);
+        assert.equal(await anna.locator('.neighbor-pool-summary').innerText(),
+          'Состав каталога: смена лидера 0 из 9; без рейтинга 0; макс. сдвиг позиции 2.');
+        const silver = current.locator('[data-current-neighbor-anchor="silver"] .neighbor-pool-summary');
+        assert.equal(await silver.innerText(),
+          'Состав каталога: смена лидера 1 из 9; без рейтинга 0; макс. сдвиг позиции 3.');
+        assert.equal(await silver.isVisible(),true);
         assert.match(await current.innerText(),/7a6c6fd90f90be42465638017ab4872a54029463/);
         assert.equal(await current.locator('a[href="#corrected-neighbor-preview"]').count(),1);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),

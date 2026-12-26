@@ -3,7 +3,8 @@ import json
 from html import escape
 from urllib.parse import urlencode
 
-from scriptorium.measured_neighbors import build_report
+from scriptorium.measured_neighbors import build_report, _decimal
+from scriptorium.neighbor_pool_sensitivity import add_pool_sensitivity
 from scriptorium.reader_snapshot import LEGACY_BLOB, git_blob
 
 START = '<!-- BEGIN corrected-neighbor-preview -->'
@@ -35,6 +36,8 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
         lines[4] = '<p>Устойчивость: сохраняются ли первое место и состав тройки при исключении любого одного из трёх показателей. Это проверка выбора метрик, а не статистическая уверенность. Все 11 редакций имеют рейтинг: по 10 соседей. Сначала показаны три ближайших; остальные семь можно раскрыть. Повторный анализ «Анны Карениной» на metrics-v4 / punctuation-v2; остальные измерения прежние. Снимок из 298 полей, без расширения Бекетовой. M2: 0/5 · DIAGNOSTIC_ONLY.</p>'
     if current:
         lines.insert(5, "<p>Название соседа открывает актуальное сравнение v3 (29 определений, включая расширенные измерения Бекетовой). Сам рейтинг рассчитан на указанном выше снимке без расширения.</p>")
+    if current:
+        lines.insert(6, '<p>Проверка состава каталога: исключаем по одной из 10 других редакций и пересчитываем диапазоны тех же трёх метрик. Сравниваем с прежним рейтингом оставшихся редакций. Смена лидера учитывается только в проверках, где прежний лидер остаётся и рейтинг вычислим; максимальный сдвиг — по всем вычислимым проверкам, включая исключение лидера. Это не статистическая уверенность.</p>')
     for r in reports:
         a = r['anchor']
         def title(book):
@@ -65,6 +68,14 @@ def render_preview(raw: bytes, *, anna_receipt: bytes | None = None) -> str:
             audit = r['sensitivity']
             lines.append('<p>Первое место: ' + yes(audit['baseline_top1_retained_in_all_folds'])
                          + '; состав тройки: ' + yes(audit['baseline_top3_membership_retained_in_all_folds']) + '.</p>')
+            if current:
+                pool = add_pool_sensitivity(r, _decimal)['pool_sensitivity']
+                shift = pool['max_rank_shift']
+                lines.append('<p class="neighbor-pool-summary">Состав каталога: смена лидера '
+                             + str(pool['winner_preserving_changes']) + ' из '
+                             + str(pool['winner_preserving_ranked_folds']) + '; без рейтинга '
+                             + str(pool['winner_preserving_unranked_folds']) + '; макс. сдвиг позиции '
+                             + (str(shift) if shift is not None else 'NOT_RUN') + '.</p>')
         else:
             raise ValueError('unexpected pinned ranking status')
         lines.append('</section>')

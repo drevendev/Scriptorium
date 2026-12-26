@@ -199,6 +199,8 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--current-anna-receipt", type=Path,
                       help="current eight-work v3 using exact reviewed Anna JSON (#817)")
+    mode.add_argument("--bundled-current", action="store_true",
+                      help="current eight-work v3 using the installed exact #817 receipt; no download")
     mode.add_argument("--corrected-profiles", action="store_true",
                         help="use the pinned same-profile seven-work subset; exclude historical Anna explicitly")
     parser.add_argument("--format", choices=("json", "html"), default="json")
@@ -212,9 +214,11 @@ def main(argv=None):
             snapshot = json.loads(raw)
         else:
             raw, snapshot = _read_json_object(args.snapshot, "source-free snapshot")
-        if args.current_anna_receipt is not None:
-            from .reader_current_snapshot import read_anna_receipt
-            receipt = build_current_receipt(raw, read_anna_receipt(args.current_anna_receipt))
+        if args.current_anna_receipt is not None or args.bundled_current:
+            from .reader_current_snapshot import packaged_anna_receipt, read_anna_receipt
+            evidence = (packaged_anna_receipt() if args.bundled_current else
+                        read_anna_receipt(args.current_anna_receipt))
+            receipt = build_current_receipt(raw, evidence)
         elif args.corrected_profiles:
             receipt = build_corrected_receipt(raw)
         else:

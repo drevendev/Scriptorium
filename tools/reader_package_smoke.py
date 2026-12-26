@@ -123,6 +123,25 @@ def main():
                                          capture_output=True, timeout=60)
                 assert refused.returncode == 2 and target.read_bytes() == changed
         print("Installed measured-pair verification PASS: eight current-profile reports, exact-byte refusals")
+        from scriptorium.reader_current_snapshot import packaged_anna_receipt
+        assert packaged_anna_receipt() == receipt.read_bytes()
+        for command, options, formats in (
+            ("measured-pair", ("anna", "beketova"), ("json", "csv", "html", "markdown")),
+            ("metric-neighbors", ("anna", "--pool-sensitivity"), ("json", "csv", "html", "markdown")),
+            ("cohort-weighting", (), ("json", "html")),
+        ):
+            for kind in formats:
+                prefix = [sys.executable, "-I", "-m", "scriptorium", command, *options, "--format", kind]
+                bundled = subprocess.run([*prefix, "--bundled-current"], cwd=root,
+                                         capture_output=True, check=True, timeout=60)
+                explicit = subprocess.run([*prefix, "--current-anna-receipt", str(receipt)], cwd=root,
+                                          capture_output=True, check=True, timeout=60)
+                assert bundled.stdout and bundled.stdout == explicit.stdout
+                assert not bundled.stderr
+                refused = subprocess.run([*prefix, "--bundled-current", "--current-anna-receipt",
+                                          str(receipt)], cwd=root, capture_output=True, timeout=60)
+                assert refused.returncode == 2 and not refused.stdout
+        print("Installed bundled current receipt PASS: ten exact report matches and ten conflicts refused")
 
         assert "--bundled-snapshot" in run("tags", "--help").stdout
         for variant, data in (("historical", packaged_snapshot()),

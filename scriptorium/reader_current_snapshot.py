@@ -28,6 +28,16 @@ def read_anna_receipt(path: Path) -> bytes:
     return raw
 
 
+def packaged_anna_receipt() -> bytes:
+    """Load the same immutable aggregate evidence from the installed wheel."""
+    from importlib.resources import files
+
+    raw = files("scriptorium").joinpath("data", "anna-current-profile-diagnostic.json").read_bytes()
+    if len(raw) != RECEIPT_BYTES or git_blob(raw) != RECEIPT_BLOB:
+        raise ValueError("bundled current Anna receipt identity mismatch")
+    return raw
+
+
 def _replace_once(raw: bytes, old: bytes, new: bytes) -> bytes:
     if raw.count(old) != 1:
         raise ValueError("unexpected pinned snapshot layout")

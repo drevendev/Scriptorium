@@ -19,6 +19,7 @@ from .analyze import (
     MAX_ANALYSIS_BYTES, MAX_DICTIONARY_BYTES, REPRESENTATIVE_CHARACTERS,
     LocalInputError, _read_bounded_regular_file, _read_bounded_stdin, _write_new, _write_new_with,
 )
+from .epub import EpubError, MAX_ARCHIVE_BYTES, extract_epub
 from .text import NORMALIZATION_PROFILE, normalize_text
 from .vocabulary import _analyze_uasz_dynamics
 
@@ -243,7 +244,9 @@ def _check_csv(report: dict, path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Report inferred UASZ-3000 dynamics locally, without source prose.")
-    parser.add_argument("text", type=Path, help="UTF-8 manuscript or - for piped stdin")
+    parser.add_argument("text", type=Path, help="UTF-8 manuscript, local EPUB, or - for piped UTF-8 stdin")
+    parser.add_argument("--input-kind", choices=("text", "epub"), default="text",
+                        help="Explicit input type; EPUB identity is its extracted UTF-8 body")
     parser.add_argument("--dictionary", type=Path, required=True, help="UTF-8 dictionary, one word per line")
     parser.add_argument("--dictionary-profile", required=True, help="nonempty dictionary identity")
     parser.add_argument("--format", choices=("json", "html", "csv"), default="json")
@@ -253,9 +256,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.check is not None and args.format == "html":
         parser.error("--check requires JSON or CSV format")
+    if args.input_kind == "epub" and str(args.text) == "-":
+        parser.error("EPUB input requires a local regular file; stdin is UTF-8 text only")
     try:
-        raw = (_read_bounded_stdin(MAX_ANALYSIS_BYTES) if str(args.text) == "-" else
-               _read_bounded_regular_file(args.text, MAX_ANALYSIS_BYTES, "manuscript"))
+        if args.input_kind == "epub":
+            raw, _ = extract_epub(
+                _read_bounded_regular_file(args.text, MAX_ARCHIVE_BYTES, "EPUB")
+            )
+        else:
+            raw = (_read_bounded_stdin(MAX_ANALYSIS_BYTES) if str(args.text) == "-" else
+                   _read_bounded_regular_file(args.text, MAX_ANALYSIS_BYTES, "manuscript"))
         words = _read_bounded_regular_file(args.dictionary, MAX_DICTIONARY_BYTES, "dictionary")
         try:
             dictionary = words.decode("utf-8").splitlines()
@@ -302,6 +312,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("report output already exists; choose another destination")
     except LocalInputError as exc:
         parser.error(str(exc))
+    except EpubError:
+        parser.error("invalid or unsupported local EPUB")
     except UnicodeDecodeError:
         parser.error("manuscript must be UTF-8")
     except (OSError, UnicodeError, TypeError, ValueError):

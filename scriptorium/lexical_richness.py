@@ -122,18 +122,23 @@ def render_csv(report: dict) -> str:
 
 
 def main(argv=None) -> int:
-    from .analyze import MAX_ANALYSIS_BYTES, LocalInputError, _read_bounded_regular_file, _write_new
+    from .analyze import LocalInputError, _write_new
+    from .lexical_contrast import _read_local_lexical_text
 
-    parser = argparse.ArgumentParser(description="Compare lexical richness at equal token counts, privately.")
+    parser = argparse.ArgumentParser(description="Compare lexical richness at equal token counts in local TXT or EPUB, privately.")
     parser.add_argument("left", type=Path)
     parser.add_argument("right", type=Path)
+    parser.add_argument("--left-kind", choices=("text", "epub"), help="Explicit left source type; requires --right-kind")
+    parser.add_argument("--right-kind", choices=("text", "epub"), help="Explicit right source type; requires --left-kind")
     parser.add_argument("--sample-size", type=int, action="append")
     parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="markdown")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    if (args.left_kind is None) != (args.right_kind is None):
+        parser.error("both --left-kind and --right-kind are required")
     try:
-        texts = [_read_bounded_regular_file(p, MAX_ANALYSIS_BYTES, "manuscript").decode("utf-8")
-                 for p in (args.left, args.right)]
+        texts = [_read_local_lexical_text(path, kind or "text")
+                 for path, kind in ((args.left, args.left_kind), (args.right, args.right_kind))]
         report = build_report(*texts, sizes=args.sample_size or DEFAULT_SIZES)
         if args.format == "json":
             output = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -157,7 +162,7 @@ def main(argv=None) -> int:
     except FileExistsError:
         parser.error("output already exists; choose a different destination")
     except (OSError, UnicodeError, LocalInputError, ValueError, TypeError):
-        parser.error("unable to compare inputs: check UTF-8 regular files, sample sizes and output destination")
+        parser.error("unable to compare inputs: check UTF-8 regular files or EPUB sources, sample sizes and output destination")
     return 0
 
 

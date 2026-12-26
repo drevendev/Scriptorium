@@ -59,7 +59,9 @@ each eligible form needs at least five tokens, each excluded rare form needs
 at least one (two if shared), and an all-rare pool cannot average more than
 four occurrences per form. Disjoint nonempty type sets require exactly one
 bit of divergence and, when present, zero token-distribution overlap. These
-necessary checks also apply to historical pre-overlap v1 reports; they do not
+necessary checks also apply to historical pre-overlap v1 reports. Dominant-token
+shares must also equal the six-decimal rounded percentage of an integer token
+count using their own witness denominator. These checks do not
 authenticate the underlying distributions. Keep the report private unless
 separately cleared for release.
 

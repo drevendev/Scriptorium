@@ -296,6 +296,21 @@ No external package-registry release or new reuse license is implied.
 
 ## Equal-token lexical richness (separate private extension)
 
+Both `lexical-richness` and `lexical-windows` also accept local unencrypted EPUB
+books directly, including mixed TXT/EPUB pairs:
+
+```console
+scriptorium lexical-richness book.epub revision.txt --left-kind epub --right-kind text --sample-size 1000 --format html
+scriptorium lexical-windows book.epub other.epub --left-kind epub --right-kind epub --window-size 1000 --random-baseline --dispersion --format html
+```
+
+Declare both kinds together (`text` or `epub`); omitting both retains UTF-8 text
+input regardless of the filename. The same bounded local extractor as `distinctives`
+reads EPUB spine text in memory. All four report formats retain extracted-body
+normalization/digests and match equivalent TXT inputs byte-for-byte, not archive
+identity. For archive provenance use `scriptorium epub` separately. No intermediate
+text is written; existing scientific and privacy boundaries are unchanged.
+
 Raw distinct-form totals generally increase with text length. To compare the
 expected number of observed surface forms at the same token count, use the
 installed Reader command (the original `python -m scriptorium.lexical_richness`
@@ -449,8 +464,8 @@ or FantLab dictionary-filtered UASZ. Short inputs are explicitly marked
 as below the 300,000-character corpus floor. Even longer private inputs
 remain unverified for admission and publication.
 
-Both inputs must be local UTF-8 regular files (no symlinks), within the existing
-32 MiB per-input analysis limit. The optional output path is create-only;
+Both inputs must be local regular UTF-8 text or explicitly declared unencrypted EPUB
+files (no symlinks), within the existing 32 MiB input/body limits and EPUB extraction bounds. The optional output path is create-only;
 otherwise the report goes to standard output. CSV uses a fixed UTF-8 header and two rows (left/right), with pair metadata repeated; optional dispersion and random-baseline columns stay empty when not requested, and random_baseline_status is NOT_REQUESTED. Missing observations are empty, measured zero is numeric, and profiles, hashes and privacy boundaries accompany the values. Import hash and exact integer moment columns as text to avoid spreadsheet rounding. JSON, Markdown, CSV and standalone HTML include
 aggregates and normalized hashes, not manuscript prose. Open the HTML locally
 in a browser: it shows both means on a shared zero-to-window-size scale, all

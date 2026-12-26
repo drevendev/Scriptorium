@@ -394,8 +394,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--corrected-profiles", action="store_true",
                         help="compare only Grin and Dostoevsky with compatible corrected profiles (v3); "
                              "the historical Tolstoy group mixes profiles")
-    parser.add_argument("--current-anna-receipt", type=Path,
-                        help="restore Tolstoy with the exact reviewed #817 receipt (three-author v4)")
+    receipt_mode = parser.add_mutually_exclusive_group()
+    receipt_mode.add_argument("--current-anna-receipt", type=Path,
+                              help="restore Tolstoy with the exact reviewed #817 receipt (three-author v4)")
+    receipt_mode.add_argument("--bundled-current", action="store_true",
+                              help="use the same verified current receipt from the installed Reader")
     parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="json")
     analysis_group = parser.add_mutually_exclusive_group()
     analysis_group.add_argument("--holdout", action="store_true",
@@ -406,13 +409,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     group.add_argument("--output", type=Path, help="create a new derived report; never overwrite")
     group.add_argument("--check", type=Path, help="verify an existing JSON artifact")
     args = parser.parse_args(argv)
-    if args.current_anna_receipt is not None and (
+    current = args.bundled_current or args.current_anna_receipt is not None
+    if current and (
             args.corrected_profiles or args.include_dostoevsky or args.holdout or args.ablate):
-        parser.error("--current-anna-receipt is a separate three-author descriptive preview")
+        parser.error("current receipt mode is a separate three-author descriptive preview")
     if args.corrected_profiles and (args.include_dostoevsky or args.holdout or args.ablate):
         parser.error("--corrected-profiles is a separate descriptive preview; no holdout or ablation")
-    if args.format == "html" and args.current_anna_receipt is None:
-        parser.error("HTML requires --current-anna-receipt")
+    if args.format == "html" and not current:
+        parser.error("HTML requires --current-anna-receipt or --bundled-current")
     if args.format == "csv" and not (args.holdout and args.include_dostoevsky):
         parser.error("CSV export requires --include-dostoevsky --holdout")
     if args.check is not None and args.format != "json":
@@ -426,8 +430,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         raw = _read_bounded_regular_file(source, 8 * 1024 * 1024, "snapshot")
         if args.snapshot is None and _git_blob_sha(raw) != _PACKAGED_SOURCE_BLOB_SHA1:
             raise ValueError("bundled source-free snapshot identity drift")
-        if args.current_anna_receipt is not None:
-            receipt = _read_bounded_regular_file(args.current_anna_receipt, 8 * 1024 * 1024, "receipt")
+        if current:
+            from .reader_current_snapshot import packaged_anna_receipt, read_anna_receipt
+            receipt = (packaged_anna_receipt() if args.bundled_current else
+                       read_anna_receipt(args.current_anna_receipt))
             artifact = build_current_preview(raw, receipt)
         elif args.corrected_profiles:
             artifact = build_corrected_preview(raw)
@@ -442,7 +448,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             actual = json.loads(reference.decode("utf-8"), object_pairs_hook=_unique_pairs)
             if artifact != actual:
                 raise ValueError("retained preview differs from source evidence")
-            print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or args.current_anna_receipt is not None
+            print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or current
                   else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
         else:
             if args.holdout:
@@ -465,7 +471,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(rendered, end="")
             else:
                 _write_new(args.output, rendered)
-                print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or args.current_anna_receipt is not None
+                print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or current
                       else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
     except FileExistsError:
         parser.error("derived report already exists; choose another destination")

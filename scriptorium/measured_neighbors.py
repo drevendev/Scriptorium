@@ -185,6 +185,17 @@ def render_markdown(report: dict) -> str:
                   verdict(audit["baseline_top1_retained_in_all_folds"]),
                   "Baseline top-three membership retained in all folds (ignoring order): " +
                   verdict(audit["baseline_top3_membership_retained_in_all_folds"])]
+    if "pool_sensitivity" in report:
+        from .neighbor_pool_sensitivity import summary
+        audit = report["pool_sensitivity"]
+        names = {n["edition"]["key"]: name(n["edition"]) for n in report["neighbors"]}
+        lines += ["", "## Catalogue sensitivity", "", audit["method"], "", "Status: " + audit["status"],
+                  summary(audit), "", "| Omitted edition | Fixed-scale first | Recomputed first | Max rank shift | Status |",
+                  "| --- | --- | --- | ---: | --- |"]
+        for f in audit["folds"]:
+            lines.append("| " + " | ".join([names[f["omitted_key"]], names.get(f["fixed_first_key"], "NOT_RUN"),
+                         names.get(f["recomputed_first_key"], "NOT_RUN"),
+                         str(f["max_rank_shift"]) if f["max_rank_shift"] is not None else "NOT_RUN", f["status"]]) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -267,7 +278,10 @@ def main(argv=None) -> int:
     parser.add_argument("--expanded-beketova", action="store_true")
     parser.add_argument("--current-anna-receipt", type=Path,
                         help="opt in to exact reviewed current-profile Anna JSON (#817)")
-    parser.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
+    sensitivity_mode = parser.add_mutually_exclusive_group()
+    sensitivity_mode.add_argument("--sensitivity", action="store_true", help="show three leave-one-metric-out rankings")
+    sensitivity_mode.add_argument("--pool-sensitivity", action="store_true",
+                                  help="audit leave-one-edition-out rankings (implies all peers)")
     parser.add_argument("--all-peers", action="store_true",
                         help="rank every compatible peer; sensitivity verdicts still use the top three")
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
@@ -280,12 +294,19 @@ def main(argv=None) -> int:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
         receipt = read_anna_receipt(args.current_anna_receipt) if args.current_anna_receipt else None
         report = build_report(raw, args.anchor, sensitivity=args.sensitivity, anna_receipt=receipt,
-                              all_peers=args.all_peers)
+                              all_peers=args.all_peers or args.pool_sensitivity)
+        if args.pool_sensitivity:
+            from .neighbor_pool_sensitivity import add_pool_sensitivity
+            add_pool_sensitivity(report, _decimal)
         if args.format == "html":
             from .measured_neighbors_html import render_html
             output = render_html(report)
         elif args.format == "csv":
-            output = render_csv(report)
+            if args.pool_sensitivity:
+                from .neighbor_pool_sensitivity import render_csv as pool_csv
+                output = pool_csv(report)
+            else:
+                output = render_csv(report)
         else:
             output = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                       if args.format == "json" else render_markdown(report))

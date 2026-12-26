@@ -45,6 +45,16 @@ async function inspect(page, url, expected, label) {
       });
     }
   }
+  const poolAudit = expected.pool_sensitivity;
+  assert.equal(await page.getByRole("heading",{name:"Catalogue sensitivity",exact:true}).count(), poolAudit ? 1 : 0);
+  if (poolAudit && poolAudit.folds.length) {
+    const byKey = new Map(names.map(b=>[b.key,b]));
+    const editionName = key => key === null ? "NOT_RUN" : name(byKey.get(key));
+    wanted.push({caption:"Leave-one-edition-out results",
+      headers:["Omitted edition","Fixed-scale first","Recomputed first","Max rank shift","Status"],
+      rows:poolAudit.folds.map(f=>[editionName(f.omitted_key),editionName(f.fixed_first_key),
+        editionName(f.recomputed_first_key),String(f.max_rank_shift ?? "NOT_RUN"),f.status])});
+  }
   if (expected.ranges) wanted.push({
     caption:"Exact normalization ranges (rational values)",
     headers:["Metric","Minimum","Maximum"],
@@ -58,7 +68,7 @@ async function inspect(page, url, expected, label) {
     assert.deepEqual(await table.locator("tbody tr").evaluateAll(rs=>rs.map(r=>
       Array.from(r.children,c=>c.querySelector(".cell-value")?.textContent ?? c.textContent))),t.rows);
     assert.equal(await table.locator("tbody th[scope=row]").count(),t.rows.length);
-    const stacked = t.caption === wanted[0].caption || t.caption.startsWith("Exact normalization ranges");
+    const stacked = t.caption === wanted[0].caption || t.caption.startsWith("Exact normalization ranges") || t.caption === "Leave-one-edition-out results";
     assert.equal(await table.getAttribute("class"),stacked?"stacked-table":"ranking-table");
     assert.equal(await table.getAttribute("role"),"table");
     if (stacked) {
@@ -113,6 +123,17 @@ async function inspect(page, url, expected, label) {
     assert.ok(mainText.includes("Top-three membership retained in all folds (ignoring order): "+verdict(audit.baseline_top3_membership_retained_in_all_folds)));
     for (const f of audit.folds) assert.ok(mainText.includes("Without "+labels[f.omitted_metric_id]+"Status: "+f.status));
   }
+  if (poolAudit) {
+    const section = page.locator("section").filter({has:page.getByRole("heading",{name:"Catalogue sensitivity",exact:true})});
+    const body = await section.textContent();
+    assert.ok(body.includes(poolAudit.method));
+    assert.ok(body.includes("Status: "+poolAudit.status));
+    assert.ok(body.includes("First-neighbor changes when the original winner survives: "+
+      poolAudit.winner_preserving_changes+" / "+poolAudit.winner_preserving_ranked_folds+" ranked folds; "+
+      poolAudit.winner_preserving_unranked_folds+" unranked winner-preserving folds. Maximum rank shift: "+
+      (poolAudit.max_rank_shift ?? "NOT_RUN")+"."));
+    if (!poolAudit.folds.length) assert.ok(body.includes("No eligible folds."));
+  }
   assert.equal(await page.locator("script,link,img,iframe,object,embed,form,[href],[src]").count(),0);
   const details = page.locator("details");
   assert.equal(await details.count(),1);
@@ -166,7 +187,10 @@ async function main() {
       ["waves-expanded-all",["waves","--sensitivity","--expanded-beketova","--all-peers"]],
       ["anna-all",["anna","--sensitivity","--all-peers"]],
       ["anna-current-all",["anna","--sensitivity","--current-anna-receipt",annaReceipt,"--all-peers"]],
-      ["anna-current-expanded-all",["anna","--sensitivity","--expanded-beketova","--current-anna-receipt",annaReceipt,"--all-peers"]]
+      ["anna-current-expanded-all",["anna","--sensitivity","--expanded-beketova","--current-anna-receipt",annaReceipt,"--all-peers"]],
+      ["pool-waves",["waves","--pool-sensitivity"]],
+      ["pool-anna-current-expanded",["anna","--pool-sensitivity","--expanded-beketova","--current-anna-receipt",annaReceipt]],
+      ["pool-anna-historical",["anna","--pool-sensitivity"]]
     ]) {
       const expected=JSON.parse(execFileSync("python",[...cli,...args,"--format","json"],
         {cwd:root,encoding:"utf8"}));
@@ -190,6 +214,21 @@ async function main() {
           assert.equal(fold.neighbors.length,count);
           assert.deepEqual(fold.neighbors.slice(0,3),baseline.sensitivity.folds[i].neighbors);
         }
+      }
+      if(args.includes("--pool-sensitivity")) {
+        assert.equal(expected.rank_scope,"all-compatible-peers");
+        assert.match(expected.schema,/-all-peers-v1-pool-sensitivity-v1$/);
+        assert.equal(expected.sensitivity,undefined);
+        const baseline=JSON.parse(execFileSync("python",[...cli,...args.filter(a=>a!=="--pool-sensitivity"),"--all-peers","--format","json"],
+          {cwd:root,encoding:"utf8"}));
+        assert.deepEqual(expected.neighbors,baseline.neighbors);
+        assert.deepEqual(expected.ranges,baseline.ranges);
+        assert.deepEqual(expected.pool_keys,baseline.pool_keys);
+        const pool=expected.pool_sensitivity;
+        assert.equal(pool.status,historicalAnna?"NOT_RUN":"COMPLETE");
+        assert.deepEqual(pool.folds.map(f=>f.omitted_key),
+          historicalAnna?[]:expected.pool_keys.filter(k=>k!==expected.anchor.key));
+        if(!historicalAnna) assert.equal(pool.folds.filter(f=>f.baseline_winner_removed).length,1);
       }
       if(tag.startsWith("anna-current")) {
         assert.equal(expected.schema,"scriptorium-measured-neighbors-current-sensitivity-v1"+(allPeers?"-all-peers-v1":""));
@@ -215,7 +254,7 @@ async function main() {
         } finally {await page.close();}
       }
     }
-    console.log("Standalone metric-neighbor Chromium PASS: both pinned snapshots, current Anna in both catalogue variants, all-peer and top-three modes, exact ordered rows and omission folds, no-peer and baseline-only states, edition provenance, native keyboard, desktop/mobile/320px/A4, no external requests.");
+    console.log("Standalone metric-neighbor Chromium PASS: both pinned snapshots, current Anna in both catalogue variants, all-peer and top-three modes, exact ordered rows, metric and catalogue omission folds, no-peer and baseline-only states, edition provenance, native keyboard, desktop/mobile/320px/A4, no external requests.");
   } finally {
     if(browser) await browser.close();
     fs.rmSync(temp,{recursive:true,force:true});

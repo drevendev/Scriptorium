@@ -43,6 +43,21 @@ class LexicalContrastTests(unittest.TestCase):
         self.assertNotIn(left.strip(), render_lexical_contrast(result, "markdown"))
         self.assertIsNone(result["method"]["dictionary_dependency"])
 
+    def test_dominant_token_shares_must_be_attainable_in_all_formats(self):
+        report = contrast("кот " * 8 + "пёс " * 2, "КОТ " + "пёс " * 9)
+        fractional = contrast("кот " * 5 + "пёс", "пёс " * 6)
+        self.assertEqual(fractional["aggregate"]["left_dominant_token_share_percent"],
+                         83.333333)
+        for kind in ("json", "csv", "html", "markdown"):
+            with self.subTest(kind=kind):
+                render_lexical_contrast(report, kind)
+                render_lexical_contrast(fractional, kind)
+                for side, impossible in (("left", 80.000001), ("right", 90.000001)):
+                    forged = json.loads(json.dumps(report))
+                    forged["aggregate"][f"{side}_dominant_token_share_percent"] = impossible
+                    with self.assertRaisesRegex(ValueError, "unattainable lexical dominance"):
+                        render_lexical_contrast(forged, kind)
+
     def test_identical_normalized_text_has_exact_zero_divergence(self):
         result = contrast("Ёж и ёж.", "Ёж и ёж.")
         self.assertEqual(result["status"], "IDENTICAL_NORMALIZED_TEXT")

@@ -372,6 +372,41 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
                 self.assertEqual(exc.exception.code, 2)
             self.assertEqual(output.read_bytes(), original)
 
+    def test_bundled_current_voice_matches_explicit_receipt(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        from io import StringIO
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+
+        explicit = ["--current-anna-receipt", str(ROOT / RECEIPT_PATH)]
+        bundled = ["--bundled-current"]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for fmt in ("json", "markdown", "html"):
+                with self.subTest(format=fmt):
+                    left, right = root / (fmt + "-bundled"), root / (fmt + "-explicit")
+                    with redirect_stdout(StringIO()):
+                        self.assertEqual(voice.main(bundled + ["--format", fmt, "--output", str(left)]), 0)
+                        self.assertEqual(voice.main(explicit + ["--format", fmt, "--output", str(right)]), 0)
+                    self.assertEqual(left.read_bytes(), right.read_bytes())
+            with redirect_stdout(StringIO()) as checked:
+                self.assertEqual(voice.main(bundled + ["--check", str(root / "json-bundled")]), 0)
+            self.assertIn("authors=3; editions=6; fields=24", checked.getvalue())
+            target = root / "refused"
+            for flags in (explicit, ["--corrected-profiles"], ["--include-dostoevsky"],
+                          ["--holdout"], ["--ablate"], ["--format", "csv"]):
+                with self.subTest(flags=flags), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as exc:
+                    voice.main(bundled + flags + ["--output", str(target)])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertFalse(target.exists())
+            with patch("scriptorium.reader_current_snapshot.packaged_anna_receipt",
+                       side_effect=ValueError("bundled current Anna receipt identity mismatch")):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as exc:
+                    voice.main(bundled + ["--output", str(target)])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertFalse(target.exists())
+
     def test_optional_dostoevsky_pair_fails_closed(self):
         keys = {book["key"]: i for i, book in enumerate(self.input["books"])}
         cases = (

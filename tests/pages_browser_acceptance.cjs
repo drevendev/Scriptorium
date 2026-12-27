@@ -1763,6 +1763,18 @@ async function main() {
       }
       assert.ok(await voice.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await currentHoldout.screenshot({path:path.join(output,`voice-current-holdout-${width}.png`),animations:"disabled"});
+      await voice.locator('a[href="#pairing-sensitivity"]').click();
+      const pairing = voice.locator("#pairing-sensitivity");
+      assert.equal(await pairing.locator("tbody tr").count(), 7);
+      assert.deepEqual(await pairing.locator("[data-pairing-count]").evaluateAll(
+        cells => cells.map(cell => Number(cell.dataset.pairingCount))), [4,2,3,3,3,0,0]);
+      assert.match(await pairing.locator('[data-pairing-hits="2"]').innerText(), /настоящие авторы/);
+      const pairingRegion = pairing.locator('[role="region"]');
+      await pairingRegion.focus();
+      assert.equal(await pairingRegion.evaluate(el => el === document.activeElement), true);
+      assert.ok(await pairingRegion.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert.ok(await voice.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await pairing.screenshot({path:path.join(output,`voice-pairing-${width}.png`),animations:"disabled"});
       await voice.locator('a[href="#corrected-voice"]').click();
       const corrected = voice.locator("#corrected-voice");
       assert.equal(await corrected.locator("tbody tr").count(),8);

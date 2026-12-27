@@ -86,6 +86,19 @@ def main():
         assert "40.055538" in html and "0.755769" in html
         assert "<script" not in html
         print("Installed current author preview PASS: six works, JSON replay, Markdown and HTML")
+        for fmt in ("json", "markdown"):
+            explicit_holdout = subprocess.run(voice_command + ["--holdout", "--format", fmt],
+                                               cwd=root, check=True, capture_output=True, timeout=60)
+            bundled_holdout = subprocess.run([sys.executable, "-I", "-m", "scriptorium", "voice",
+                                              "--bundled-current", "--holdout", "--format", fmt],
+                                             cwd=root, check=True, capture_output=True, timeout=60)
+            assert explicit_holdout.stdout == bundled_holdout.stdout
+            if fmt == "json":
+                result = json.loads(bundled_holdout.stdout)
+                assert result["schema_version"] == "scriptorium-author-rhythm-holdout-v3"
+                assert result["summary"]["nearer_to_labelled_author"] == 2
+                assert result["folds"][4]["nearest_author_id"] == "tolstoy"
+        print("Installed current author holdout PASS: six folds, JSON/Markdown bundled equivalence")
         snapshot, curator = root / "tag-snapshot.json", root / "tag-curation.json"
         # Verify the exact current snapshot from the installed module, with no checkout as cwd.
         for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):

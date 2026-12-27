@@ -109,8 +109,11 @@ def main(argv=None) -> int:
     from .analyze import _read_bounded_regular_file
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--receipt", type=Path, required=True,
-                        help="exact reviewed current-profile Anna JSON from #817")
+    receipt = parser.add_mutually_exclusive_group(required=True)
+    receipt.add_argument("--receipt", type=Path,
+                         help="exact reviewed current-profile Anna JSON from #817")
+    receipt.add_argument("--bundled-current", action="store_true",
+                         help="use the exact reviewed receipt included in the installed Reader")
     parser.add_argument("--expanded-beketova", action="store_true")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path, help="create a new JSON file; never overwrite")
@@ -118,7 +121,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         raw = packaged_expanded_snapshot() if args.expanded_beketova else packaged_snapshot()
-        result = refresh_anna_snapshot(raw, read_anna_receipt(args.receipt))
+        evidence = packaged_anna_receipt() if args.bundled_current else read_anna_receipt(args.receipt)
+        result = refresh_anna_snapshot(raw, evidence)
         if args.check is not None:
             if _read_bounded_regular_file(args.check, len(result), "saved snapshot") != result:
                 parser.error("JSON differs from the exact current snapshot replay")

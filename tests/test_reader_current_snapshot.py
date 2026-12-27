@@ -116,6 +116,39 @@ class CurrentAnnaReaderTests(unittest.TestCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 cli.main(["metric-neighbors", "anna", "--current-anna-receipt", str(wrong)])
 
+    def test_bundled_current_export_and_replay(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "snapshot.json"
+            for raw, flags in ((packaged_snapshot(), []),
+                               (packaged_expanded_snapshot(), ["--expanded-beketova"])):
+                with self.subTest(snapshot=git_blob(raw)):
+                    expected = refresh_anna_snapshot(raw, RECEIPT.read_bytes())
+                    valid = ["--bundled-current", *flags]
+                    self.assertEqual(main(valid + ["--output", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(main(valid + ["--check", str(dest)]), 0)
+                    for invalid in (
+                        valid + ["--receipt", str(RECEIPT), "--check", str(dest)],
+                        valid + ["--output", str(dest)],
+                        flags + ["--check", str(dest)],
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(invalid)
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(dest.read_bytes(), expected)
+                    with patch("scriptorium.reader_current_snapshot.packaged_anna_receipt",
+                               return_value=b"{}"):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                            main(valid + ["--check", str(dest)])
+                    self.assertEqual(dest.read_bytes(), expected)
+                    dest.write_bytes(expected + b" ")
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        main(valid + ["--check", str(dest)])
+                    self.assertEqual(dest.read_bytes(), expected + b" ")
+                    dest.unlink()
+
     def test_check_is_byte_exact_read_only_and_bound_to_inputs(self):
         receipt = RECEIPT.read_bytes()
         historical = packaged_snapshot()

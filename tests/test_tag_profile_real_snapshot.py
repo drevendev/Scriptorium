@@ -317,6 +317,63 @@ class TagProfileRealSnapshotTests(unittest.TestCase):
                 self.assertEqual(err.exception.code, 2)
                 self.assertFalse(dest.exists())
 
+    def test_bundled_current_matches_explicit_receipt_and_replays(self):
+        raw, _, curation = inputs()
+        receipt = (Path(__file__).resolve().parents[1] / RECEIPT_PATH).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cur, replay, saved, dest = (root / n for n in
+                                       ("cur.json", "anna.json", "saved.json", "out.json"))
+            cur.write_text(json.dumps(curation), encoding="utf-8")
+            replay.write_bytes(receipt)
+            for variant in ("historical", "expanded"):
+                args = ["--bundled-snapshot", variant, "--curation", str(cur)]
+                explicit = ["--current-anna-receipt", str(replay)]
+                outputs = {fmt: invoke([*args, *explicit, "--format", fmt])
+                           for fmt in ("json", "html", "csv")}
+                saved.write_text(outputs["json"], encoding="utf-8")
+                for fmt, expected in outputs.items():
+                    with self.subTest(variant=variant, fmt=fmt):
+                        self.assertEqual(invoke([*args, "--bundled-current", "--format", fmt]),
+                                         expected)
+                        self.assertEqual(invoke(["--report", str(saved), "--bundled-current",
+                                                 "--format", fmt]), expected)
+                for conflicting in (explicit, ["--corrected-profiles"]):
+                    with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                        invoke([*args, "--bundled-current", *conflicting, "--output", str(dest)])
+                    self.assertEqual(err.exception.code, 2)
+                    self.assertFalse(dest.exists())
+                tampered = json.loads(outputs["json"])
+                tampered["current_snapshot_git_blob_sha1"] = "0" * 40
+                saved.write_text(json.dumps(tampered), encoding="utf-8")
+                for fmt in outputs:
+                    with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                        invoke(["--report", str(saved), "--bundled-current", "--format", fmt,
+                                "--output", str(dest)])
+                    self.assertEqual(err.exception.code, 2)
+                    self.assertFalse(dest.exists())
+            saved.write_text(invoke(["--bundled-snapshot", "historical", "--curation", str(cur)]),
+                             encoding="utf-8")
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                invoke(["--report", str(saved), "--bundled-current", "--output", str(dest)])
+            self.assertEqual(err.exception.code, 2)
+            self.assertFalse(dest.exists())
+
+    def test_bundled_current_refuses_corrupt_receipt(self):
+        from unittest.mock import patch
+        _, _, curation = inputs()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cur, dest = root / "cur.json", root / "out.json"
+            cur.write_text(json.dumps(curation), encoding="utf-8")
+            with patch("scriptorium.reader_current_snapshot.packaged_anna_receipt",
+                       side_effect=ValueError("bundled current Anna receipt identity mismatch")):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+                    invoke(["--bundled-snapshot", "historical", "--curation", str(cur),
+                            "--bundled-current", "--output", str(dest)])
+                self.assertEqual(err.exception.code, 2)
+                self.assertFalse(dest.exists())
+
     def test_bundled_snapshot_refuses_corrupt_resource(self):
         from unittest.mock import patch
         raw, _, curation = inputs()

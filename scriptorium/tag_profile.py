@@ -319,6 +319,8 @@ def main(argv=None):
                       help="v2: correct exact reviewed Reader input; refuse mixed profiles")
     mode.add_argument("--current-anna-receipt", type=Path,
                       help="v3: exact reviewed Anna replay JSON, required for current report replay too")
+    mode.add_argument("--bundled-current", action="store_true",
+                      help="v3: use the same verified current receipt from the installed Reader")
     parser.add_argument("--report", type=Path, help="replay a saved private tag profile JSON; no snapshot or curation required")
     parser.add_argument("--format", choices=("json", "html", "csv"), default="json",
                          help="private derived report format; JSON remains the default")
@@ -331,8 +333,12 @@ def main(argv=None):
     elif (args.snapshot is None and args.bundled_snapshot is None) or args.curation is None:
         parser.error("provide --report or a snapshot and --curation")
     try:
-        anna_receipt = (_read_json_object(args.current_anna_receipt, "current Anna receipt")[0]
-                        if args.current_anna_receipt is not None else None)
+        if args.bundled_current:
+            from .reader_current_snapshot import packaged_anna_receipt
+            anna_receipt = packaged_anna_receipt()
+        else:
+            anna_receipt = (_read_json_object(args.current_anna_receipt, "current Anna receipt")[0]
+                            if args.current_anna_receipt is not None else None)
         if args.report is not None:
             from .tag_profile_html import _validated
             _, result = _read_json_object(args.report, "private tag report")

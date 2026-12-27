@@ -14,6 +14,7 @@ from . import voice_profile as source
 
 VERSION = "scriptorium-author-rhythm-holdout-v1"
 EXTENDED_VERSION = "scriptorium-author-rhythm-holdout-v2"
+CURRENT_VERSION = "scriptorium-author-rhythm-holdout-v3"
 
 
 def _finite(value: object) -> float:
@@ -23,6 +24,16 @@ def _finite(value: object) -> float:
 
 
 def build_holdout(preview: Mapping[str, object]) -> dict[str, object]:
+    """Replay the historical holdout contract without accepting current projections."""
+    return _build_holdout(preview, current=False)
+
+
+def build_current_holdout(raw: bytes, receipt: bytes) -> dict[str, object]:
+    """Run the same frozen method on the exact current-profile evidence."""
+    return _build_holdout(source.build_current_preview(raw, receipt), current=True)
+
+
+def _build_holdout(preview: Mapping[str, object], *, current: bool) -> dict[str, object]:
     """Rebuild each author's centroid without the evaluated book (four or six folds).
 
     Relative distance per feature is 2*abs(x-centroid)/(x+centroid), or 0
@@ -30,10 +41,11 @@ def build_holdout(preview: Mapping[str, object]) -> dict[str, object]:
     scale is not fitted using the held-out book. No held-out work contributes
     to either training centroid or to the feature weighting.
     """
-    expanded = isinstance(preview, dict) and preview.get("schema_version") == source.EXTENDED_VERSION
+    expanded = current or (isinstance(preview, dict) and preview.get("schema_version") == source.EXTENDED_VERSION)
+    versions = (source.CURRENT_VERSION,) if current else (source.VERSION, source.EXTENDED_VERSION)
     selected_authors = source.AUTHORS + (source._DOSTOEVSKY_AUTHOR,) if expanded else source.AUTHORS
     if (not isinstance(preview, dict)
-            or preview.get("schema_version") not in (source.VERSION, source.EXTENDED_VERSION)
+            or preview.get("schema_version") not in versions
             or preview.get("language") != "ru"
             or preview.get("source_snapshot") != "assets/evidence-snapshot.json"
             or not isinstance(preview.get("source_snapshot_git_blob_sha1"), str)
@@ -161,9 +173,9 @@ def build_holdout(preview: Mapping[str, object]) -> dict[str, object]:
             "nearer_to_labelled_author": None if closer is None
                                         else closer == held_out["author_id"],
         })
-    return {
-        "schema_version": EXTENDED_VERSION if expanded else VERSION,
-        "source_preview_version": source.EXTENDED_VERSION if expanded else source.VERSION,
+    result = {
+        "schema_version": CURRENT_VERSION if current else EXTENDED_VERSION if expanded else VERSION,
+        "source_preview_version": source.CURRENT_VERSION if current else source.EXTENDED_VERSION if expanded else source.VERSION,
         "source_snapshot_git_blob_sha1": preview["source_snapshot_git_blob_sha1"],
         "method": {
             "folds": len(observed),
@@ -183,7 +195,8 @@ def build_holdout(preview: Mapping[str, object]) -> dict[str, object]:
             "ties": sum(f["nearer_to_labelled_author"] is None for f in fold_results),
         },
         "scientific_boundary": {
-            "class": ("exploratory_six_work_three_author_within_sample_stress_test"
+            "class": ("exploratory_six_work_three_author_current_profile_stress_test" if current else
+                      "exploratory_six_work_three_author_within_sample_stress_test"
                       if expanded else "exploratory_four_work_within_sample_stress_test"),
             "independent_external_validation": False,
             "m2_source_matched": 0, "m3_accepted": False,
@@ -192,6 +205,11 @@ def build_holdout(preview: Mapping[str, object]) -> dict[str, object]:
         },
         "folds": fold_results,
     }
+    if current:
+        for field in ("current_snapshot_git_blob_sha1", "anna_current_receipt_git_blob_sha1",
+                      "anna_current_receipt_url", "source_metric_profiles"):
+            result[field] = preview[field]
+    return result
 
 
 
@@ -200,9 +218,13 @@ def _render_extended_markdown(result: Mapping[str, object]) -> str:
     boundary = result.get("scientific_boundary")
     authors = source.AUTHORS + (source._DOSTOEVSKY_AUTHOR,)
     author_ids = [aid for aid, _, _ in authors]
-    if (result.get("source_preview_version") != source.EXTENDED_VERSION
+    current = result.get("schema_version") == CURRENT_VERSION
+    expected_preview = source.CURRENT_VERSION if current else source.EXTENDED_VERSION
+    expected_class = ("exploratory_six_work_three_author_current_profile_stress_test" if current else
+                      "exploratory_six_work_three_author_within_sample_stress_test")
+    if (result.get("source_preview_version") != expected_preview
             or not isinstance(boundary, dict)
-            or boundary.get("class") != "exploratory_six_work_three_author_within_sample_stress_test"
+            or boundary.get("class") != expected_class
             or boundary.get("m3_accepted") is not False
             or boundary.get("m2_source_matched") != 0
             or boundary.get("independent_external_validation") is not False
@@ -230,6 +252,23 @@ def _render_extended_markdown(result: Mapping[str, object]) -> str:
         "| Исключённая книга | Известный автор | До Грина | До Толстого | До Достоевского | Ближе к |",
         "| --- | --- | ---: | ---: | ---: | --- |",
     ]
+    if current:
+        from .reader_current_snapshot import RECEIPT_BLOB, RECEIPT_URL
+
+        digest = result.get("current_snapshot_git_blob_sha1")
+        if (result.get("source_snapshot_git_blob_sha1") != source._PACKAGED_SOURCE_BLOB_SHA1
+                or result.get("anna_current_receipt_git_blob_sha1") != RECEIPT_BLOB
+                or result.get("anna_current_receipt_url") != RECEIPT_URL
+                or result.get("source_metric_profiles") != source._SOURCE_PROFILES
+                or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{40}", digest)):
+            raise ValueError("unverified current holdout provenance")
+        lines[0] = "# Scriptorium — шесть проверок на актуальных сопоставимых профилях (v3)"
+        lines[4:4] = [
+            "Использован проверенный повторный расчёт Анны Карениной #817; исторический v2 не изменён.",
+            "",
+            "Актуальный снимок: `" + digest + "`. Подтверждение: `" + RECEIPT_BLOB + "`.",
+            "",
+        ]
     for fold in folds:
         known, closest = fold.get("known_author_id"), fold.get("nearest_author_id")
         if known not in names or (closest is not None and closest not in names):
@@ -265,7 +304,7 @@ def _render_extended_markdown(result: Mapping[str, object]) -> str:
     return "\n".join(lines)
 
 def render_markdown(result: Mapping[str, object]) -> str:
-    if result.get("schema_version") == EXTENDED_VERSION:
+    if result.get("schema_version") in (EXTENDED_VERSION, CURRENT_VERSION):
         return _render_extended_markdown(result)
     if (result.get("schema_version") != VERSION
             or result.get("scientific_boundary", {}).get("m3_accepted") is not False

@@ -99,6 +99,33 @@ class ThreeAuthorReaderTests(unittest.TestCase):
         self.assertIn("M2: 0/5 · M3: открыт", block)
         self.assertIn("scriptorium voice --bundled-current --holdout --format markdown", block)
 
+    def test_pairing_sensitivity_section_replays_exact_current_evidence(self):
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+        from scriptorium.voice_pairing_diagnostic import build_pairing_diagnostic
+        result = build_pairing_diagnostic(self.raw, (ROOT / RECEIPT_PATH).read_bytes())
+        block = self.html.split('id="pairing-sensitivity"', 1)[1].split("</section>", 1)[0]
+        rows = re.findall(r'data-pairing-hits="([0-6])".*?data-pairing-count="([0-9]+)"', block)
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(dict((k, int(v)) for k, v in rows),
+                         result["matching_fold_histogram"])
+        self.assertEqual(sum(int(v) for _, v in rows), result["pairing_count"])
+        for k, v in rows:
+            row = block.split(f'data-pairing-hits="{k}"', 1)[1].split("</tr>", 1)[0]
+            self.assertIn(f'<strong>{v}</strong>', row)
+            self.assertIn(f'width:{int(v) * 25}%', row)
+            self.assertEqual("настоящие авторы" in row, int(k) == result["actual_matching_folds"])
+        self.assertIn(f'{result["strictly_better_pairings"]} из {result["pairing_count"]} группировок лучше', block)
+        self.assertIn(f'{result["equal_pairings_including_actual"]} дают тот же результат', block)
+        for key in ("source_snapshot_git_blob_sha1", "current_snapshot_git_blob_sha1",
+                    "anna_current_receipt_git_blob_sha1"):
+            self.assertIn(result[key], block)
+        self.assertIn('href="#pairing-sensitivity"', self.html)
+        self.assertIn('role="region" tabindex="0" aria-labelledby="pairing-sensitivity-title"', block)
+        self.assertIn("p-value не вычислялось", block)
+        self.assertIn("M2: 0/5 · M3: открыт", block)
+        self.assertIn("python -m scriptorium.voice_pairing_diagnostic", block)
+        self.assertNotIn("<script", block)
+
     def _check_matrix_counts(self, markup):
         cells = re.findall(
             r'data-triad-matrix="(grin|tolstoy|dostoevsky):(grin|tolstoy|dostoevsky)" data-count="([0-9]+)"',

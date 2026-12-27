@@ -411,12 +411,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     current = args.bundled_current or args.current_anna_receipt is not None
     if current and (
-            args.corrected_profiles or args.include_dostoevsky or args.holdout or args.ablate):
-        parser.error("current receipt mode is a separate three-author descriptive preview")
+            args.corrected_profiles or args.include_dostoevsky or args.ablate):
+        parser.error("current receipt mode is a separate three-author preview or holdout")
     if args.corrected_profiles and (args.include_dostoevsky or args.holdout or args.ablate):
         parser.error("--corrected-profiles is a separate descriptive preview; no holdout or ablation")
     if args.format == "html" and not current:
         parser.error("HTML requires --current-anna-receipt or --bundled-current")
+    if args.format == "html" and args.holdout:
+        parser.error("HTML is not supported for current holdout")
     if args.format == "csv" and not (args.holdout and args.include_dostoevsky):
         parser.error("CSV export requires --include-dostoevsky --holdout")
     if args.check is not None and args.format != "json":
@@ -434,7 +436,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             from .reader_current_snapshot import packaged_anna_receipt, read_anna_receipt
             receipt = (packaged_anna_receipt() if args.bundled_current else
                        read_anna_receipt(args.current_anna_receipt))
-            artifact = build_current_preview(raw, receipt)
+            if args.holdout:
+                from .voice_holdout import build_current_holdout
+                artifact = build_current_holdout(raw, receipt)
+            else:
+                artifact = build_current_preview(raw, receipt)
         elif args.corrected_profiles:
             artifact = build_corrected_preview(raw)
         else:
@@ -453,7 +459,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             if args.holdout:
                 from .voice_holdout import build_holdout, render_markdown as render_holdout_markdown, render_csv as render_holdout_csv
-                evaluation = build_holdout(artifact)
+                evaluation = artifact if current else build_holdout(artifact)
                 rendered = (render_holdout_markdown(evaluation) if args.format == "markdown"
                             else render_holdout_csv(evaluation) if args.format == "csv"
                             else render_json(evaluation))
@@ -471,8 +477,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(rendered, end="")
             else:
                 _write_new(args.output, rendered)
-                print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or current
-                      else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
+                if current and args.holdout:
+                    print("VOICE_HOLDOUT=VERIFIED; folds=6; M2=0/5; M3=OPEN")
+                else:
+                    print("VOICE_PREVIEW=VERIFIED; authors=" + ("3; editions=6; fields=24" if args.include_dostoevsky or current
+                          else "2; editions=4; fields=16") + "; M2=0/5; M3=OPEN")
     except FileExistsError:
         parser.error("derived report already exists; choose another destination")
     except (OSError, UnicodeError, ValueError, TypeError, RecursionError, LocalInputError):

@@ -306,7 +306,7 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 voice.main(args + ["--output", str(output)])
             self.assertEqual(output.read_bytes(), original)
-            for option in ("--corrected-profiles", "--include-dostoevsky", "--holdout", "--ablate"):
+            for option in ("--corrected-profiles", "--include-dostoevsky", "--ablate"):
                 with self.assertRaises(SystemExit) as exc:
                     voice.main(args + [option])
                 self.assertEqual(exc.exception.code, 2)
@@ -395,7 +395,7 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
             self.assertIn("authors=3; editions=6; fields=24", checked.getvalue())
             target = root / "refused"
             for flags in (explicit, ["--corrected-profiles"], ["--include-dostoevsky"],
-                          ["--holdout"], ["--ablate"], ["--format", "csv"]):
+                          ["--holdout", "--format", "html"], ["--ablate"], ["--format", "csv"]):
                 with self.subTest(flags=flags), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as exc:
                     voice.main(bundled + flags + ["--output", str(target)])
                 self.assertEqual(exc.exception.code, 2)
@@ -406,6 +406,72 @@ class AuthorRhythmPreviewTests(unittest.TestCase):
                     voice.main(bundled + ["--output", str(target)])
                 self.assertEqual(exc.exception.code, 2)
                 self.assertFalse(target.exists())
+
+    def test_current_profile_holdout_replays_six_folds(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        from io import StringIO
+        from tempfile import TemporaryDirectory
+        from scriptorium import voice_holdout
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH, RECEIPT_BLOB
+
+        raw, receipt = SNAPSHOT.read_bytes(), (ROOT / RECEIPT_PATH).read_bytes()
+        historical = voice_holdout.build_holdout(voice.build_preview(
+            self.input, source_blob_sha1=self.git_sha, include_dostoevsky=True))
+        current = voice_holdout.build_current_holdout(raw, receipt)
+        self.assertEqual(current["schema_version"], voice_holdout.CURRENT_VERSION)
+        self.assertEqual(current["source_preview_version"], voice.CURRENT_VERSION)
+        self.assertEqual(current["anna_current_receipt_git_blob_sha1"], RECEIPT_BLOB)
+        self.assertEqual(current["current_snapshot_git_blob_sha1"],
+                         voice.build_current_preview(raw, receipt)["current_snapshot_git_blob_sha1"])
+        self.assertEqual(current["summary"], historical["summary"])
+        self.assertEqual(current["summary"]["nearer_to_labelled_author"], 2)
+        self.assertEqual(current["summary"]["nearer_to_other_author"], 4)
+        self.assertEqual(current["summary"]["ties"], 0)
+        expected = [(0.224762, 0.103539, 0.193246), (0.224762, 0.215923, 0.202832),
+                    (0.124570, 0.164560, 0.144523), (0.212003, 0.164560, 0.294648),
+                    (0.209207, 0.209186, 0.262534), (0.302948, 0.343446, 0.262534)]
+        for fold, values in zip(current["folds"], expected, strict=True):
+            self.assertEqual(tuple(fold["relative_distances"][a] for a in
+                                   ("grin", "tolstoy", "dostoevsky")), values)
+            self.assertNotIn(fold["held_out_work_key"],
+                             sum(fold["training_work_keys"].values(), []))
+        self.assertEqual(historical["folds"][4]["nearest_author_id"], "grin")
+        self.assertEqual(current["folds"][4]["nearest_author_id"], "tolstoy")
+        self.assertFalse(current["scientific_boundary"]["m3_accepted"])
+        for bad_raw, bad_receipt in ((raw + b" ", receipt), (raw, receipt + b" ")):
+            with self.assertRaises(ValueError):
+                voice_holdout.build_current_holdout(bad_raw, bad_receipt)
+        with self.assertRaises(ValueError):
+            voice_holdout.build_holdout(voice.build_current_preview(raw, receipt))
+        modified = deepcopy(current)
+        modified["anna_current_receipt_git_blob_sha1"] = "0" * 40
+        with self.assertRaises(ValueError):
+            voice_holdout.render_markdown(modified)
+
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / "holdout.json"
+            bundled = ["--bundled-current", "--holdout"]
+            explicit = ["--current-anna-receipt", str(ROOT / RECEIPT_PATH), "--holdout"]
+            for fmt in ("json", "markdown"):
+                results = []
+                for flags in (bundled, explicit):
+                    with redirect_stdout(output := StringIO()):
+                        self.assertEqual(voice.main(flags + ["--format", fmt]), 0)
+                    results.append(output.getvalue())
+                self.assertEqual(*results)
+                if fmt == "json":
+                    self.assertEqual(json.loads(results[0]), current)
+                else:
+                    self.assertIn(RECEIPT_BLOB, results[0])
+            with redirect_stdout(StringIO()):
+                self.assertEqual(voice.main(bundled + ["--output", str(target)]), 0)
+            original = target.read_bytes()
+            for flags in (["--output", str(target)], ["--check", str(target)],
+                          ["--format", "csv"], ["--format", "html"]):
+                with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as exc:
+                    voice.main(bundled + flags)
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(target.read_bytes(), original)
 
     def test_optional_dostoevsky_pair_fails_closed(self):
         keys = {book["key"]: i for i, book in enumerate(self.input["books"])}

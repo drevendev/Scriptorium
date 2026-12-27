@@ -70,6 +70,35 @@ class ThreeAuthorReaderTests(unittest.TestCase):
                 self.assertIn("✓ Свой" if fold["nearer_to_labelled_author"] else "× Другой", row)
 
 
+    def test_current_six_fold_section_replays_exact_compatible_evidence(self):
+        from scriptorium.reader_current_snapshot import RECEIPT_PATH
+        result = voice_holdout.build_current_holdout(
+            self.raw, (ROOT / RECEIPT_PATH).read_bytes())
+        self.assertEqual(result["schema_version"], voice_holdout.CURRENT_VERSION)
+        self.assertEqual(result["summary"], self.report["summary"])
+        block = self.html.split('id="current-holdout"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(block.count('data-current-holdout-key="'), 6)
+        for fold in result["folds"]:
+            key = fold["held_out_work_key"]
+            with self.subTest(key=key):
+                row = (
+                    f'<tr data-current-holdout-key="{key}"><th scope="row">'
+                    + fold["held_out_work_title"] + '</th><td>'
+                    + AUTHORS[fold["known_author_id"]] + '</td>'
+                    + "".join(f'<td>{fold["relative_distances"][a]:.6f}</td>' for a in AUTHORS)
+                    + '<td>' + AUTHORS[fold["nearest_author_id"]] + '</td>'
+                    + ('<td data-outcome="same">✓ Свой</td>' if fold["nearer_to_labelled_author"]
+                       else '<td data-outcome="other">× Другой</td>') + '</tr>')
+                self.assertIn(row, block)
+        for field in ("source_snapshot_git_blob_sha1", "current_snapshot_git_blob_sha1",
+                      "anna_current_receipt_git_blob_sha1"):
+            self.assertIn(result[field], block)
+        self.assertIn('role="region" tabindex="0" aria-labelledby="current-holdout-title"', block)
+        self.assertIn('href="#current-holdout"', self.html)
+        self.assertIn("не независимая внешняя валидация", block)
+        self.assertIn("M2: 0/5 · M3: открыт", block)
+        self.assertIn("scriptorium voice --bundled-current --holdout --format markdown", block)
+
     def _check_matrix_counts(self, markup):
         cells = re.findall(
             r'data-triad-matrix="(grin|tolstoy|dostoevsky):(grin|tolstoy|dostoevsky)" data-count="([0-9]+)"',

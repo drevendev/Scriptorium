@@ -1744,6 +1744,25 @@ async function main() {
     await voice.emulateMedia({reducedMotion:"reduce"});
     for (const width of [1440,390]) {
       await voice.setViewportSize({width,height:844});
+      await voice.locator('a[href="#current-holdout"]').click();
+      const currentHoldout = voice.locator("#current-holdout");
+      assert.equal(await currentHoldout.locator("tbody tr").count(), 6);
+      assert.equal(await currentHoldout.locator('[data-outcome="same"]').count(), 2);
+      assert.equal(await currentHoldout.locator('[data-outcome="other"]').count(), 4);
+      assert.match(await currentHoldout.locator('[data-current-holdout-key="karamazov"]').innerText(), /0\.209186/);
+      const currentRegion = currentHoldout.locator('[role="region"]');
+      await currentRegion.focus();
+      assert.equal(await currentRegion.evaluate(el => el === document.activeElement), true);
+      if (width === 390) {
+        assert.ok(await currentRegion.evaluate(el => {
+          el.scrollLeft = el.scrollWidth;
+          const ok = el.scrollLeft > 0;
+          el.scrollLeft = 0;
+          return ok;
+        }), "Mobile current holdout table must scroll");
+      }
+      assert.ok(await voice.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await currentHoldout.screenshot({path:path.join(output,`voice-current-holdout-${width}.png`),animations:"disabled"});
       await voice.locator('a[href="#corrected-voice"]').click();
       const corrected = voice.locator("#corrected-voice");
       assert.equal(await corrected.locator("tbody tr").count(),8);

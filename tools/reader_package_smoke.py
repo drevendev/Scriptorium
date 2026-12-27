@@ -103,7 +103,39 @@ def main():
             refused = subprocess.run(command + ["--check", str(snapshot_file)], cwd=root,
                                      capture_output=True, timeout=60)
             assert refused.returncode == 2 and snapshot_file.read_bytes() == changed
-        print("Installed current snapshot verification PASS: both variants and exact-byte refusals")
+            bundled_file = root / f"bundled-current-snapshot-{variant}.json"
+            bundled = [sys.executable, "-I", "-m", "scriptorium.reader_current_snapshot",
+                       "--bundled-current", *flags]
+            subprocess.run(bundled + ["--output", str(bundled_file)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            assert bundled_file.read_bytes() == original
+            subprocess.run(bundled + ["--check", str(bundled_file)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            conflict = subprocess.run(bundled + ["--receipt", str(receipt), "--check", str(bundled_file)],
+                                      cwd=root, capture_output=True, timeout=60)
+            assert conflict.returncode == 2 and bundled_file.read_bytes() == original
+        print("Installed current snapshot verification PASS: both variants, bundled equivalence and exact-byte refusals")
+
+        from scriptorium.reader_profile_correction import LEGACY, EXPANDED
+        for variant, path in (("historical", LEGACY), ("expanded", EXPANDED)):
+            local_csv = root / f"historical-{variant}.csv"
+            local_csv.write_bytes((repo / path).read_bytes())
+            expected_csv = root / f"explicit-current-{variant}.csv"
+            bundled_csv = root / f"bundled-current-{variant}.csv"
+            prefix = [sys.executable, "-I", "-m", "scriptorium.reader_current_catalog",
+                      "--catalog", str(local_csv)]
+            subprocess.run(prefix + ["--receipt", str(receipt), "--output", str(expected_csv)],
+                           cwd=root, check=True, capture_output=True, timeout=60)
+            bundled = prefix + ["--bundled-current"]
+            subprocess.run(bundled + ["--output", str(bundled_csv)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            assert bundled_csv.read_bytes() == expected_csv.read_bytes()
+            subprocess.run(bundled + ["--check", str(bundled_csv)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            conflict = subprocess.run(bundled + ["--receipt", str(receipt), "--check", str(bundled_csv)],
+                                      cwd=root, capture_output=True, timeout=60)
+            assert conflict.returncode == 2 and bundled_csv.read_bytes() == expected_csv.read_bytes()
+        print("Installed current catalogue PASS: both CSV variants, bundled equivalence and conflict refusals")
 
         for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):
             for kind in ("json", "html", "markdown", "csv"):

@@ -9,7 +9,9 @@ import json
 from pathlib import Path
 
 from .reader_profile_correction import ANNA_SOURCE, EXPANDED, LEGACY, correct_catalog, git_blob
-from .reader_current_snapshot import DASH, RECEIPT_BLOB, RECEIPT_URL, read_anna_receipt
+from .reader_current_snapshot import (
+    DASH, RECEIPT_BLOB, RECEIPT_URL, packaged_anna_receipt, read_anna_receipt,
+)
 from .analyze import _read_bounded_regular_file
 
 SCHEMA = "scriptorium-ru-metric-catalog-csv-v3"
@@ -81,7 +83,10 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--root", type=Path, help="repository root (default: current directory)")
     source.add_argument("--catalog", type=Path, help="exact downloaded historical CSV; variant identified by digest")
     parser.add_argument("--expanded", action="store_true", help="use expanded Beketova evidence with repository root")
-    parser.add_argument("--receipt", type=Path, required=True, help="exact reviewed #817 Anna JSON")
+    receipt = parser.add_mutually_exclusive_group(required=True)
+    receipt.add_argument("--receipt", type=Path, help="exact reviewed #817 Anna JSON")
+    receipt.add_argument("--bundled-current", action="store_true",
+                         help="use the exact reviewed receipt included in the installed Reader")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path, help="create a new CSV; never overwrite")
     mode.add_argument("--check", type=Path, help="verify an existing CSV byte-for-byte; never modify")
@@ -91,7 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
         raw = _read_bounded_regular_file(path, CATALOG_BYTES_LIMIT, "historical catalogue")
-        result = current_catalog(raw, read_anna_receipt(args.receipt))
+        evidence = packaged_anna_receipt() if args.bundled_current else read_anna_receipt(args.receipt)
+        result = current_catalog(raw, evidence)
         if args.check is not None:
             if _read_bounded_regular_file(args.check, len(result), "saved catalogue") != result:
                 parser.error("CSV differs from the exact current catalogue replay")

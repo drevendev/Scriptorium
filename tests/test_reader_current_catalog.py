@@ -140,6 +140,44 @@ class CurrentCatalogueTests(unittest.TestCase):
                     self.assertEqual(dest.read_bytes(), expected)
                     dest.unlink()
 
+    def test_bundled_current_with_downloaded_catalogue(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = folder / "historical.csv"
+            dest = folder / "current.csv"
+            for path in (LEGACY, EXPANDED):
+                with self.subTest(path=path):
+                    raw = (ROOT / path).read_bytes()
+                    source.write_bytes(raw)
+                    expected = current_catalog(raw, (ROOT / RECEIPT_PATH).read_bytes())
+                    valid = ["--catalog", str(source), "--bundled-current"]
+                    self.assertEqual(main(valid + ["--output", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(main(valid + ["--check", str(dest)]), 0)
+                    for invalid in (
+                        valid + ["--receipt", str(ROOT / RECEIPT_PATH), "--check", str(dest)],
+                        valid + ["--output", str(dest)],
+                        valid + ["--output", str(source)],
+                        valid + ["--expanded", "--check", str(dest)],
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(invalid)
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(dest.read_bytes(), expected)
+                    with patch("scriptorium.reader_current_catalog.packaged_anna_receipt",
+                               return_value=b"{}"):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                            main(valid + ["--check", str(dest)])
+                    self.assertEqual(source.read_bytes(), raw)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    dest.write_bytes(expected + b" ")
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                        main(valid + ["--check", str(dest)])
+                    self.assertEqual(dest.read_bytes(), expected + b" ")
+                    dest.unlink()
+
     def test_create_only_and_invalid_receipt(self):
         receipt = ROOT / RECEIPT_PATH
         with tempfile.TemporaryDirectory() as directory:

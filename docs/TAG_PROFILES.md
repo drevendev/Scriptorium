@@ -30,17 +30,18 @@ No checkout is needed if the Reader is installed. Replace `--snapshot PATH` with
 Git blob; modified installed resources are refused. The curator's local JSON is
 still mandatory, and neither mode creates or authenticates tags or rights.
 
-For current-profile v3, download the exact [reviewed #817 receipt](https://github.com/drevendev/Scriptorium/blob/4125133e17882d7fed02d02c88cf51a2813ed92e/benchmarks/fantlab/work270306-current-profile-diagnostic.json)
-as raw JSON (`anna-replay.json`):
+For current-profile v3, use the installed, digest-checked copy of the exact [reviewed #817 receipt](https://github.com/drevendev/Scriptorium/blob/4125133e17882d7fed02d02c88cf51a2813ed92e/benchmarks/fantlab/work270306-current-profile-diagnostic.json):
 
 ```console
-scriptorium tags --bundled-snapshot historical --curation private-tags.json --current-anna-receipt anna-replay.json --output private-tags-v3.json
-scriptorium tags --report private-tags-v3.json --current-anna-receipt anna-replay.json --format html --output private-tags-v3.html
+scriptorium tags --bundled-snapshot historical --curation private-tags.json --bundled-current --output private-tags-v3.json
+scriptorium tags --report private-tags-v3.json --bundled-current --format html --output private-tags-v3.html
 ```
 
 All three formats reproduce the corresponding explicit-file invocation. The
 bundled selector is exclusive with `--snapshot` and forbidden in report replay.
 V3 always requires the exact receipt and recomputes aggregate statistics on replay.
+Use `--current-anna-receipt PATH` instead for explicit receipt bytes. These two
+receipt options and `--corrected-profiles` are mutually exclusive.
 Historical v1 and corrected v2 remain unchanged; for v2 use `--corrected-profiles`
 instead of the current receipt and keep incompatible groups separate.
 
@@ -83,7 +84,8 @@ scriptorium tags --report private-tag-profiles.json --format csv --output privat
 
 The default JSON format also supports replay. Supply either `--report` or a snapshot
 selector (`--snapshot` or `--bundled-snapshot`) with `--curation`, never both modes.
-Current v3 replay also requires `--current-anna-receipt`. Replay reads only a bounded regular
+Current v3 replay also requires `--bundled-current` or `--current-anna-receipt PATH`.
+Replay reads only a bounded regular
 UTF-8 JSON file, rejects duplicate keys, non-finite constants and malformed report
 structure, and applies the existing report consistency validator even for JSON output.
 A work may appear under several tags with distinct tag evidence, but its edition key,

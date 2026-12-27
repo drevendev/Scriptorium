@@ -166,11 +166,19 @@ def main():
                     replay = root / f"replay-{variant}-{mode}.{kind}"
                     run("tags", "--report", report, *replay_flags, "--format", kind, "--output", replay)
                     assert replay.read_bytes() == bundled.read_bytes(), (variant, mode, kind, "replay")
+                    if mode == "current":
+                        installed = root / f"installed-current-{variant}.{kind}"
+                        installed_replay = root / f"installed-current-replay-{variant}.{kind}"
+                        run("tags", "--bundled-snapshot", variant, "--curation", curator,
+                            "--bundled-current", "--format", kind, "--output", installed)
+                        run("tags", "--report", report, "--bundled-current",
+                            "--format", kind, "--output", installed_replay)
+                        assert installed.read_bytes() == installed_replay.read_bytes() == bundled.read_bytes()
                 parsed = json.loads(report.read_bytes())
                 assert parsed["scientific_boundary"]["public_release_ready"] is False
                 assert parsed["scientific_boundary"]["rights_independently_verified"] is False
                 assert parsed["scientific_boundary"]["m2_source_matched"] == 0
-        print("Installed private tags PASS: 18 byte-identical explicit/bundled exports and 18 saved-report replays; test-only curation")
+        print("Installed private tags PASS: 18 byte-identical explicit/bundled exports, 18 saved-report replays, and 12 bundled-current matches; test-only curation")
 
         assert "lexical-windows" in run("--help").stdout
         left, right = root / "window-left.txt", root / "window-right.txt"

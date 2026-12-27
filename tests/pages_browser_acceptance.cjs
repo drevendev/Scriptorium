@@ -1744,7 +1744,8 @@ async function main() {
     await voice.emulateMedia({reducedMotion:"reduce"});
     for (const width of [1440,390]) {
       await voice.setViewportSize({width,height:844});
-      await voice.locator('a[href="#current-holdout"]').click();
+      await voice.locator('.voice-actions a[href="#current-holdout"]').click();
+      assert.equal(new URL(voice.url()).hash, "#current-holdout");
       const currentHoldout = voice.locator("#current-holdout");
       assert.equal(await currentHoldout.locator("tbody tr").count(), 6);
       assert.equal(await currentHoldout.locator('[data-outcome="same"]').count(), 2);
@@ -1763,7 +1764,24 @@ async function main() {
       }
       assert.ok(await voice.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await currentHoldout.screenshot({path:path.join(output,`voice-current-holdout-${width}.png`),animations:"disabled"});
-      await voice.locator('a[href="#corrected-voice"]').click();
+      await voice.locator('.voice-actions a[href="#pairing-sensitivity"]').click();
+      assert.equal(new URL(voice.url()).hash, "#pairing-sensitivity");
+      const pairing = voice.locator("#pairing-sensitivity");
+      assert.equal(await pairing.locator("tbody tr").count(), 7);
+      assert.deepEqual(await pairing.locator("[data-pairing-count]").evaluateAll(
+        cells => cells.map(cell => Number(cell.dataset.pairingCount))), [4,2,3,3,3,0,0]);
+      assert.match(await pairing.locator('[data-pairing-hits="2"]').innerText(), /настоящие авторы/);
+      const pairingRegion = pairing.locator('[role="region"]');
+      await pairingRegion.focus();
+      assert.equal(await pairingRegion.evaluate(el => el === document.activeElement), true);
+      assert.ok(await pairingRegion.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert.ok(await voice.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await pairing.screenshot({path:path.join(output,`voice-pairing-${width}.png`),animations:"disabled"});
+      // The detail section intentionally links back to the original holdout.
+      await pairing.locator('a[href="#current-holdout"]').click();
+      assert.equal(new URL(voice.url()).hash, "#current-holdout");
+      await voice.locator('.voice-actions a[href="#corrected-voice"]').click();
+      assert.equal(new URL(voice.url()).hash, "#corrected-voice");
       const corrected = voice.locator("#corrected-voice");
       assert.equal(await corrected.locator("tbody tr").count(),8);
       assert.ok(await corrected.locator("#voice-profile-warning").isVisible());

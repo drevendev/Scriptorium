@@ -21,6 +21,9 @@
 .voice-section { padding:2.5rem 0; border-top:1px solid var(--line); }
 .voice-section h2 { font-size:clamp(1.8rem,3.2vw,3rem); margin:.2rem 0 1rem; }
 .voice-section > p { max-width:78ch; color:var(--subtle); }
+#pairing-sensitivity .scroll-table { max-width:44rem; }
+#pairing-sensitivity table { min-width:0; }
+.pairing-count { display:grid; grid-template-columns:1.5rem minmax(0,1fr); align-items:center; gap:.5rem; }
 .voice-note { border-left:5px solid var(--gold); padding:1rem 1.3rem; background:var(--surface); margin:1rem 0 2rem; }
 .voice-note strong { display:block; }
 .metric-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0; list-style:none; gap:1rem; margin:1.8rem 0; }
@@ -152,7 +155,7 @@
 <h1 id="hero-title">Один язык.<br><em>Два авторских ритма.</em></h1>
 <p class="voice-lede">Чем отличаются предложения, диалоги и знаки препинания у Александра Грина и Льва Толстого? Здесь — только результаты анализа настоящих книг, а не оценки «хорошего стиля» или тексты, придуманные нейросетью.</p>
 <div class="voice-meta"><span>2 автора</span><span>4 полных произведения</span><span>8 исторических показателей</span><span>0 заявлений о паритете с FantLab</span></div>
-<div class="voice-actions"><a href="#current-holdout">Актуальная проверка · 2 из 6 ↘</a><a href="current.html">Актуальные профили v4 · три автора ↗</a><a href="#corrected-voice">Сопоставимые профили v3 ↘</a><a href="#charts">Исторические диаграммы ↘</a><a href="#data">Читать сводку ↘</a><a href="#works">Проверить по книгам ↘</a><a href="#ranges">Оценить разброс ↘</a><a href="#holdout">Проверить устойчивость ↘</a><a href="#holdout-three">Проверить на трёх авторах ↘</a><a href="#sensitivity">Проверить влияние признаков ↘</a><a href="../assets/voice-preview.json">Исходные производные данные JSON ↗</a></div>
+<div class="voice-actions"><a href="#current-holdout">Актуальная проверка · 2 из 6 ↘</a><a href="#pairing-sensitivity">Все 15 группировок ↘</a><a href="current.html">Актуальные профили v4 · три автора ↗</a><a href="#corrected-voice">Сопоставимые профили v3 ↘</a><a href="#charts">Исторические диаграммы ↘</a><a href="#data">Читать сводку ↘</a><a href="#works">Проверить по книгам ↘</a><a href="#ranges">Оценить разброс ↘</a><a href="#holdout">Проверить устойчивость ↘</a><a href="#holdout-three">Проверить на трёх авторах ↘</a><a href="#sensitivity">Проверить влияние признаков ↘</a><a href="../assets/voice-preview.json">Исходные производные данные JSON ↗</a></div>
 <div class="voice-note" role="note"><strong>Предварительный описательный срез, не подтверждённый авторский профиль.</strong> Всего две книги каждого автора; результаты зависят от выбранных редакций. Внутренняя стресс-проверка на четырёх книгах дала только 1/4 совпадений; независимой внешней проверки и доверительных интервалов нет. Соответствие методике FantLab не доказано. <b>M2: 0/5 · M3: открыт.</b></div>
 </section>
 <section class="voice-section" id="current-holdout" aria-labelledby="current-holdout-title">
@@ -169,6 +172,23 @@
 </tbody></table></div>
 <p>После повторного расчёта «Анны Карениной» ближайший профиль «Братьев Карамазовых» сменился с Грина на Толстого; разница двух расстояний всего 0.000021 по отображаемым значениям. Это иллюстрация чувствительности метода, не основание подбирать признаки на этих же книгах.</p>
 <p><a href="current.html#compare">Актуальные профили и источники шести книг</a> · <a href="#holdout-three">Историческая проверка v2 (без изменений)</a>. Воспроизвести офлайн: <code>scriptorium voice --bundled-current --holdout --format markdown</code> или <code>--format json</code>.</p>
+<p>Исторический снимок: <code>a84986fd72ad616006b8ce179d1653e5ecf13729</code>; актуальный: <code>7b3409ed4a4f025031aadc7820b2b723e808b7e3</code>; подтверждение #817: <code>7a6c6fd90f90be42465638017ab4872a54029463</code>. Только производные измерения, без исходных текстов.</p>
+</section>
+<section class="voice-section" id="pairing-sensitivity" aria-labelledby="pairing-sensitivity-title">
+<p class="eyebrow">ПРОВЕРКА УСТОЙЧИВОСТИ / BALANCED PAIRINGS V1</p><h2 id="pairing-sensitivity-title">Случайные пары не нужны, чтобы увидеть ограничение.</h2>
+<p class="voice-note" role="note"><strong>6 из 15 группировок лучше настоящей авторской группировки; 3 дают тот же результат, включая настоящую.</strong> Это описательная проверка на фиксированных шести книгах, не тест статистической значимости. Обменность книг не установлена; p-value не вычислялось. Независимой внешней проверки нет. M2: 0/5 · M3: открыт.</p>
+<p>Перебираем все 15 способов разбить те же шесть книг на три неименованные пары. В каждом из 90 испытаний исключаем одну книгу из центров, сохраняем восемь признаков, веса по числу слов и правило ничьей. Считаем совпадения с условной парой, а не угадываем настоящего автора.</p>
+<div class="scroll-table" role="region" tabindex="0" aria-labelledby="pairing-sensitivity-title"><table><caption>Распределение 15 группировок; шкала полос: 0–4 группировки</caption><thead><tr><th scope="col">Совпадения из шести</th><th scope="col">Число группировок</th></tr></thead><tbody>
+<tr data-pairing-hits="0"><th scope="row">0 из 6</th><td data-pairing-count="4"><span class="pairing-count"><strong>4</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:100%"></span></span></span></td></tr>
+<tr data-pairing-hits="1"><th scope="row">1 из 6</th><td data-pairing-count="2"><span class="pairing-count"><strong>2</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:50%"></span></span></span></td></tr>
+<tr data-pairing-hits="2"><th scope="row">2 из 6 <strong>· настоящие авторы</strong></th><td data-pairing-count="3"><span class="pairing-count"><strong>3</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill amber" style="width:75%"></span></span></span></td></tr>
+<tr data-pairing-hits="3"><th scope="row">3 из 6</th><td data-pairing-count="3"><span class="pairing-count"><strong>3</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:75%"></span></span></span></td></tr>
+<tr data-pairing-hits="4"><th scope="row">4 из 6</th><td data-pairing-count="3"><span class="pairing-count"><strong>3</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:75%"></span></span></span></td></tr>
+<tr data-pairing-hits="5"><th scope="row">5 из 6</th><td data-pairing-count="0"><span class="pairing-count"><strong>0</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:0%"></span></span></span></td></tr>
+<tr data-pairing-hits="6"><th scope="row">6 из 6</th><td data-pairing-count="0"><span class="pairing-count"><strong>0</strong><span class="bar-rail" aria-hidden="true"><span class="bar-fill emerald" style="width:0%"></span></span></span></td></tr>
+</tbody></table></div>
+<p>Настоящие авторы: 2 совпадения из 6. Ни одна группировка не достигает 5 или 6 совпадений. Не используйте эти результаты для выбора признаков на тех же книгах или для новых авторских меток.</p>
+<p>Воспроизвести без сети: <code>python -m scriptorium.voice_pairing_diagnostic</code> (JSON). <a href="https://github.com/drevendev/Scriptorium/blob/master/docs/voice-pairing-diagnostic.md">Методика и ограничения</a> · <a href="#current-holdout">Исходная проверка настоящих авторов</a>.</p>
 <p>Исторический снимок: <code>a84986fd72ad616006b8ce179d1653e5ecf13729</code>; актуальный: <code>7b3409ed4a4f025031aadc7820b2b723e808b7e3</code>; подтверждение #817: <code>7a6c6fd90f90be42465638017ab4872a54029463</code>. Только производные измерения, без исходных текстов.</p>
 </section>
 <section class="voice-section" id="corrected-voice" aria-labelledby="corrected-voice-title">

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 799
+STATE_REVISION: 800
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-21
-LAST_RESULT: #865 merged (675c1596); push Reader 50717354065 and Pages 50717354030 succeeded, deploy skipped. Candidate: direct private dictionary comparison for two raw inputs.
+LAST_COMMITTED_RUN_AT: 2026-12-27
+LAST_RESULT: #888 merged (87c52ec3); push Reader 52155701105 and Pages 52155701166 succeeded. #866 is merged; the dictionary comparison is no longer a pending unit. Candidate: public fixed-cohort pairing sensitivity view.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-COMPARE-DICTIONARY
+UNIT_ID: SCRIP-VOICE-PAIRING-READER
 STATUS: PR_CANDIDATE
-BRANCH: feat-compare-dictionary-20261221
-BASE: 675c1596c2580e80c595a3826506780597d8dda5
+BRANCH: feat-voice-pairing-reader
+BASE: 87c52ec361c360345b75e45320e6539d64521a9c
 
-ACCEPTANCE: compare two raw TXT/EPUB inputs with one bounded dictionary/profile; all four formats match staged reports, reject partial options, invalid dictionaries and JSON-containing pairs with dictionary flags, preserve existing outputs and default behavior. No intermediate prose/reports, metric/profile, corpus or Pages promotion. Later exact-head acceptance required.
+ACCEPTANCE: render the exact merged #888 histogram and caveats beside the current holdout, source-bound numeric tests, no-JavaScript static markup, desktop/mobile browser layout and keyboard focus; later acceptance and separate live verification. No metric tuning, corpus or M2/M3 promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Direct private dictionary comparison | Exact four-format staged-report equivalence for raw TXT/EPUB pairs, shared dictionary, safe refusals | Candidate; later exact-head acceptance |
+| P1 | Public fixed-cohort sensitivity view | Exact 15-pairing histogram from #888, accessible Reader presentation and later publication verification | PR candidate |
+| P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

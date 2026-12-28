@@ -33,10 +33,15 @@ def safe_csv_text(value: str) -> str:
     return value
 
 
-def write_csv_stdout(value: str) -> None:
-    """Write serialized CSV bytes without locale encoding or newline conversion."""
+def write_utf8_stdout(value: str) -> None:
+    """Write canonical report bytes without locale encoding or newline conversion."""
     binary = getattr(sys.stdout, "buffer", None)
     if binary is None:
         print(value, end="")
     else:
         binary.write(value.encode("utf-8"))
+
+
+def write_csv_stdout(value: str) -> None:
+    """Preserve the existing CSV output API."""
+    write_utf8_stdout(value)

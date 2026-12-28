@@ -45,7 +45,7 @@ class PunctuationHyphenStreamingTests(unittest.TestCase):
             token.start + i for token in word_tokens(text)
             for i, char in enumerate(token.text) if char == "-"
         )
-        with patch("scriptorium.metrics._iter_word_tokens",
+        with patch("scriptorium.metrics._iter_word_tokens_normalized",
                    side_effect=AssertionError("unexpected word scan")):
             self.assertEqual(
                 tuple(_iter_token_internal_ascii_hyphen_offsets(text)), expected

@@ -2,6 +2,9 @@
 from itertools import product
 import tracemalloc
 import unittest
+from unittest.mock import patch
+
+from scriptorium import dialogue, metrics, text as text_module
 
 from scriptorium.dialogue import dialogue_spans, narration_spans
 from scriptorium.metrics import _sentence_totals, analyze_deterministic_metrics
@@ -34,6 +37,27 @@ class StreamingSentenceTests(unittest.TestCase):
             for key, spans in groups:
                 expected = sum(len(s.text) for s in spans) / len(spans) if spans else None
                 self.assertEqual(metrics[key]["value"], expected)
+
+    def test_scalar_analysis_normalizes_structure_only_once(self):
+        fixtures = ("", " \r\n\t", "е\u0308!\r\n— Да! — сказал он.\rХвост",
+                    "\u0301а.\u00a0\r\n각?\n— 𐐀-Ⅳ!\u202f",
+                    "Ёж — ёж.\r\n" * 1001)
+        for source in fixtures:
+            with self.subTest(length=len(source)):
+                expected = analyze_deterministic_metrics(source)
+                with patch.object(metrics, "normalize_text", wraps=text_module.normalize_text) as normalize, \
+                     patch.object(text_module, "normalize_text", side_effect=AssertionError("re-normalized structure")), \
+                     patch.object(dialogue, "normalize_text", side_effect=AssertionError("re-normalized paragraph")):
+                    actual = analyze_deterministic_metrics(source)
+                normalize.assert_called_once_with(source)
+                self.assertEqual(actual, expected)
+                normalized = text_module.normalize_text(source)
+                self.assertEqual(tuple(text_module._iter_word_tokens_normalized(normalized)),
+                                 text_module.word_tokens(source))
+                self.assertEqual(tuple(text_module._iter_sentence_spans_normalized(normalized)),
+                                 text_module.sentence_spans(source))
+                self.assertEqual(tuple(dialogue._iter_paragraph_spans_normalized(normalized)),
+                                 dialogue.paragraph_spans(source))
 
     def test_scalar_sentence_totals_do_not_retain_spans(self):
         text = "Да. " * 50000

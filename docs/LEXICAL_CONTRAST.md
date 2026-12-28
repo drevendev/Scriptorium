@@ -306,9 +306,10 @@ scriptorium lexical-windows book.epub other.epub --left-kind epub --right-kind e
 
 Declare both kinds together (`text` or `epub`); omitting both retains UTF-8 text
 input regardless of the filename. The same bounded local extractor as `distinctives`
-reads EPUB spine text in memory. All four report formats retain extracted-body
-normalization/digests and match equivalent TXT inputs byte-for-byte, not archive
-identity. For archive provenance use `scriptorium epub` separately. No intermediate
+reads EPUB spine text in memory. Equivalent TXT and extracted EPUB bodies produce the same report bytes, not archive
+identity. All four `lexical-windows` formats and JSON/CSV/HTML `lexical-richness`
+retain normalized body digests; the historical `lexical-richness` Markdown
+projection contains only its displayed aggregate evidence. For archive provenance use `scriptorium epub` separately. No intermediate
 text is written; existing scientific and privacy boundaries are unchanged.
 
 Raw distinct-form totals generally increase with text length. To compare the
@@ -326,6 +327,21 @@ scriptorium lexical-richness left.txt right.txt --sample-size 1000 --format html
 The CSV is a deterministic UTF-8 table, one row per requested sample size, with six-decimal numeric values, explicit status, profile and whole-text hash/count evidence on each row. Empty numeric cells mean unavailable, not zero. It contains no manuscript text, word forms or input paths. The same create-only output policy and private descriptive limits apply; the CSV is not a corpus admission or a statistical confidence report.
 
 The standalone HTML uses the same freshly computed aggregate report. Each sample size has two labelled meters on a common zero-to-sample-size scale, exact six-decimal table values and an explicit signed delta. Scales differ between sample sizes; missing observations have no meter and are never zero. The report includes input counts, whole-input hashes, profile identifiers and short-text cautions, with responsive and print styling and no scripts or remote resources. Open the new local file in a browser; no network or publication is required. The HTML has the same private, create-only boundary as JSON and CSV.
+
+To replay a previously saved report, repeat the same ordered inputs, input kinds,
+sample sizes and format, replacing `--output` with `--check`:
+
+```console
+scriptorium lexical-richness left.txt right.txt --sample-size 1000 --format html --check richness.html
+```
+
+All four renderers can be checked byte-for-byte, including their final newline.
+Success is silent; changed bytes, missing/nonregular/symlink files and simultaneous
+`--output` are refused. No saved file is modified. JSON, CSV and HTML also bind
+the normalized source fingerprints represented in their bytes. Markdown is a
+historical aggregate-only projection: distinct texts with identical displayed
+statistics can pass. Use JSON, CSV or HTML for normalized-input evidence. None
+of these checks establishes raw EPUB archive identity, rights or FantLab parity.
 
 Profile: `scriptorium-lexical-rarefaction-v1`, separate from the existing
 lexical-contrast report and FantLab metrics. Default sample sizes are 100,

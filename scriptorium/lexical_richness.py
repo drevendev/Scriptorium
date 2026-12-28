@@ -122,7 +122,7 @@ def render_csv(report: dict) -> str:
 
 
 def main(argv=None) -> int:
-    from .analyze import LocalInputError, _write_new
+    from .analyze import LocalInputError, _read_bounded_regular_file, _write_new
     from .lexical_contrast import _read_local_lexical_text
 
     parser = argparse.ArgumentParser(description="Compare lexical richness at equal token counts in local TXT or EPUB, privately.")
@@ -132,7 +132,9 @@ def main(argv=None) -> int:
     parser.add_argument("--right-kind", choices=("text", "epub"), help="Explicit right source type; requires --left-kind")
     parser.add_argument("--sample-size", type=int, action="append")
     parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="markdown")
-    parser.add_argument("--output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    mode.add_argument("--check", type=Path, help="verify exact saved report bytes; Markdown checks aggregates only")
     args = parser.parse_args(argv)
     if (args.left_kind is None) != (args.right_kind is None):
         parser.error("both --left-kind and --right-kind are required")
@@ -150,7 +152,11 @@ def main(argv=None) -> int:
             output = render_html(report)
         else:
             output = render_markdown(report)
-        if args.output is None:
+        if args.check is not None:
+            expected = output.encode("utf-8")
+            if _read_bounded_regular_file(args.check, len(expected), "saved comparison") != expected:
+                parser.error("report differs from the exact lexical-richness replay")
+        elif args.output is None:
             if args.format == "csv":
                 from .csv_safety import write_csv_stdout
 

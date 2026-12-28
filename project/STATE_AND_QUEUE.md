@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 801
+STATE_REVISION: 802
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-28
-LAST_RESULT: #889 merged and LIVE_VERIFIED via hosted Pages (52177177930); #890 merged (d37d52f2), real RVB replay NOT_RUN. Candidate: reject off-grid empirical token-overlap summaries in all private lexical export formats.
+LAST_RESULT: #891 merged at 6e50ace2; candidate removes redundant punctuation normalization and lexical hyphen scan without changing punctuation-v2.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-OVERLAP-LATTICE
+UNIT_ID: SCRIP-PUNCTUATION-SINGLE-PASS
 STATUS: PR_CANDIDATE
-BRANCH: fix-lexical-overlap-lattice
-BASE: d37d52f22c2ce510b0edb625e944fceac90fa678
+BRANCH: perf-punctuation-single-pass
+BASE: 6e50ace22bdca89cc5b5904dd2b71089ca1673c6
 
-ACCEPTANCE: reject empirical token-overlap percentages inconsistent with the two integer token denominators, allowing six-place rounding; accept genuine equal/unequal-length examples and preserve historical reports without token overlap. Four export formats, later exact-head acceptance; no estimator, corpus or M2/M3 change.
+ACCEPTANCE: equivalent punctuation-v2 counts for raw and normalized input, single event scan, no duplicate normalization in scalar punctuation path, preserved standalone lexical offsets, existing Unicode and historical regression checks, later exact-head acceptance. No profile, corpus or parity change.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 private lexical overlap consistency | Empirical integer-grid validation, four export formats and later acceptance | PR candidate |
+| P1 | Single-pass punctuation-v2 | Existing differential oracles, new single-normalization regression and later exact-head acceptance | PR candidate; #891 already merged |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |

@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     import argparse
     import json
     from pathlib import Path
-    from .analyze import _write_new
+    from .analyze import _read_bounded_regular_file, _write_new
     from .lexical_contrast import _read_local_lexical_text
 
     parser = argparse.ArgumentParser(description="Compare complete contiguous word-token windows in local TXT or EPUB privately.")
@@ -229,7 +229,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dispersion", action="store_true",
                         help="include population standard deviation of complete-window counts")
     parser.add_argument("--format", choices=("json", "markdown", "html", "csv"), default="markdown")
-    parser.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path, help="new local destination; never overwrite")
+    mode.add_argument("--check", type=Path, help="verify a saved comparison byte-for-byte; never modify")
     args = parser.parse_args(argv)
     if (args.left_kind is None) != (args.right_kind is None):
         parser.error("both --left-kind and --right-kind are required")
@@ -249,7 +251,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                         if args.format == "json" else render_markdown(report))
-        if args.output is None:
+        if args.check is not None:
+            expected = rendered.encode("utf-8")
+            if _read_bounded_regular_file(args.check, len(expected), "saved comparison") != expected:
+                parser.error("report differs from the exact lexical-windows replay")
+        elif args.output is None:
             print(rendered, end="")
         else:
             _write_new(args.output, rendered)

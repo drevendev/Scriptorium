@@ -53,6 +53,17 @@ class PunctuationHyphenStreamingTests(unittest.TestCase):
             self.assertEqual(punctuation_counts(text)["dash"],
                              normalize_text(text).count("-") - len(expected))
 
+    def test_punctuation_uses_one_normalization_and_no_offset_stream(self):
+        text = "е\u0308-x\r\n— Кто-то - здесь?!"
+        with patch("scriptorium.metrics.normalize_text", wraps=normalize_text) as normalize:
+            with patch("scriptorium.metrics._iter_token_internal_ascii_hyphen_offsets",
+                       side_effect=AssertionError("unexpected duplicate hyphen scan")):
+                counts = punctuation_counts(text)
+        normalize.assert_called_once_with(text)
+        self.assertEqual(counts["dash"], 2)
+        self.assertEqual(counts["question_exclamation"], 1)
+        self.assertEqual(sum(counts.values()), 3)
+
     def test_dense_lexical_hyphens_do_not_require_offset_set(self):
         text = "a-b-c - d?! " * 50000
         tracemalloc.start()

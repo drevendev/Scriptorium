@@ -16,9 +16,15 @@ from .dialogue import (
     DIALOGUE_PROFILE,
     _is_dialogue,
     _iter_author_remarks,
-    _iter_paragraph_spans,
+    _iter_paragraph_spans_normalized,
 )
-from .text import NORMALIZATION_PROFILE, _iter_sentence_spans, _iter_word_tokens, normalize_text
+from .text import (
+    NORMALIZATION_PROFILE,
+    _iter_sentence_spans,
+    _iter_sentence_spans_normalized,
+    _iter_word_tokens_normalized,
+    normalize_text,
+)
 from .vocabulary import VOCABULARY_PROFILE, _analyze_vocabulary_lexemes, normalize_lexeme
 
 
@@ -168,7 +174,7 @@ def analyze_deterministic_metrics(
 
     def counted_lexemes() -> Iterator[str]:
         nonlocal word_count, word_characters
-        for token in _iter_word_tokens(normalized):
+        for token in _iter_word_tokens_normalized(normalized):
             word_count += 1
             word_characters += len(token.text)
             yield normalize_lexeme(token.text)
@@ -178,13 +184,14 @@ def analyze_deterministic_metrics(
         dictionary_words=dictionary_words,
         dictionary_profile=dictionary_profile,
     )
-    sentence_characters, sentence_count = _sentence_totals((normalized,))
+    sentence_characters, sentence_count = _sentence_totals((normalized,), already_normalized=True)
 
     narration_characters = narration_count = 0
     dialogue_sentence_characters = dialogue_count = 0
     dialogue_characters = author_remark_characters = 0
-    for paragraph in _iter_paragraph_spans(normalized):
-        characters, count = _sentence_totals((paragraph.text,))
+    for paragraph in _iter_paragraph_spans_normalized(normalized):
+        # A trimmed substring of the NFC/LF input is already normalized.
+        characters, count = _sentence_totals((paragraph.text,), already_normalized=True)
         if _is_dialogue(paragraph):
             dialogue_sentence_characters += characters
             dialogue_count += count
@@ -341,11 +348,14 @@ def _token_internal_ascii_hyphen_offsets(text: str) -> frozenset[int]:
     return frozenset(_iter_token_internal_ascii_hyphen_offsets(text))
 
 
-def _sentence_totals(texts: Iterable[str]) -> tuple[int, int]:
+def _sentence_totals(
+    texts: Iterable[str], *, already_normalized: bool = False
+) -> tuple[int, int]:
     """Return total sentence characters and count without retaining sentence spans."""
+    spans = _iter_sentence_spans_normalized if already_normalized else _iter_sentence_spans
     total = count = 0
     for text in texts:
-        for sentence in _iter_sentence_spans(text):
+        for sentence in spans(text):
             total += len(sentence.text)
             count += 1
     return total, count

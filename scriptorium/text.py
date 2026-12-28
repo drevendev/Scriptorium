@@ -59,7 +59,11 @@ def word_tokens(text: str) -> tuple[TextSpan, ...]:
 
 def _iter_word_tokens(text: str) -> Iterator[TextSpan]:
     """Share the v1 tokenizer without retaining all spans for aggregate callers."""
-    normalized = normalize_text(text)
+    return _iter_word_tokens_normalized(normalize_text(text))
+
+
+def _iter_word_tokens_normalized(normalized: str) -> Iterator[TextSpan]:
+    """Tokenize text already normalized with text-v1."""
     return (
         TextSpan(match.group(0), match.start(), match.end())
         for match in _WORD_RE.finditer(normalized)
@@ -83,7 +87,11 @@ def sentence_spans(text: str) -> tuple[TextSpan, ...]:
 
 def _iter_sentence_spans(text: str) -> Iterator[TextSpan]:
     """Share text-v1 sentence segmentation with scalar aggregation callers."""
-    normalized = normalize_text(text)
+    yield from _iter_sentence_spans_normalized(normalize_text(text))
+
+
+def _iter_sentence_spans_normalized(normalized: str) -> Iterator[TextSpan]:
+    """Segment an already normalized text-v1 string."""
     cursor = 0
 
     for match in _SENTENCE_END_RE.finditer(normalized):

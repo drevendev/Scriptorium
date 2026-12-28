@@ -27,7 +27,11 @@ def paragraph_spans(text: str) -> tuple[TextSpan, ...]:
 
 def _iter_paragraph_spans(text: str) -> Iterator[TextSpan]:
     """Share the v1 paragraph scanner without collecting spans."""
-    normalized = normalize_text(text)
+    yield from _iter_paragraph_spans_normalized(normalize_text(text))
+
+
+def _iter_paragraph_spans_normalized(normalized: str) -> Iterator[TextSpan]:
+    """Scan nonblank paragraphs in an already normalized text-v1 string."""
     start = 0
 
     while True:
@@ -74,7 +78,7 @@ def author_remark_spans(text: str) -> tuple[TextSpan, ...]:
     normalized = normalize_text(text)
     return tuple(
         remark
-        for paragraph in _iter_paragraph_spans(normalized)
+        for paragraph in _iter_paragraph_spans_normalized(normalized)
         if _is_dialogue(paragraph)
         for remark in _iter_author_remarks(normalized, paragraph)
     )

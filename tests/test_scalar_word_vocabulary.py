@@ -17,7 +17,7 @@ class SharedScalarTokenPassTests(unittest.TestCase):
                     tokens = word_tokens(text)
                     if dictionary is not None:
                         kwargs["dictionary_words"] = iter(dictionary)
-                    with patch.object(metrics, "_iter_word_tokens", wraps=metrics._iter_word_tokens) as shared, \
+                    with patch.object(metrics, "_iter_word_tokens_normalized", wraps=metrics._iter_word_tokens_normalized) as shared, \
                          patch.object(vocabulary, "_iter_word_tokens", side_effect=AssertionError("second vocabulary token pass")):
                         actual = metrics.analyze_deterministic_metrics(text, **kwargs)
                     # Punctuation-v2 scans lexical ASCII hyphens without word tokens.

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 804
+STATE_REVISION: 805
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-28
-LAST_RESULT: #893 merged at 795e07a1; post-merge evidence recorded on #893. Candidate adds exact read-only private lexical-window report replay.
+LAST_RESULT: #894 merged at 15401f47; post-merge evidence recorded on #894 (Reader/Pages 2,295 tests; hosted 38-route LIVE_VERIFIED). Candidate adds exact read-only equal-token richness report replay without changing historical renderers.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-WINDOW-REPLAY
+UNIT_ID: SCRIP-LEXICAL-RICHNESS-REPLAY
 STATUS: PR_CANDIDATE
-BRANCH: feat-lexical-window-replay
-BASE: 795e07a13b95cbf1f9a47010265eb225a6340fa2
+BRANCH: feat-lexical-richness-replay
+BASE: 15401f47da35599e85fd1cb558e1e4fa90e47e18
 
-ACCEPTANCE: private lexical-windows --check reproduces exact bytes in all four existing formats, with optional baseline/dispersion and missing-window cases; refuses changed files, wrong scope and nonregular inputs without writes or source disclosure. Existing outputs and profiles unchanged; later exact-head acceptance.
+ACCEPTANCE: private lexical-richness --check replays all four existing report formats; tests cover complete/asymmetric samples, changed bytes, changed sample scope, nonregular destinations and aggregate-only Markdown identity limits. Existing bytes, metrics and profiles unchanged. Later exact-head acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Exact private lexical-window replay (#562/#22) | Four formats, all optional modes, missingness and read-only refusal | PR candidate; #893 merged |
+| P1 | Exact private equal-token richness replay (#562) | Four formats; identity-bound JSON/CSV/HTML vs aggregate-only Markdown; read-only refusal | PR candidate; #894 merged and live evidence retained |
+| P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |

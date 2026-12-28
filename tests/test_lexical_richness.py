@@ -153,3 +153,95 @@ class LexicalRichnessTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as capture:
                 self.assertEqual(main(args), 0)
             self.assertEqual(capture.getvalue().encode("utf-8"), expected)
+
+    def test_exact_saved_report_replay(self):
+        from scriptorium.cli import main as reader_main
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, saved = (root / name for name in ("left.txt", "right.txt", "saved"))
+            for left_text in ("SECRETWORD SECRETWORD", ""):
+                left.write_text(left_text, encoding="utf-8")
+                right.write_text("PRIVATEWORD DIFFERENTWORD", encoding="utf-8")
+                for fmt in ("json", "csv", "html", "markdown"):
+                    with self.subTest(format=fmt, left_available=bool(left_text)):
+                        args = ["lexical-richness", str(left), str(right), "--sample-size", "2",
+                                "--sample-size", "3", "--format", fmt]
+                        self.assertEqual(reader_main(args + ["--output", str(saved)]), 0)
+                        original = saved.read_bytes()
+                        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                            self.assertEqual(reader_main(args + ["--check", str(saved)]), 0)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertEqual(saved.read_bytes(), original)
+                        for changed in (original + b"\n", original[:-1], b"!" + original[1:]):
+                            saved.write_bytes(changed)
+                            with contextlib.redirect_stdout(io.StringIO()) as stdout, \
+                                 contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit) as exc:
+                                reader_main(args + ["--check", str(saved)])
+                            self.assertEqual(exc.exception.code, 2)
+                            self.assertEqual(stdout.getvalue(), "")
+                            self.assertNotIn("SECRETWORD", stderr.getvalue())
+                            self.assertNotIn("PRIVATEWORD", stderr.getvalue())
+                            self.assertNotIn(str(root), stderr.getvalue())
+                            self.assertEqual(saved.read_bytes(), changed)
+                        saved.write_bytes(original)
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                            reader_main(args + ["--sample-size", "4", "--check", str(saved)])
+                        self.assertEqual(exc.exception.code, 2)
+                        self.assertEqual(saved.read_bytes(), original)
+                        saved.unlink()
+
+    def test_replay_distinguishes_identity_from_markdown_projection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, saved = (root / name for name in ("left.txt", "right.txt", "saved"))
+            right.write_text("Лес луг", encoding="utf-8")
+            for fmt in ("json", "csv", "html", "markdown"):
+                with self.subTest(format=fmt):
+                    left.write_text("Кот кот", encoding="utf-8")
+                    args = [str(left), str(right), "--sample-size", "2", "--format", fmt]
+                    self.assertEqual(main(args + ["--output", str(saved)]), 0)
+                    original = saved.read_bytes()
+                    left.write_text("Сон сон", encoding="utf-8")
+                    if fmt == "markdown":
+                        # Historical Markdown contains the aggregate table, not input hashes.
+                        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                            self.assertEqual(main(args + ["--check", str(saved)]), 0)
+                        self.assertEqual(stdout.getvalue(), "")
+                    else:
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                            main(args + ["--check", str(saved)])
+                        self.assertEqual(exc.exception.code, 2)
+                    self.assertEqual(saved.read_bytes(), original)
+                    saved.unlink()
+
+    def test_replay_refuses_nonregular_missing_and_conflicting_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            left, right, saved = (root / name for name in ("left.txt", "right.txt", "saved.json"))
+            left.write_text("Кот кот", encoding="utf-8")
+            right.write_text("Лес луг", encoding="utf-8")
+            args = [str(left), str(right), "--sample-size", "2", "--format", "json"]
+            self.assertEqual(main(args + ["--output", str(saved)]), 0)
+            original = saved.read_bytes()
+            missing = root / "missing.json"
+            bad = [root, missing]
+            link = root / "link.json"
+            try:
+                link.symlink_to(saved)
+            except (OSError, NotImplementedError):
+                pass
+            else:
+                bad.append(link)
+            for path in bad:
+                with self.subTest(kind=path.name):
+                    with contextlib.redirect_stdout(io.StringIO()) as stdout, \
+                         contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                        main(args + ["--check", str(path)])
+                    self.assertEqual(exc.exception.code, 2)
+                    self.assertEqual(stdout.getvalue(), "")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                main(args + ["--check", str(saved), "--output", str(missing)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertFalse(missing.exists())
+            self.assertEqual(saved.read_bytes(), original)

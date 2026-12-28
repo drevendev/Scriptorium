@@ -303,3 +303,85 @@ class LexicalWindowTests(unittest.TestCase):
                 self.assertFalse(target.exists())
                 self.assertEqual(stdout.getvalue(), "")
                 self.assertNotIn("кот пёс", stderr.getvalue())
+
+    def test_private_cli_exact_replay_all_formats(self):
+        import contextlib
+        import io
+        from pathlib import Path
+        import tempfile
+        from scriptorium import cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left, right = root / "left.txt", root / "right.txt"
+            secret = "редчайшееслово"
+            left.write_text((secret + " ") * 3 + "кот кот кот", encoding="utf-8")
+            right.write_text((secret + " кот ") * 3, encoding="utf-8")
+            for size in (2, 100):
+                for flags in ([], ["--random-baseline"], ["--dispersion"],
+                              ["--random-baseline", "--dispersion"]):
+                    for fmt in ("json", "markdown", "html", "csv"):
+                        with self.subTest(size=size, flags=flags, format=fmt):
+                            args = ["lexical-windows", str(left), str(right),
+                                    "--window-size", str(size), *flags, "--format", fmt]
+                            target = root / "saved"
+                            self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+                            canonical = target.read_bytes()
+                            self.assertNotIn(secret.encode("utf-8"), canonical)
+                            with contextlib.redirect_stdout(io.StringIO()) as out, \
+                                 contextlib.redirect_stderr(io.StringIO()) as err:
+                                self.assertEqual(cli.main(args + ["--check", str(target)]), 0)
+                            self.assertEqual((out.getvalue(), err.getvalue()), ("", ""))
+                            self.assertEqual(target.read_bytes(), canonical)
+                            for payload in (canonical[:-1], canonical + b"x",
+                                            b"!" + canonical[1:]):
+                                target.write_bytes(payload)
+                                with contextlib.redirect_stdout(io.StringIO()) as out, \
+                                     contextlib.redirect_stderr(io.StringIO()) as err, \
+                                     self.assertRaises(SystemExit) as exc:
+                                    cli.main(args + ["--check", str(target)])
+                                self.assertEqual(exc.exception.code, 2)
+                                self.assertEqual(out.getvalue(), "")
+                                self.assertNotIn(secret, err.getvalue())
+                                self.assertEqual(target.read_bytes(), payload)
+                            target.unlink()
+
+    def test_private_cli_replay_refuses_wrong_scope_and_nonregular_files(self):
+        import contextlib
+        import io
+        from pathlib import Path
+        import tempfile
+        from scriptorium import cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left, right = root / "left.txt", root / "right.txt"
+            left.write_text("кот кот кот", encoding="utf-8")
+            right.write_text("кот пёс кот", encoding="utf-8")
+            args = ["lexical-windows", str(left), str(right), "--format", "json"]
+            target = root / "saved.json"
+            self.assertEqual(cli.main(args + ["--window-size", "2", "--output", str(target)]), 0)
+            original = target.read_bytes()
+            link = root / "link"
+            link.symlink_to(target)
+            for extra in (
+                ["--window-size", "3", "--check", str(target)],
+                ["--window-size", "2", "--dispersion", "--check", str(target)],
+                ["--window-size", "2", "--check", str(root)],
+                ["--window-size", "2", "--check", str(link)],
+                ["--window-size", "2", "--check", str(root / "missing")],
+                ["--window-size", "2", "--check", str(target), "--output", str(root / "new")],
+            ):
+                with contextlib.redirect_stdout(io.StringIO()) as out, \
+                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    cli.main(args + extra)
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertEqual(target.read_bytes(), original)
+            left.write_text("пёс пёс пёс", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main(args + ["--window-size", "2", "--check", str(target)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), original)
+            self.assertFalse((root / "new").exists())
+            self.assertFalse((root / "missing").exists())

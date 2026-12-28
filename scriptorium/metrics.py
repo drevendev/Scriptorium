@@ -248,7 +248,7 @@ def analyze_deterministic_metrics(
         ),
     }
 
-    counts = punctuation_counts(normalized)
+    counts = _punctuation_counts_normalized(normalized)
     for key in PUNCTUATION_KEYS:
         metric_id = f"fantlab.punctuation.{key}.per_1000_words"
         unit, definition_evidence, compatibility_status = METRIC_DEFINITIONS[metric_id]
@@ -296,18 +296,26 @@ def punctuation_counts(text: str) -> dict[str, int]:
     classifier.
     """
 
-    normalized = normalize_text(text)
-    lexical_ascii_hyphens = (
-        _iter_token_internal_ascii_hyphen_offsets(normalized) if "-" in normalized else iter(())
+    return _punctuation_counts_normalized(normalize_text(text))
+
+
+def _is_token_internal_ascii_hyphen(normalized: str, offset: int) -> bool:
+    """Classify a known ASCII hyphen by the text-v1 adjacent body characters."""
+    return (
+        0 < offset < len(normalized) - 1
+        and normalized[offset - 1].isalnum()
+        and normalized[offset + 1].isalnum()
     )
-    next_lexical_hyphen = next(lexical_ascii_hyphens, None)
+
+
+def _punctuation_counts_normalized(normalized: str) -> dict[str, int]:
+    """Count events in already normalized text with one punctuation scan."""
     counts = {key: 0 for key in PUNCTUATION_KEYS}
-    # Both scanners visit normalized offsets in order. A lexical ASCII hyphen
-    # is always a singleton punctuation match, never part of a compound event.
+    # ASCII hyphens are singleton matches, so classify them at their offsets
+    # rather than normalizing and scanning again for lexical hyphens.
     for match in _PUNCTUATION_RE.finditer(normalized):
         token = match.group(0)
-        if token == "-" and match.start() == next_lexical_hyphen:
-            next_lexical_hyphen = next(lexical_ascii_hyphens, None)
+        if token == "-" and _is_token_internal_ascii_hyphen(normalized, match.start()):
             continue
         counts[_PUNCTUATION_EVENTS[token]] += 1
     return counts
@@ -322,12 +330,9 @@ def _iter_token_internal_ascii_hyphen_offsets(text: str) -> Iterator[int]:
     of the scalar word pass and avoid constructing any word spans.
     """
     normalized = normalize_text(text)
-    length = len(normalized)
     offset = normalized.find("-")
     while offset != -1:
-        if (0 < offset < length - 1
-                and normalized[offset - 1].isalnum()
-                and normalized[offset + 1].isalnum()):
+        if _is_token_internal_ascii_hyphen(normalized, offset):
             yield offset
         offset = normalized.find("-", offset + 1)
 

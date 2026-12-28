@@ -35,6 +35,30 @@ class LexicalRichnessTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 expected_distinct([bad], 1)
 
+    def test_multi_size_report_groups_each_witness_once(self):
+        from unittest.mock import patch
+        from scriptorium import lexical_richness
+
+        sizes = (10, 9, 8, 7, 6, 5, 4, 3, 2, 1)
+        left = "кот кот кот ёж ёж"
+        right = "лес лес лес лес луг луг река"
+        expected = [(m, expected_distinct((3, 2), m),
+                     expected_distinct((4, 2, 1), m))
+                    for m in sorted(sizes)]
+        with patch.object(lexical_richness, "_frequency_spectrum",
+                          wraps=lexical_richness._frequency_spectrum) as group:
+            report = build_report(left, right, sizes)
+            self.assertEqual(group.call_count, 2)
+        self.assertEqual(
+            [(row["sample_word_tokens"], row["left_expected_distinct_forms"],
+              row["right_expected_distinct_forms"]) for row in report["rows"]],
+            expected,
+        )
+        self.assertEqual(report["left"]["word_tokens"], 5)
+        self.assertEqual(report["right"]["word_tokens"], 7)
+        self.assertEqual(report, build_report(left, right, reversed(sizes)))
+        self.assertEqual(build_report("", right, sizes)["left"]["word_tokens"], 0)
+
     def test_equal_token_comparison_and_missingness(self):
         left = "Кот кот кот кот"
         right = "КОТ ёж Е\u0308Ж пёс"

@@ -19,6 +19,12 @@ def expected_distinct(frequencies, sample_size: int) -> float | None:
     """Expected observed types in a uniform sample of token positions without replacement."""
     if type(sample_size) is not int or not 1 <= sample_size <= MAX_SAMPLE_SIZE:
         raise ValueError("sample size must be an integer from 1 to 100000")
+    spectrum, total = _frequency_spectrum(frequencies)
+    return _expected_distinct_from_spectrum(spectrum, total, sample_size)
+
+
+def _frequency_spectrum(frequencies):
+    """Group positive type counts once for any number of sample sizes."""
     spectrum = Counter()
     total = 0
     for frequency in frequencies:
@@ -26,6 +32,11 @@ def expected_distinct(frequencies, sample_size: int) -> float | None:
             raise ValueError("type frequencies must be positive integers")
         spectrum[frequency] += 1
         total += frequency
+    return spectrum, total
+
+
+def _expected_distinct_from_spectrum(spectrum, total, sample_size):
+    """Evaluate the existing formula on validated counts and sample size."""
     if sample_size > total:
         return None
     if sample_size == total:
@@ -62,17 +73,19 @@ def build_report(left: str, right: str, sizes=DEFAULT_SIZES) -> dict:
             raise ValueError("input must be bounded UTF-8 text")
         normalized = normalize_text(text)
         counts = Counter(_iter_vocabulary_lexemes(normalized))
+        spectrum, total = _frequency_spectrum(counts.values())
         return ({"normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
                  "characters_including_spaces": len(normalized),
-                 "word_tokens": sum(counts.values()), "distinct_forms": len(counts),
+                 "word_tokens": total, "distinct_forms": len(counts),
                  "meets_300000_character_floor": len(normalized) >= REPRESENTATIVE_CHARACTERS},
-                tuple(counts.values()))
+                (spectrum, total))
 
     a, af = witness(left)
     b, bf = witness(right)
     rows = []
     for size in sorted(sizes):
-        x, y = expected_distinct(af, size), expected_distinct(bf, size)
+        x = _expected_distinct_from_spectrum(*af, size)
+        y = _expected_distinct_from_spectrum(*bf, size)
         rows.append({"sample_word_tokens": size, "left_expected_distinct_forms": x,
                      "right_expected_distinct_forms": y,
                      "right_minus_left_expected_forms": None if x is None or y is None else round(y-x, 6),

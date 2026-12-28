@@ -500,3 +500,14 @@ both reviewed public window receipts before accepting the new moments. The
 separate Decimal variance calculation checks rounding and moment bounds.
 No per-window observations, word forms, source prose, new corpus admission or
 FantLab parity; public Reader projection requires separate review.
+
+### Canonical redirected lexical reports
+
+For `distinctives`, `lexical-windows` and `lexical-richness`, ordinary stdout emits the same UTF-8 bytes as `--output` in JSON, Markdown, HTML and CSV, independent of Python's stdout encoding and newline translation. For example, in a shell that preserves native stdout bytes:
+
+```sh
+scriptorium lexical-windows left.txt right.txt --format csv > windows.csv
+scriptorium lexical-windows left.txt right.txt --format csv --check windows.csv
+```
+
+Some shells or editors transcode redirected streams; use create-only `--output` if byte preservation is uncertain. Existing report formats and their scientific boundaries are unchanged.

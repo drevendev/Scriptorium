@@ -256,7 +256,9 @@ def main(argv: list[str] | None = None) -> int:
             if _read_bounded_regular_file(args.check, len(expected), "saved comparison") != expected:
                 parser.error("report differs from the exact lexical-windows replay")
         elif args.output is None:
-            print(rendered, end="")
+            from .csv_safety import write_utf8_stdout
+
+            write_utf8_stdout(rendered)
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

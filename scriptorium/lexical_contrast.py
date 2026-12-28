@@ -422,7 +422,9 @@ def main(argv: list[str] | None = None) -> int:
             if actual != expected:
                 parser.error("saved report differs from the exact lexical contrast replay")
         elif args.output is None:
-            print(rendered, end="")
+            from .csv_safety import write_utf8_stdout
+
+            write_utf8_stdout(rendered)
         else:
             with args.output.open("x", encoding="utf-8", newline="") as destination:
                 destination.write(rendered)

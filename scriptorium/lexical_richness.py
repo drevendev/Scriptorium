@@ -170,12 +170,9 @@ def main(argv=None) -> int:
             if _read_bounded_regular_file(args.check, len(expected), "saved comparison") != expected:
                 parser.error("report differs from the exact lexical-richness replay")
         elif args.output is None:
-            if args.format == "csv":
-                from .csv_safety import write_csv_stdout
+            from .csv_safety import write_utf8_stdout
 
-                write_csv_stdout(output)
-            else:
-                print(output, end="")
+            write_utf8_stdout(output)
         else:
             _write_new(args.output, output)
     except FileExistsError:

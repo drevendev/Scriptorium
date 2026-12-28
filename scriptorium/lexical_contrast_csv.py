@@ -9,7 +9,7 @@ import csv
 import re
 from fractions import Fraction
 from io import StringIO
-from math import isfinite, log
+from math import isfinite, lcm, log
 
 from .csv_safety import safe_csv_text
 
@@ -373,6 +373,18 @@ def render_lexical_contrast_csv(report: dict[str, object]) -> str:
                 left["word_tokens"], right["word_tokens"],
                 left_forms, right_forms, shared,
             )
+
+            # Each minimum of empirical token shares is an integer multiple
+            # of 1/lcm(left_tokens, right_tokens). Their sum must lie on that
+            # same grid, even when the distributions themselves are unavailable.
+            # Allow the six-place display rounding and floating summation noise.
+            denominator = lcm(left["word_tokens"], right["word_tokens"])
+            observed = Fraction(aggregate["token_distribution_overlap_percent"])
+            numerator = round(observed * denominator / 100)
+            if abs(observed - Fraction(100 * numerator, denominator)) > (
+                Fraction(1, 2_000_000) + Fraction(1, 10**12)
+            ):
+                raise ValueError("unattainable lexical token overlap")
 
         # Every eligible pooled form has exactly one dominance classification.
         # Check the invariant even for historical v1 reports without overlap.

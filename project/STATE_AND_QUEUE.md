@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 800
+STATE_REVISION: 801
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-27
-LAST_RESULT: #888 merged (87c52ec3); push Reader 52155701105 and Pages 52155701166 succeeded. #866 is merged; the dictionary comparison is no longer a pending unit. Candidate: public fixed-cohort pairing sensitivity view.
+LAST_COMMITTED_RUN_AT: 2026-12-28
+LAST_RESULT: #889 merged and LIVE_VERIFIED via hosted Pages (52177177930); #890 merged (d37d52f2), real RVB replay NOT_RUN. Candidate: reject off-grid empirical token-overlap summaries in all private lexical export formats.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-VOICE-PAIRING-READER
+UNIT_ID: SCRIP-LEXICAL-OVERLAP-LATTICE
 STATUS: PR_CANDIDATE
-BRANCH: feat-voice-pairing-reader
-BASE: 87c52ec361c360345b75e45320e6539d64521a9c
+BRANCH: fix-lexical-overlap-lattice
+BASE: d37d52f22c2ce510b0edb625e944fceac90fa678
 
-ACCEPTANCE: render the exact merged #888 histogram and caveats beside the current holdout, source-bound numeric tests, no-JavaScript static markup, desktop/mobile browser layout and keyboard focus; later acceptance and separate live verification. No metric tuning, corpus or M2/M3 promotion.
+ACCEPTANCE: reject empirical token-overlap percentages inconsistent with the two integer token denominators, allowing six-place rounding; accept genuine equal/unequal-length examples and preserve historical reports without token overlap. Four export formats, later exact-head acceptance; no estimator, corpus or M2/M3 change.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Public fixed-cohort sensitivity view | Exact 15-pairing histogram from #888, accessible Reader presentation and later publication verification | PR candidate |
-| P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
+| P1 | #562 private lexical overlap consistency | Empirical integer-grid validation, four export formats and later acceptance | PR candidate |
+| P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |
 | P2 held | Modern Russian Dog-Colored Road candidate | #758 merged; verify lawful exact bytes, layout, independent embedded-material scope and derived metrics | Local DNS prevents source acquisition; author-only scope and actual replay unverified |
 | P2 held | Modern Russian Rainbow candidate | Offline exact raw and collapsed-body pins; separate structural and third-party attribution review before analysis | Actual authorized HTML unavailable locally; source replay NOT_RUN; author-only scope unresolved |

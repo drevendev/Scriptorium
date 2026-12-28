@@ -59,13 +59,39 @@ def _compare_chapter(continuous: bytes, individual: bytes) -> tuple[dict, str, s
     }, left, right
 
 
-def compare_directories(continuous: Path, individual: Path, *, route_summary: bool = False) -> dict:
+def _literal_tail_diagnostic(left: str, right: str) -> dict:
+    """Test the observed II.I hypothesis on collapsed projections, never edit inputs."""
+    tail = "/span>"
+    counts = (left.count(tail), right.count(tail))
+    start = left.find(tail)
+    before_period = start >= 0 and left[start + len(tail):].startswith(".")
+    if left == right:
+        status = "NO_COLLAPSED_DIFFERENCE"
+    elif (counts == (1, 0) and before_period
+          and left[:start] + left[start + len(tail):] == right):
+        status = "MATCHES_SINGLE_LITERAL_DELETION"
+    else:
+        status = "UNEXPLAINED_DIFFERENCE"
+    return {
+        "ordinal": 17,
+        "scope": "COLLAPSED_PROJECTIONS_ONLY",
+        "status": status,
+        "continuous_literal_count": counts[0],
+        "individual_literal_count": counts[1],
+        "continuous_first_literal_before_period": before_period,
+    }
+
+
+def compare_directories(continuous: Path, individual: Path, *, route_summary: bool = False,
+                        tail_diagnostic: bool = False) -> dict:
     """Require both complete ordered inventories, named 01.txt through 34.txt."""
     names = [f"{n:02d}.txt" for n in range(1, CHAPTER_COUNT + 1)]
     expected = set(names)
     for directory in (continuous, individual):
         if {path.name for path in directory.iterdir()} != expected:
             raise ValueError("CHAPTER_INVENTORY")
+    route_summary = route_summary or tail_diagnostic
+    tail_result = None
     rows = []
     digests = [sha256(), sha256()]
     lengths = [0, 0]
@@ -79,6 +105,8 @@ def compare_directories(continuous: Path, individual: Path, *, route_summary: bo
                 inputs.append(stream.read(MAX_BYTES + 1))
         row, left, right = _compare_chapter(*inputs)
         rows.append({"ordinal": ordinal, **row})
+        if tail_diagnostic and ordinal == 17:
+            tail_result = _literal_tail_diagnostic(left, right)
         if route_summary:
             for i, body in enumerate((left, right)):
                 if ordinal > 1:
@@ -114,6 +142,16 @@ def compare_directories(continuous: Path, individual: Path, *, route_summary: bo
                 for i, route in enumerate(("continuous", "individual"))
             },
         }
+    if tail_diagnostic:
+        report["schema"] = "scriptorium-shining-world-route-comparison-v3"
+        report["literal_tail_diagnostic"] = {
+            **tail_result,
+            "other_differing_chapter_count": sum(
+                row["status"] == "DIFFERS" for row in rows if row["ordinal"] != 17
+            ),
+            "html_cause": "NOT_VERIFIED",
+            "correction_applied": False,
+        }
     return report
 
 
@@ -123,9 +161,13 @@ def main() -> int:
     parser.add_argument("individual", type=Path)
     parser.add_argument("--route-summary", action="store_true",
                         help="Include v2 joined-projection size and digest diagnostics (not admission).")
+    parser.add_argument("--tail-diagnostic", action="store_true",
+                        help="Include v3 II.I literal-tail hypothesis and unchanged v2 route summary.")
     args = parser.parse_args()
     try:
-        report = compare_directories(args.continuous, args.individual, route_summary=args.route_summary)
+        report = compare_directories(args.continuous, args.individual,
+                                     route_summary=args.route_summary,
+                                     tail_diagnostic=args.tail_diagnostic)
     except (OSError, ValueError):
         parser.exit(2, "Chapter projection comparison refused.\n")
     print(json.dumps(report, indent=2, sort_keys=True))

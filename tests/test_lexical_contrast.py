@@ -230,6 +230,24 @@ class LexicalContrastTests(unittest.TestCase):
         self.assertIsNone(no_words["aggregate"])
         self.assertNotIn("0.0", render_lexical_contrast(no_words, "markdown"))
 
+    def test_token_overlap_must_be_attainable_on_empirical_grid(self):
+        cases = (
+            (contrast("кот " * 9 + "пёс", "кот " + "пёс " * 9),
+             20.0, 20.000001),
+            (contrast("кот пёс пёс", "кот кот кот кот пёс"),
+             53.333333, 53.333334),
+        )
+        for report, actual, impossible in cases:
+            self.assertEqual(report["aggregate"]["token_distribution_overlap_percent"],
+                             actual)
+            for kind in ("json", "csv", "html", "markdown"):
+                with self.subTest(actual=actual, kind=kind):
+                    render_lexical_contrast(report, kind)
+                    forged = json.loads(json.dumps(report))
+                    forged["aggregate"]["token_distribution_overlap_percent"] = impossible
+                    with self.assertRaisesRegex(ValueError, "unattainable lexical token overlap"):
+                        render_lexical_contrast(forged, kind)
+
     def test_bounded_unverified_fixture_not_corpus_admission(self):
         short = contrast("кот", "пёс")
         self.assertFalse(short["left"]["meets_300000_character_floor"])

@@ -299,11 +299,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise LocalInputError("saved UASZ report differs from current analyzer replay")
             print(f"PASS: exact UASZ {args.format.upper()} replay (current analyzer only; not FantLab parity).")
         elif args.output is None:
-            if args.format == "csv":
-                from .csv_safety import write_csv_stdout
-                write_csv_stdout(rendered)
-            else:
-                print(rendered, end="")
+            from .csv_safety import write_utf8_stdout
+
+            write_utf8_stdout(rendered)
         else:
             _write_new(args.output, rendered)
     except FileExistsError:

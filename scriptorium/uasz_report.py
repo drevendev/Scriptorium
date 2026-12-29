@@ -252,10 +252,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=("json", "html", "csv"), default="json")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output", type=Path, help="new local destination; never overwrite")
-    destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON or CSV against current inputs")
+    destination.add_argument("--check", type=Path, help="verify exact saved canonical JSON, CSV or HTML against current inputs")
     args = parser.parse_args(argv)
-    if args.check is not None and args.format == "html":
-        parser.error("--check requires JSON or CSV format")
     if args.input_kind == "epub" and str(args.text) == "-":
         parser.error("EPUB input requires a local regular file; stdin is UTF-8 text only")
     try:
@@ -299,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
             saved = _read_bounded_regular_file(args.check, len(expected), "saved UASZ report")
             if saved != expected:
                 raise LocalInputError("saved UASZ report differs from current analyzer replay")
-            print("PASS: exact UASZ JSON replay (current analyzer only; not FantLab parity).")
+            print(f"PASS: exact UASZ {args.format.upper()} replay (current analyzer only; not FantLab parity).")
         elif args.output is None:
             if args.format == "csv":
                 from .csv_safety import write_csv_stdout

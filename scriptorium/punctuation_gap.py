@@ -1,0 +1,190 @@
+"""Fixed-denominator sensitivity of retained, source-unmatched punctuation rates."""
+from __future__ import annotations
+
+import argparse
+from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+from fractions import Fraction
+from hashlib import sha1
+import json
+import math
+from pathlib import Path
+
+SCHEMA = "scriptorium-punctuation-denominator-diagnostic-v1"
+PREFIX = "fantlab.punctuation."
+MARKS = (
+    "colon", "comma", "dash", "ellipsis", "exclamation", "exclamation_ellipsis",
+    "parentheses", "period", "question", "question_ellipsis", "question_exclamation",
+    "quote", "semicolon", "triple_exclamation",
+)
+# Existing reviewed source-free evidence, not three new source acquisitions.
+WITNESSES = (
+    ("anna", "Анна Каренина", "assets/anna-current-profile-diagnostic.json",
+     "7a6c6fd90f90be42465638017ab4872a54029463",
+     "https://fantlab.ru/work270306/lp", "2022-09-19"),
+    ("samgin", "Жизнь Клима Самгина (с заметками)", "assets/klim-samgin-diagnostic.json",
+     "84ee5248c88b62c9b63474eb58d208819bc8a2fd",
+     "https://fantlab.ru/work427585/lp", "2022-09-19"),
+    ("waves", "Бегущая по волнам", "corpus/candidates/diagnostics/grin-running-on-waves-ru.json",
+     "811d408e576c2f59809f5ba13ae638fed7950428",
+     "https://fantlab.ru/work27344/lp", "2022-09-18"),
+)
+NOTE = (
+    "Source-unmatched diagnostic only. Keep the Scriptorium punctuation event count "
+    "fixed and replace only the word denominator with FantLab's displayed word count. "
+    "This counterfactual does not estimate actual FantLab event counts, validate its "
+    "denominator, identify an edition, recover its rules, or establish parity. "
+    "No punctuation policy is selected by numerical closeness."
+)
+
+
+def _six(value: Fraction) -> str:
+    with localcontext() as ctx:
+        ctx.prec = 50
+        ctx.rounding = ROUND_HALF_EVEN
+        result = (Decimal(value.numerator) / Decimal(value.denominator)).quantize(Decimal("0.000001"))
+    return format(abs(result) if not result else result, ".6f")
+
+
+def _positive_words(value: object) -> int:
+    if type(value) not in (str, int):
+        raise ValueError("word count must be an integer")
+    if type(value) is str and (not value.isascii() or not value.isdecimal()):
+        raise ValueError("word count must be an unsigned integer")
+    count = int(value)
+    if not 0 < count <= 32 * 1024 * 1024:
+        raise ValueError("invalid word denominator")
+    return count
+
+
+def _rate_row(mark: str, actual: object, reference: object,
+              native_words: int, displayed_words: int) -> dict:
+    if type(actual) not in (int, float) or not math.isfinite(actual) or actual < 0:
+        raise ValueError("invalid Scriptorium punctuation rate")
+    if type(reference) not in (str, int, float):
+        raise ValueError("missing displayed punctuation rate")
+    expected = Decimal(str(reference))
+    if not expected.is_finite() or expected < 0:
+        raise ValueError("invalid displayed punctuation rate")
+    # The retained v2 rates were generated as count * 1000.0 / words.
+    # Require the exact float replay, not an arbitrary rounding tolerance.
+    count = round(actual * native_words / 1000)
+    if count * 1000.0 / native_words != actual:
+        raise ValueError("rate does not reconstruct an integer event count")
+    native = Fraction(count * 1000, native_words)
+    adjusted = Fraction(count * 1000, displayed_words)
+    ref = Fraction(expected)
+    before, after = native - ref, adjusted - ref
+    outcome = ("NARROWER" if abs(after) < abs(before) else
+               "WIDER" if abs(after) > abs(before) else "UNCHANGED")
+    return {
+        "mark": mark, "scriptorium_events": count, "fantlab_displayed_rate": str(expected),
+        "native_rate": _six(native), "fixed_event_rate": _six(adjusted),
+        "native_signed_gap": _six(before), "fixed_event_signed_gap": _six(after),
+        "denominator_effect": _six(adjusted - native), "absolute_gap_change": outcome,
+    }
+
+
+def _read_pinned(root: Path, path: str, blob: str) -> dict:
+    from .analyze import _read_bounded_regular_file
+    raw = _read_bounded_regular_file(root / path, 2_000_000, "retained punctuation receipt")
+    if sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() != blob:
+        raise ValueError("retained punctuation receipt blob drift")
+    return json.loads(raw.decode("utf-8"))
+
+
+def _pairs(key: str, data: dict) -> dict:
+    if key == "anna":
+        profiles = data["profiles"]
+        body = data["source_text"]["normalized_sha256"]
+        pairs = [(metric, row["actual"], row["expected"]) for metric, row in data["metrics"].items()]
+    elif key == "samgin":
+        profiles = data["scriptorium"]["profiles"]
+        body = data["body_identity"]["normalized_sha256"]
+        pairs = [(row["metric_id"], row["actual"], row["fantlab_display"]) for row in data["metric_rows"]]
+    else:
+        profiles = data["scriptorium"]["profiles"]
+        body = data["body_identity"]["raw_sha256"]
+        pairs = [(row["metric_id"], row["scriptorium_raw_value"], row["fantlab_display_value"])
+                 for row in data["metrics"]]
+    if profiles["punctuation"] != "scriptorium-punctuation-v2" or profiles["normalization"] != "scriptorium-text-v1":
+        raise ValueError("incompatible punctuation or normalization profile")
+    needed = {"fantlab.general.words", *(PREFIX + mark + ".per_1000_words" for mark in MARKS)}
+    selected = {}
+    for metric, actual, expected in pairs:
+        if metric in needed:
+            if metric in selected:
+                raise ValueError("duplicate retained metric")
+            selected[metric] = (actual, expected)
+    if set(selected) != needed:
+        raise ValueError("incomplete retained punctuation coverage")
+    native, displayed = map(_positive_words, selected["fantlab.general.words"])
+    rows = [_rate_row(mark, *selected[PREFIX + mark + ".per_1000_words"], native, displayed)
+            for mark in MARKS]
+    return {"body_sha256": body, "native_words": native, "fantlab_displayed_words": displayed,
+            "rows": rows}
+
+
+def build_report(root: Path) -> dict:
+    works = []
+    for key, title, path, blob, url, date in WITNESSES:
+        result = _pairs(key, _read_pinned(root, path, blob))
+        works.append({"id": key, "title": title, "receipt_path": path, "receipt_git_blob": blob,
+                      "fantlab_url": url, "fantlab_analysis_date": date, **result})
+    outcomes = [row["absolute_gap_change"] for work in works for row in work["rows"]]
+    return {
+        "schema_version": SCHEMA, "status": "DIAGNOSTIC_ONLY",
+        "fantlab_input_identity": "UNKNOWN", "m2_source_matched_pass_count": 0,
+        "rounding_evidence": "UNKNOWN", "corpus_admission": False,
+        "punctuation_profile": "scriptorium-punctuation-v2",
+        "unit": "occurrences/1000_words",
+        "method": NOTE,
+        "summary": {name: outcomes.count(name) for name in ("NARROWER", "WIDER", "UNCHANGED")},
+        "works": works,
+    }
+
+
+def render_markdown(report: dict) -> str:
+    lines = ["# Scriptorium · punctuation denominator sensitivity", "", NOTE, "",
+             "All rates/gaps are per 1,000 words. Signed gap = rate minus displayed FantLab rate. "
+             "Outcome compares unrounded rational absolute gaps; rates shown to six decimals.", ""]
+    for work in report["works"]:
+        lines += ["## " + work["title"], "",
+                  f"Words: {work['native_words']} native; {work['fantlab_displayed_words']} displayed FantLab.",
+                  f"Reference: {work['fantlab_url']} ({work['fantlab_analysis_date']}). "
+                  f"Receipt Git blob: {work['receipt_git_blob']}.", "",
+                  "| Mark | Events | FantLab | Native | Fixed events | Native gap | Fixed gap | Outcome |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+        fields = ("mark", "scriptorium_events", "fantlab_displayed_rate", "native_rate",
+                  "fixed_event_rate", "native_signed_gap", "fixed_event_signed_gap", "absolute_gap_change")
+        for row in work["rows"]:
+            lines.append("| " + " | ".join(str(row[field]) for field in fields) + " |")
+        lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    from .analyze import _write_new, LocalInputError
+    from .csv_safety import write_utf8_stdout
+
+    parser = argparse.ArgumentParser(description="Replay retained punctuation denominator sensitivity (not parity).")
+    parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--output", type=Path, help="Create a new report; never overwrite")
+    args = parser.parse_args(argv)
+    try:
+        report = build_report(args.root)
+        rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                    if args.format == "json" else render_markdown(report))
+        if args.output is None:
+            write_utf8_stdout(rendered)
+        else:
+            _write_new(args.output, rendered)
+    except FileExistsError:
+        parser.error("output already exists; choose another filename")
+    except (OSError, UnicodeError, ValueError, TypeError, KeyError, ArithmeticError, LocalInputError):
+        parser.error("retained punctuation evidence invalid or destination unavailable")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

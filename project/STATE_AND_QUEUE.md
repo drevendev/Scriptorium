@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 811
+STATE_REVISION: 812
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-29
-LAST_RESULT: #900 merged at 01e1cca0 and post-merge accepted (native PR comment 8179149631). Candidate preserves exact canonical UTF-8 report bytes on native stdout for all UASZ formats.
+LAST_RESULT: #901 merged at c32433f6 and post-merge accepted (native PR comment 8183091062). Candidate adds source-free three-work punctuation denominator sensitivity; M2 unchanged.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-UASZ-STDOUT-UTF8
+UNIT_ID: SCRIP-PUNCTUATION-DENOMINATOR
 STATUS: PR_CANDIDATE
-BRANCH: uasz-stdout-utf8-20261229
-BASE: 01e1cca00570f4f78a54970816e4b6a1bb2b4bb1
+BRANCH: punctuation-gap-denominator-20261229
+BASE: c32433f6c59be8f1feb85ac2041de5caab7e40a4
 
-ACCEPTANCE: native stdout and create-only file outputs have identical UTF-8 bytes for JSON/HTML/CSV under locale and newline policies; redirected reports replay exactly. Preserve renderer bytes, text-only stdout fallback, CSV spool and scientific limits. Hosted tests and later exact-head acceptance pending.
+ACCEPTANCE: verify three existing exact aggregate receipts and all 42 punctuation rows, reconstruct integer event counts by exact v2 rate replay, compare fixed-event denominator sensitivity with native gaps, preserve negative and unchanged outcomes. No source acquisition or parity. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Private UASZ canonical stdout (#22/#562) | Redirect JSON/HTML/CSV and replay byte-exact reports across encoding/newline policies | Candidate; #900 merged and post-merge accepted |
+| P1 | Punctuation denominator sensitivity (#281) | Replay 42 retained rows from three pinned witnesses with fixed local event counts | Candidate; #901 merged and post-merge accepted |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

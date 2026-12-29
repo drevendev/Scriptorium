@@ -8,7 +8,7 @@ compatibility evidence.
 
 from __future__ import annotations
 
-from collections import Counter, deque
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from hashlib import sha256
 from itertools import islice
@@ -108,21 +108,26 @@ def _iter_rolling_unique_counts(
         return
 
     dictionary = dictionary_lexemes
-    counts: Counter[str] = Counter()
+    counts: dict[str, int] = {}
     for lexeme in window:
         if dictionary is None or lexeme in dictionary:
-            counts[lexeme] += 1
+            counts[lexeme] = counts.get(lexeme, 0) + 1
 
     yield len(counts)
     for incoming in stream:
         outgoing = window.popleft()
-        if dictionary is None or outgoing in dictionary:
-            counts[outgoing] -= 1
-            if counts[outgoing] == 0:
-                del counts[outgoing]
         window.append(incoming)
-        if dictionary is None or incoming in dictionary:
-            counts[incoming] += 1
+        # Replacing a form with itself changes positions, not multiplicities.
+        # Always advance the deque, including for forms outside the dictionary.
+        if incoming != outgoing:
+            if dictionary is None or outgoing in dictionary:
+                previous = counts[outgoing]
+                if previous == 1:
+                    del counts[outgoing]
+                else:
+                    counts[outgoing] = previous - 1
+            if dictionary is None or incoming in dictionary:
+                counts[incoming] = counts.get(incoming, 0) + 1
         yield len(counts)
 
 

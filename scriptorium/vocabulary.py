@@ -16,7 +16,7 @@ import json
 from typing import Final
 from unicodedata import normalize as normalize_unicode
 
-from .text import _iter_word_tokens
+from .text import _iter_word_texts_normalized, normalize_text
 
 
 VOCABULARY_PROFILE: Final = "scriptorium-vocabulary-v1"
@@ -44,7 +44,12 @@ def vocabulary_lexemes(text: str) -> tuple[str, ...]:
 
 def _iter_vocabulary_lexemes(text: str) -> Iterator[str]:
     """Yield the same lexical identities without materializing token spans or forms."""
-    return (normalize_lexeme(token.text) for token in _iter_word_tokens(text))
+    return _iter_vocabulary_lexemes_normalized(normalize_text(text))
+
+
+def _iter_vocabulary_lexemes_normalized(normalized: str) -> Iterator[str]:
+    """Stream v1 identities from already normalized text, without token offsets."""
+    return (normalize_lexeme(word) for word in _iter_word_texts_normalized(normalized))
 
 
 def _iter_dictionary_words(words: Iterable[str]) -> Iterator[str]:

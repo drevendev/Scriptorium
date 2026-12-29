@@ -24,6 +24,7 @@ PAGES = (
     "klim-samgin.html",
     "beketova-complete.html",
     "dash-comparison.html",
+    "punctuation-gap.html",
     "profile-pair-anna-beketova.html",
     "profile-pair-resurrection-oblomov.html",
     "voice/index.html",
@@ -55,6 +56,7 @@ REQUIRED_ASSETS = (
     "assets/beketova-complete-diagnostic.json",
     "assets/beketova-complete-diagnostic.csv",
     "assets/four-work-dash-diagnostic.json",
+    "assets/punctuation-gap.json",
     "assets/four-work-dash-diagnostic.csv",
     "voice/holdout-three.csv",
 )

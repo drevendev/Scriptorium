@@ -12,6 +12,7 @@ on:
       - "klim-samgin.html"
       - "beketova-complete.html"
       - "dash-comparison.html"
+      - "punctuation-gap.html"
       - "profile-pair-anna-beketova.html"
       - "profile-pair-resurrection-oblomov.html"
       - "metrics.html"
@@ -39,6 +40,7 @@ on:
       - "klim-samgin.html"
       - "beketova-complete.html"
       - "dash-comparison.html"
+      - "punctuation-gap.html"
       - "profile-pair-anna-beketova.html"
       - "profile-pair-resurrection-oblomov.html"
       - "metrics.html"
@@ -145,6 +147,8 @@ jobs:
           cp assets/beketova-complete-diagnostic.json build/branch-root-preview/assets/beketova-complete-diagnostic.json
           cp assets/beketova-complete-diagnostic.csv build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           cp dash-comparison.html build/branch-root-preview/dash-comparison.html
+          cp punctuation-gap.html build/branch-root-preview/punctuation-gap.html
+          cp assets/punctuation-gap.json build/branch-root-preview/assets/punctuation-gap.json
           cp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cp assets/four-work-dash-diagnostic.csv build/branch-root-preview/assets/four-work-dash-diagnostic.csv
           cp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json
@@ -217,6 +221,8 @@ jobs:
           cmp assets/beketova-complete-diagnostic.json build/branch-root-preview/assets/beketova-complete-diagnostic.json
           cmp assets/beketova-complete-diagnostic.csv build/branch-root-preview/assets/beketova-complete-diagnostic.csv
           cmp dash-comparison.html build/branch-root-preview/dash-comparison.html
+          cmp punctuation-gap.html build/branch-root-preview/punctuation-gap.html
+          cmp assets/punctuation-gap.json build/branch-root-preview/assets/punctuation-gap.json
           cmp assets/four-work-dash-diagnostic.json build/branch-root-preview/assets/four-work-dash-diagnostic.json
           cmp assets/four-work-dash-diagnostic.csv build/branch-root-preview/assets/four-work-dash-diagnostic.csv
           cmp assets/klim-samgin-diagnostic.json build/branch-root-preview/assets/klim-samgin-diagnostic.json

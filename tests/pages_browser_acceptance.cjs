@@ -973,6 +973,7 @@ async function inspectLiveLexical(browser, origin, evidenceDir) {
         await require("./pages_robinson_pair_check.cjs").inspectRobinson(page,origin,evidenceDir,name);
         await require("./pages_klim_samgin_check.cjs").inspectSamgin(page,origin,evidenceDir,name);
         await require("./pages_dash_comparison_check.cjs").inspectDash(page,origin,evidenceDir,name);
+        await require("./pages_punctuation_gap_check.cjs").inspectPunctuation(browser,origin,evidenceDir,name,page.viewportSize());
     } finally { await page.close(); }
   }
 }
@@ -1223,6 +1224,9 @@ async function main() {
   try {
     const origin = "http://127.0.0.1:" + server.address().port;
     browser = await chromium.launch({ headless: true });
+    for (const width of [1440, 390]) {
+      await require("./pages_punctuation_gap_check.cjs").inspectPunctuation(browser,origin,output,`preview-${width}`,{width,height:844});
+    }
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await inspectHome(desktop, origin, "desktop");
     await checkNativeNPage(browser, origin);

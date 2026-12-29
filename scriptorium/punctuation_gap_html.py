@@ -27,7 +27,7 @@ h1{font-size:clamp(2rem,5vw,3rem);margin:.3em 0}.eyebrow{letter-spacing:.08em;te
 article{background:white;border:1px solid #d5cec2;border-radius:.5rem;padding:1rem;min-width:0}article p{margin:.25rem 0}.value{font-size:1.7rem;font-weight:bold;font-variant-numeric:tabular-nums}
 section{margin-block:2rem}code{overflow-wrap:anywhere}a{color:#245e55}a:focus-visible,.scroll:focus-visible{outline:3px solid #245e55;outline-offset:3px}
 .scroll{overflow-x:auto;border:1px solid #d5cec2;background:white}table{width:100%;border-collapse:collapse;min-width:45rem;font-variant-numeric:tabular-nums}
-caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;padding:.45rem;border-bottom:1px solid #d5cec2;vertical-align:top}th:first-child{text-align:left;overflow-wrap:anywhere}thead{background:#e8e4da}tbody th{font-weight:500}
+caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;padding:.45rem;border-bottom:1px solid #d5cec2;vertical-align:top}th:first-child{text-align:left;overflow-wrap:anywhere}@media screen{th:first-child{white-space:nowrap;overflow-wrap:normal}}thead{background:#e8e4da}tbody th{font-weight:500}
 @media print{body{background:white;font-size:9pt}main{max-width:none;padding:0}.scroll{overflow:visible}table{min-width:0;table-layout:fixed}th,td{padding:.2rem;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}.cards{display:block}article{break-inside:avoid}}
 </style></head><body><main>
 <p class="eyebrow">Scriptorium · Retained evidence</p>
@@ -62,3 +62,12 @@ caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;pa
                  f'Rounding evidence: {e(report["rounding_evidence"])}. '
                  f'M2 source-matched passes: {e(report["m2_source_matched_pass_count"])}.</p></main></body></html>')
     return '\n'.join(parts) + '\n'
+
+
+def render_public_html(report: dict) -> str:
+    """Add only public Reader navigation to the standalone extended report."""
+    return render_html(report).replace(
+        "<main>",
+        '<main>\n<nav aria-label="Reader" style="display:flex;flex-wrap:wrap;gap:1rem"><a style="display:inline-flex;align-items:center;min-height:44px" href="./index.html">← Reader</a><a style="display:inline-flex;align-items:center;min-height:44px" download href="./assets/punctuation-gap.json">Download all 84 observations (JSON)</a></nav>',
+        1,
+    )

@@ -20,6 +20,32 @@ class LexicalWindowTests(unittest.TestCase):
                                      round(sum(expected)/len(expected), 6) if expected else None)
                     self.assertEqual(actual["status"], "OBSERVED" if expected else "INSUFFICIENT_TOKENS")
 
+    def test_shared_rolling_counter_matches_independent_filtered_oracle(self):
+        from scriptorium.vocabulary import _iter_rolling_unique_counts
+
+        # Use single-use iterators and both filtered and unfiltered modes.
+        # Repeated outgoing/incoming forms must still advance the queue.
+        for length in range(6):
+            for tokens in itertools.product("abc", repeat=length):
+                for size in range(1, length + 2):
+                    for dictionary in (None, frozenset(), {"a"}, {"a", "c"}, set("abc")):
+                        expected = []
+                        for start in range(length - size + 1):
+                            forms = set(tokens[start:start + size])
+                            expected.append(len(forms if dictionary is None else forms & dictionary))
+                        self.assertEqual(list(_iter_rolling_unique_counts(
+                            iter(tokens), size, dictionary_lexemes=dictionary)), expected)
+        tokens = ("a", "b", "c") * 1001 + ("d", "b", "c")
+        for dictionary in (None, {"a", "d"}, set()):
+            expected = []
+            for start in range(len(tokens) - 3000 + 1):
+                forms = set(tokens[start:start + 3000])
+                expected.append(len(forms if dictionary is None else forms & dictionary))
+            self.assertEqual(list(_iter_rolling_unique_counts(
+                iter(tokens), 3000, dictionary_lexemes=dictionary)), expected)
+        with self.assertRaises(ValueError):
+            list(_iter_rolling_unique_counts(iter(("a",)), 0))
+
     def test_random_baseline_exhaustive_independent_oracle(self):
         from fractions import Fraction
         for length in range(7):

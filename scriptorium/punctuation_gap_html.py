@@ -62,3 +62,12 @@ caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;pa
                  f'Rounding evidence: {e(report["rounding_evidence"])}. '
                  f'M2 source-matched passes: {e(report["m2_source_matched_pass_count"])}.</p></main></body></html>')
     return '\n'.join(parts) + '\n'
+
+
+def render_public_html(report: dict) -> str:
+    """Add only public Reader navigation to the standalone extended report."""
+    return render_html(report).replace(
+        "<main>",
+        '<main>\n<nav aria-label="Reader" style="display:flex;flex-wrap:wrap;gap:1rem"><a style="display:inline-flex;align-items:center;min-height:44px" href="./index.html">← Reader</a><a style="display:inline-flex;align-items:center;min-height:44px" download href="./assets/punctuation-gap.json">Download all 84 observations (JSON)</a></nav>',
+        1,
+    )

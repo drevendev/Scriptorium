@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 814
+STATE_REVISION: 815
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-29
-LAST_RESULT: #903 merged at 23632ee0 and post-merge accepted (native PR comment 8192747235). Candidate adds offline HTML presentation of all retained punctuation rows.
+LAST_RESULT: #904 merged at ba1ce7a0 and post-merge accepted within checkout-backed scope (native PR comment 8197768381). Candidate links the six-work public HTML and source-free JSON; publication still unverified.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PUNCTUATION-HTML
+UNIT_ID: SCRIP-PUNCTUATION-PAGES
 STATUS: PR_CANDIDATE
-BRANCH: punctuation-gap-html-20261229
-BASE: 23632ee0a5e7445d7053a053b8978f9c62ca8fc8
+BRANCH: punctuation-gap-pages-20261229
+BASE: ba1ce7a0f9c869df192c70ac10a2b1b5810c27c5
 
-ACCEPTANCE: opt-in standalone HTML for 42/84 rows, all values and provenance preserved, no scripts/network, keyboard-scrollable narrow tables, deterministic output and create-only CLI. Preserve existing JSON/Markdown and M2. Later exact-head acceptance required.
+ACCEPTANCE: exact extended 84-row HTML/JSON replay from retained pins, linked branch-root Reader, no-script desktop/mobile navigation, exact JSON download and exact live bytes after merge. Preserve offline CLI and M2. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Offline punctuation HTML (#281) | Verify every retained row in both scopes and installed CLI output; independent desktop/mobile acceptance | Candidate; #903 merged and post-merge accepted |
-| P1 | Public punctuation evidence view (#281) | Reuse accepted six-work aggregates and accessible presentation; link from Reader and verify exact live routes | Separate follow-up after HTML acceptance; no scientific promotion |
+| P1 | Public punctuation evidence view (#281) | Reuse accepted six-work aggregates and accessible presentation; link from Reader and verify exact live routes | Candidate after merged #904; no scientific promotion |
+| P2 | Offline punctuation packaging | Make pinned source-free evidence available without checkout or clearly isolate explicit root | Independent follow-up; checkout requirement documented |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Scriptorium · Punctuation denominator sensitivity</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f2e9;color:#262b2c;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3rem)}h1,h2,h3{font-family:Georgia,serif;line-height:1.2}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.3em 0}.eyebrow{letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.note{border-left:4px solid #95662d;background:#fffaf0;padding:.6rem 1rem}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}
+article{background:white;border:1px solid #d5cec2;border-radius:.5rem;padding:1rem;min-width:0}article p{margin:.25rem 0}.value{font-size:1.7rem;font-weight:bold;font-variant-numeric:tabular-nums}
+section{margin-block:2rem}code{overflow-wrap:anywhere}a{color:#245e55}a:focus-visible,.scroll:focus-visible{outline:3px solid #245e55;outline-offset:3px}
+.scroll{overflow-x:auto;border:1px solid #d5cec2;background:white}table{width:100%;border-collapse:collapse;min-width:45rem;font-variant-numeric:tabular-nums}
+caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;padding:.45rem;border-bottom:1px solid #d5cec2;vertical-align:top}th:first-child{text-align:left;overflow-wrap:anywhere}thead{background:#e8e4da}tbody th{font-weight:500}
+@media print{body{background:white;font-size:9pt}main{max-width:none;padding:0}.scroll{overflow:visible}table{min-width:0;table-layout:fixed}th,td{padding:.2rem;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}.cards{display:block}article{break-inside:avoid}}
+</style></head><body><main>
+<nav aria-label="Reader" style="display:flex;flex-wrap:wrap;gap:1rem"><a style="display:inline-flex;align-items:center;min-height:44px" href="./index.html">← Reader</a><a style="display:inline-flex;align-items:center;min-height:44px" download href="./assets/punctuation-gap.json">Download all 84 observations (JSON)</a></nav>
+<p class="eyebrow">Scriptorium · Retained evidence</p>
+<h1>Punctuation denominator sensitivity</h1>
+<div class="note"><strong>Diagnostic only · FantLab input identity unknown · Not parity</strong>
+<p>Source-unmatched diagnostic only. Keep the Scriptorium punctuation event count fixed and replace only the word denominator with FantLab&#x27;s displayed word count. This counterfactual does not estimate actual FantLab event counts, validate its denominator, identify an edition, recover its rules, or establish parity. No punctuation policy is selected by numerical closeness.</p></div>
+<p>All rates and signed gaps are occurrences per 1,000 words. Signed gap = rate minus displayed FantLab rate. Outcomes use unrounded rational absolute gaps; rates are displayed to six decimals.</p>
+<h2>Across 6 retained works</h2><div class="cards">
+<article><p>Gap narrowed</p><p class="value">61</p></article>
+<article><p>Gap widened</p><p class="value">17</p></article>
+<article><p>Unchanged</p><p class="value">6</p></article>
+</div><h2>All observations by work</h2><p>On narrow screens, scroll each table horizontally; keyboard users can focus the table region.</p>
+<section><h3 id="work-1">Анна Каренина</h3><p>Words: 269358 native; 253275 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work270306/lp</code> (2022-09-19). Receipt Git blob: <code>7a6c6fd90f90be42465638017ab4872a54029463</code>. Body SHA-256 (normalized): <code>1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-1" tabindex="0"><table><caption>Анна Каренина · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>716</td><td>2.8</td><td>2.658172</td><td>2.826967</td><td>-0.141828</td><td>0.026967</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>39411</td><td>155.86</td><td>146.314570</td><td>155.605567</td><td>-9.545430</td><td>-0.254433</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>10934</td><td>25.68</td><td>40.592817</td><td>43.170467</td><td>14.912817</td><td>17.490467</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>859</td><td>3.13</td><td>3.189064</td><td>3.391570</td><td>0.059064</td><td>0.261570</td><td>WIDER</td></tr>
+<tr><th scope="row">exclamation</th><td>1508</td><td>5.92</td><td>5.598497</td><td>5.954003</td><td>-0.321503</td><td>0.034003</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>43</td><td>0.17</td><td>0.159639</td><td>0.169776</td><td>-0.010361</td><td>-0.000224</td><td>NARROWER</td></tr>
+<tr><th scope="row">parentheses</th><td>151</td><td>0.6</td><td>0.560592</td><td>0.596190</td><td>-0.039408</td><td>-0.003810</td><td>NARROWER</td></tr>
+<tr><th scope="row">period</th><td>16561</td><td>65.57</td><td>61.483230</td><td>65.387425</td><td>-4.086770</td><td>-0.182575</td><td>NARROWER</td></tr>
+<tr><th scope="row">question</th><td>2282</td><td>9.01</td><td>8.471996</td><td>9.009969</td><td>-0.538004</td><td>-0.000031</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>51</td><td>0.21</td><td>0.189339</td><td>0.201362</td><td>-0.020661</td><td>-0.008638</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>2</td><td>0.01</td><td>0.007425</td><td>0.007897</td><td>-0.002575</td><td>-0.002103</td><td>NARROWER</td></tr>
+<tr><th scope="row">quote</th><td>1556</td><td>6.27</td><td>5.776699</td><td>6.143520</td><td>-0.493301</td><td>-0.126480</td><td>NARROWER</td></tr>
+<tr><th scope="row">semicolon</th><td>1103</td><td>4.34</td><td>4.094922</td><td>4.354950</td><td>-0.245078</td><td>0.014950</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<section><h3 id="work-2">Жизнь Клима Самгина (с заметками)</h3><p>Words: 558916 native; 531192 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work427585/lp</code> (2022-09-19). Receipt Git blob: <code>84ee5248c88b62c9b63474eb58d208819bc8a2fd</code>. Body SHA-256 (normalized): <code>4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-2" tabindex="0"><table><caption>Жизнь Клима Самгина (с заметками) · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>8336</td><td>15.73</td><td>14.914585</td><td>15.693007</td><td>-0.815415</td><td>-0.036993</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>93339</td><td>176.19</td><td>167.000050</td><td>175.716125</td><td>-9.189950</td><td>-0.473875</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>34516</td><td>39.96</td><td>61.755255</td><td>64.978388</td><td>21.795255</td><td>25.018388</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>4242</td><td>8.04</td><td>7.589691</td><td>7.985813</td><td>-0.450309</td><td>-0.054187</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation</th><td>4739</td><td>8.93</td><td>8.478913</td><td>8.921445</td><td>-0.451087</td><td>-0.008555</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>50</td><td>0.09</td><td>0.089459</td><td>0.094128</td><td>-0.000541</td><td>0.004128</td><td>WIDER</td></tr>
+<tr><th scope="row">parentheses</th><td>40</td><td>0.11</td><td>0.071567</td><td>0.075302</td><td>-0.038433</td><td>-0.034698</td><td>NARROWER</td></tr>
+<tr><th scope="row">period</th><td>32108</td><td>60.76</td><td>57.446915</td><td>60.445187</td><td>-3.313085</td><td>-0.314813</td><td>NARROWER</td></tr>
+<tr><th scope="row">question</th><td>6317</td><td>11.89</td><td>11.302235</td><td>11.892122</td><td>-0.587765</td><td>0.002122</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>37</td><td>0.07</td><td>0.066200</td><td>0.069655</td><td>-0.003800</td><td>-0.000345</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>2</td><td>0.00</td><td>0.003578</td><td>0.003765</td><td>0.003578</td><td>0.003765</td><td>WIDER</td></tr>
+<tr><th scope="row">quote</th><td>7664</td><td>14.83</td><td>13.712257</td><td>14.427928</td><td>-1.117743</td><td>-0.402072</td><td>NARROWER</td></tr>
+<tr><th scope="row">semicolon</th><td>2140</td><td>4.03</td><td>3.828840</td><td>4.028675</td><td>-0.201160</td><td>-0.001325</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0.00</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<section><h3 id="work-3">Бегущая по волнам</h3><p>Words: 55778 native; 52985 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work27344/lp</code> (2022-09-18). Receipt Git blob: <code>811d408e576c2f59809f5ba13ae638fed7950428</code>. Body SHA-256 (raw): <code>41a1ada3caabea2909976372ca6312fb8a478f2d0d87c088f304fcb30c52fdbc</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-3" tabindex="0"><table><caption>Бегущая по волнам · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>292</td><td>5.42</td><td>5.235039</td><td>5.510994</td><td>-0.184961</td><td>0.090994</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>8014</td><td>154.03</td><td>143.676718</td><td>151.250354</td><td>-10.353282</td><td>-2.779646</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>2224</td><td>29.84</td><td>39.872351</td><td>41.974144</td><td>10.032351</td><td>12.134144</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>125</td><td>1.93</td><td>2.241027</td><td>2.359158</td><td>0.311027</td><td>0.429158</td><td>WIDER</td></tr>
+<tr><th scope="row">exclamation</th><td>353</td><td>6.55</td><td>6.328660</td><td>6.662263</td><td>-0.221340</td><td>0.112263</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>2</td><td>0.06</td><td>0.035856</td><td>0.037747</td><td>-0.024144</td><td>-0.022253</td><td>NARROWER</td></tr>
+<tr><th scope="row">parentheses</th><td>12</td><td>0.21</td><td>0.215139</td><td>0.226479</td><td>0.005139</td><td>0.016479</td><td>WIDER</td></tr>
+<tr><th scope="row">period</th><td>4118</td><td>76.08</td><td>73.828391</td><td>77.720109</td><td>-2.251609</td><td>1.640109</td><td>NARROWER</td></tr>
+<tr><th scope="row">question</th><td>319</td><td>5.96</td><td>5.719101</td><td>6.020572</td><td>-0.240899</td><td>0.060572</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>2</td><td>0.04</td><td>0.035856</td><td>0.037747</td><td>-0.004144</td><td>-0.002253</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>28</td><td>0.55</td><td>0.501990</td><td>0.528451</td><td>-0.048010</td><td>-0.021549</td><td>NARROWER</td></tr>
+<tr><th scope="row">quote</th><td>563</td><td>10.72</td><td>10.093585</td><td>10.625649</td><td>-0.626415</td><td>-0.094351</td><td>NARROWER</td></tr>
+<tr><th scope="row">semicolon</th><td>219</td><td>6.53</td><td>3.926279</td><td>4.133245</td><td>-2.603721</td><td>-2.396755</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0.00</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<section><h3 id="work-4">Серебряный голубь</h3><p>Words: 88236 native; 83369 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work293515/lp</code> (2022-09-19). Receipt Git blob: <code>88bfe95435be1b72703de65d314c6926b5f83a60</code>. Body SHA-256 (normalized): <code>496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183</code>.</p>
+<p>Separate reference observed 2026-12-29: <code>https://fantlab.ru/work293515/lp?all=1</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-4" tabindex="0"><table><caption>Серебряный голубь · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>2322</td><td>28.34</td><td>26.315789</td><td>27.852079</td><td>-2.024211</td><td>-0.487921</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>11302</td><td>139.52</td><td>128.088309</td><td>135.565978</td><td>-11.431691</td><td>-3.954022</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>3341</td><td>26.30</td><td>37.864364</td><td>40.074848</td><td>11.564364</td><td>13.774848</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>847</td><td>10.38</td><td>9.599257</td><td>10.159652</td><td>-0.780743</td><td>-0.220348</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation</th><td>530</td><td>6.26</td><td>6.006619</td><td>6.357279</td><td>-0.253381</td><td>0.097279</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>110</td><td>1.33</td><td>1.246657</td><td>1.319435</td><td>-0.083343</td><td>-0.010565</td><td>NARROWER</td></tr>
+<tr><th scope="row">parentheses</th><td>148</td><td>1.78</td><td>1.677320</td><td>1.775240</td><td>-0.102680</td><td>-0.004760</td><td>NARROWER</td></tr>
+<tr><th scope="row">period</th><td>4181</td><td>20.64</td><td>47.384288</td><td>50.150536</td><td>26.744288</td><td>29.510536</td><td>WIDER</td></tr>
+<tr><th scope="row">question</th><td>515</td><td>5.97</td><td>5.836620</td><td>6.177356</td><td>-0.133380</td><td>0.207356</td><td>WIDER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>78</td><td>0.94</td><td>0.883993</td><td>0.935600</td><td>-0.056007</td><td>-0.004400</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>3</td><td>0.04</td><td>0.034000</td><td>0.035985</td><td>-0.006000</td><td>-0.004015</td><td>NARROWER</td></tr>
+<tr><th scope="row">quote</th><td>985</td><td>10.12</td><td>11.163244</td><td>11.814943</td><td>1.043244</td><td>1.694943</td><td>WIDER</td></tr>
+<tr><th scope="row">semicolon</th><td>3352</td><td>39.87</td><td>37.989029</td><td>40.206791</td><td>-1.880971</td><td>0.336791</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0.00</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<section><h3 id="work-5">Братья Карамазовы</h3><p>Words: 292095 native; 281507 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work168951/lp</code> (2022-09-18). Receipt Git blob: <code>21cacd2d77575377b0d5e64d998cfd2687abc453</code>. Body SHA-256 (normalized): <code>26b9991c95b30d262c24ae38fb2332333a58df588a62a4310f9e5c4b507dbce6</code>.</p>
+<p>Separate reference observed 2026-12-29: <code>https://fantlab.ru/work168951/lp?all=1</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-5" tabindex="0"><table><caption>Братья Карамазовы · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>1947</td><td>6.99</td><td>6.665640</td><td>6.916347</td><td>-0.324360</td><td>-0.073653</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>43976</td><td>156.79</td><td>150.553758</td><td>156.216364</td><td>-6.236242</td><td>-0.573636</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>9232</td><td>18.87</td><td>31.606156</td><td>32.794922</td><td>12.736156</td><td>13.924922</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>1806</td><td>6.56</td><td>6.182920</td><td>6.415471</td><td>-0.377080</td><td>-0.144529</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation</th><td>2980</td><td>10.57</td><td>10.202160</td><td>10.585882</td><td>-0.367840</td><td>0.015882</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>104</td><td>0.38</td><td>0.356049</td><td>0.369440</td><td>-0.023951</td><td>-0.010560</td><td>NARROWER</td></tr>
+<tr><th scope="row">parentheses</th><td>299</td><td>1.06</td><td>1.023640</td><td>1.062141</td><td>-0.036360</td><td>0.002141</td><td>NARROWER</td></tr>
+<tr><th scope="row">period</th><td>14063</td><td>50.03</td><td>48.145295</td><td>49.956129</td><td>-1.884705</td><td>-0.073871</td><td>NARROWER</td></tr>
+<tr><th scope="row">question</th><td>2827</td><td>10.06</td><td>9.678358</td><td>10.042379</td><td>-0.381642</td><td>-0.017621</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>24</td><td>0.09</td><td>0.082165</td><td>0.085255</td><td>-0.007835</td><td>-0.004745</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>1</td><td>0.00</td><td>0.003424</td><td>0.003552</td><td>0.003424</td><td>0.003552</td><td>WIDER</td></tr>
+<tr><th scope="row">quote</th><td>3860</td><td>13.40</td><td>13.214879</td><td>13.711915</td><td>-0.185121</td><td>0.311915</td><td>WIDER</td></tr>
+<tr><th scope="row">semicolon</th><td>569</td><td>2.05</td><td>1.947996</td><td>2.021264</td><td>-0.102004</td><td>-0.028736</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0.00</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<section><h3 id="work-6">Воскресение</h3><p>Words: 136129 native; 126457 displayed FantLab.</p><p>Reference: <code>https://fantlab.ru/work296603/lp</code> (2022-09-19). Receipt Git blob: <code>0cc4d3d96fa3573ef7714ce3655a3120853fba16</code>. Body SHA-256 (normalized): <code>2725a60a810d8aae4beff9dbc73ff85cf6da066b1c5272aaebf21addbe4ccaa0</code>.</p>
+<p>Separate reference observed 2026-12-29: <code>https://fantlab.ru/work296603/lp?all=1</code>.</p>
+<div class="scroll" role="region" aria-labelledby="work-6" tabindex="0"><table><caption>Воскресение · rates per 1,000 words</caption><thead><tr>
+<th scope="col">Mark</th>
+<th scope="col">Events</th>
+<th scope="col">FantLab</th>
+<th scope="col">Native</th>
+<th scope="col">Fixed events</th>
+<th scope="col">Native gap</th>
+<th scope="col">Fixed gap</th>
+<th scope="col">Outcome</th>
+</tr></thead><tbody>
+<tr><th scope="row">colon</th><td>460</td><td>3.55</td><td>3.379148</td><td>3.637600</td><td>-0.170852</td><td>0.087600</td><td>NARROWER</td></tr>
+<tr><th scope="row">comma</th><td>20412</td><td>160.71</td><td>149.946007</td><td>161.414552</td><td>-10.763993</td><td>0.704552</td><td>NARROWER</td></tr>
+<tr><th scope="row">dash</th><td>5308</td><td>24.64</td><td>38.992426</td><td>41.974742</td><td>14.352426</td><td>17.334742</td><td>WIDER</td></tr>
+<tr><th scope="row">ellipsis</th><td>219</td><td>1.58</td><td>1.608768</td><td>1.731814</td><td>0.028768</td><td>0.151814</td><td>WIDER</td></tr>
+<tr><th scope="row">exclamation</th><td>261</td><td>2.06</td><td>1.917299</td><td>2.063943</td><td>-0.142701</td><td>0.003943</td><td>NARROWER</td></tr>
+<tr><th scope="row">exclamation_ellipsis</th><td>5</td><td>0.04</td><td>0.036730</td><td>0.039539</td><td>-0.003270</td><td>-0.000461</td><td>NARROWER</td></tr>
+<tr><th scope="row">parentheses</th><td>69</td><td>0.55</td><td>0.506872</td><td>0.545640</td><td>-0.043128</td><td>-0.004360</td><td>NARROWER</td></tr>
+<tr><th scope="row">period</th><td>8236</td><td>64.80</td><td>60.501436</td><td>65.128858</td><td>-4.298564</td><td>0.328858</td><td>NARROWER</td></tr>
+<tr><th scope="row">question</th><td>907</td><td>7.11</td><td>6.662798</td><td>7.172399</td><td>-0.447202</td><td>0.062399</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_ellipsis</th><td>9</td><td>0.07</td><td>0.066114</td><td>0.071170</td><td>-0.003886</td><td>0.001170</td><td>NARROWER</td></tr>
+<tr><th scope="row">question_exclamation</th><td>1</td><td>0.01</td><td>0.007346</td><td>0.007908</td><td>-0.002654</td><td>-0.002092</td><td>NARROWER</td></tr>
+<tr><th scope="row">quote</th><td>748</td><td>6.14</td><td>5.494788</td><td>5.915054</td><td>-0.645212</td><td>-0.224946</td><td>NARROWER</td></tr>
+<tr><th scope="row">semicolon</th><td>287</td><td>2.22</td><td>2.108294</td><td>2.269546</td><td>-0.111706</td><td>0.049546</td><td>NARROWER</td></tr>
+<tr><th scope="row">triple_exclamation</th><td>0</td><td>0.00</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>0.000000</td><td>UNCHANGED</td></tr>
+</tbody></table></div></section>
+<p>Profile: <code>scriptorium-punctuation-v2</code>. Schema: <code>scriptorium-punctuation-denominator-diagnostic-v1</code>. Rounding evidence: UNKNOWN. M2 source-matched passes: 0.</p></main></body></html>

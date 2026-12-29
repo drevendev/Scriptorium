@@ -24,6 +24,20 @@ async function inspectPunctuation(browser, origin, evidenceDir, tag, viewport) {
       const rows=await tables.nth(i).locator("tbody tr").evaluateAll(nodes=>nodes.map(row=>Array.from(row.cells,cell=>cell.textContent)));
       assert.deepEqual(rows,data.works[i].rows.map(row=>fields.map(k=>String(row[k]))));
       assert.equal(rows.length,14);
+      // A scrollable table is not usable if its first column is one glyph wide.
+      // Check real text geometry, not only document overflow or CSS declarations.
+      const labels=await tables.nth(i).locator("tr > th:first-child").evaluateAll(cells=>cells.map(cell=>{
+        const range=document.createRange();
+        range.selectNodeContents(cell);
+        const rects=Array.from(range.getClientRects());
+        return {text:cell.textContent,lines:rects.length,
+          fits:rects.length===1&&rects[0].width<=cell.clientWidth+1};
+      }));
+      assert.equal(labels.length,15);
+      for(const label of labels){
+        assert.equal(label.lines,1,`Wrapped mark label at ${viewport.width}px: ${label.text}`);
+        assert.ok(label.fits,`Clipped mark label at ${viewport.width}px: ${label.text}`);
+      }
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     const region=page.locator(".scroll").first();

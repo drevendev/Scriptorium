@@ -70,6 +70,11 @@ def _iter_word_tokens_normalized(normalized: str) -> Iterator[TextSpan]:
     )
 
 
+def _iter_word_texts_normalized(normalized: str) -> Iterator[str]:
+    """Stream word text with the same v1 regex, without allocating spans."""
+    return (match.group(0) for match in _WORD_RE.finditer(normalized))
+
+
 def sentence_spans(text: str) -> tuple[TextSpan, ...]:
     """Return deterministic candidate sentence spans.
 

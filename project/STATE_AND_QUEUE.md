@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 807
+STATE_REVISION: 808
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-28
-LAST_RESULT: #896 merged at 00f589e7; multi-size frequency spectrum reuse accepted. Candidate fixes redirected private lexical report bytes across stdout encodings/newline modes.
+LAST_COMMITTED_RUN_AT: 2026-12-29
+LAST_RESULT: #897 merged at 5f99a182 and post-merge accepted (native PR comment 8168178003). Candidate streams lexical identities from the existing word regex without allocating unused token spans or re-normalizing already normalized report inputs.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-REPORT-STDOUT
+UNIT_ID: SCRIP-LEXICAL-WORD-TEXT-STREAM
 STATUS: PR_CANDIDATE
-BRANCH: fix-lexical-report-stdout-562
-BASE: 00f589e7870e8ee78decc2f23dc5317d1c662049
+BRANCH: perf-lexical-word-text-562
+BASE: 5f99a1823498b7bfac2bba05ecb60b51f197de8c
 
-ACCEPTANCE: redirected distinctives, lexical-windows and lexical-richness reports use canonical UTF-8 bytes across all four formats and can pass exact replay checks. Preserve StringIO callers, existing CSV helper, output-file semantics, report bytes, privacy and profiles. Isolated Python text-stream reproduction confirms newline and encoding drift; candidate CLI regression and hosted CI require later exact-head acceptance.
+ACCEPTANCE: preserve the exact v1 lexical identities, offset-bearing public tokenizer, raw-input validation, historical report bytes, dictionary semantics and privacy. Lexical-only consumers stream word text directly; pre-normalized comparison inputs skip the redundant normalization. Isolated tokenizer/counter comparison: 1,000 exact synthetic sequence comparisons; full repository suite and hosted acceptance pending.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Canonical redirected lexical reports (#562) | Exact UTF-8 stdout equals create-only output and passes replay in all four formats | PR candidate; #896 merged |
+| P1 | Span-free lexical word stream (#562) | Same lexical identities and report bytes without unused span objects or repeated whole-text normalization | Candidate; #897 merged and post-merge accepted |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

@@ -5,7 +5,7 @@ from collections import Counter
 from hashlib import sha256
 
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes, _iter_rolling_unique_counts
+from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes_normalized, _iter_rolling_unique_counts
 
 PROFILE = "scriptorium-contiguous-lexical-windows-v1"
 DEFAULT_WINDOW = 1000
@@ -112,7 +112,7 @@ def build_report(left: str, right: str, window_size: int = DEFAULT_WINDOW, *,
         frequencies: Counter[str] = Counter()
 
         def tracked_lexemes():
-            for lexeme in _iter_vocabulary_lexemes(normalized):
+            for lexeme in _iter_vocabulary_lexemes_normalized(normalized):
                 frequencies[lexeme] += 1
                 yield lexeme
 

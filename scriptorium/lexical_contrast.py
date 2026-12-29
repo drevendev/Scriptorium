@@ -16,7 +16,7 @@ import re
 from .analyze import MAX_ANALYSIS_BYTES, REPRESENTATIVE_CHARACTERS, _read_bounded_regular_file
 from .epub import MAX_ARCHIVE_BYTES, extract_epub
 from .text import NORMALIZATION_PROFILE, normalize_text
-from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes
+from .vocabulary import VOCABULARY_PROFILE, _iter_vocabulary_lexemes_normalized
 
 PROFILE = "scriptorium-lexical-aggregate-contrast-v1"
 TYPE_OVERLAP_PROFILE = "scriptorium-lexical-type-overlap-v1"
@@ -77,7 +77,7 @@ def _witness(text: str, edition: str, original: str | None, language: str,
         raise ValueError("invalid language identity")
     translator = _translator(translator)
     normalized = normalize_text(text)
-    counts = Counter(_iter_vocabulary_lexemes(normalized))
+    counts = Counter(_iter_vocabulary_lexemes_normalized(normalized))
     return ({
         "edition_id": edition,
         "original_work_id": original,

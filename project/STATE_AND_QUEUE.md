@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 810
+STATE_REVISION: 811
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-29
-LAST_RESULT: #899 merged at 4ee142cd and post-merge accepted (native PR comment 8175879322). Candidate adds exact read-only replay for private UASZ HTML reports.
+LAST_RESULT: #900 merged at 01e1cca0 and post-merge accepted (native PR comment 8179149631). Candidate preserves exact canonical UTF-8 report bytes on native stdout for all UASZ formats.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-UASZ-HTML-REPLAY
+UNIT_ID: SCRIP-UASZ-STDOUT-UTF8
 STATUS: PR_CANDIDATE
-BRANCH: uasz-html-replay-20261229
-BASE: 4ee142cd043eb0c756c6ba13c372c304d9563b62
+BRANCH: uasz-stdout-utf8-20261229
+BASE: 01e1cca00570f4f78a54970816e4b6a1bb2b4bb1
 
-ACCEPTANCE: exact UTF-8 HTML replay for TXT/EPUB including short, zero and multi-bin series; reject changed bytes, source/dictionary/profile drift, wrong formats and nonregular inputs without writing. Preserve existing HTML bytes, JSON/CSV behavior and scientific limits. Hosted tests and later exact-head acceptance pending.
+ACCEPTANCE: native stdout and create-only file outputs have identical UTF-8 bytes for JSON/HTML/CSV under locale and newline policies; redirected reports replay exactly. Preserve renderer bytes, text-only stdout fallback, CSV spool and scientific limits. Hosted tests and later exact-head acceptance pending.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Private UASZ HTML replay (#22/#562) | Exact read-only verification of the chart and its source/dictionary evidence | Candidate; #899 merged and post-merge accepted |
+| P1 | Private UASZ canonical stdout (#22/#562) | Redirect JSON/HTML/CSV and replay byte-exact reports across encoding/newline policies | Candidate; #900 merged and post-merge accepted |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

@@ -28,6 +28,31 @@ WITNESSES = (
      "811d408e576c2f59809f5ba13ae638fed7950428",
      "https://fantlab.ru/work27344/lp", "2022-09-18"),
 )
+# Separately observed public display values, 2026-12-29. The old diagnostic
+# receipts remain untouched; their missing reference rows are not zeroes.
+# Rates are in MARKS order, preserved to the displayed two decimals.
+ADDITIONAL_REFERENCES = {
+    "silver": (
+        "Серебряный голубь", "corpus/candidates/diagnostics/bely-silver-dove-ru.json",
+        "88bfe95435be1b72703de65d314c6926b5f83a60",
+        "https://fantlab.ru/work293515/lp", "2022-09-19", 83369,
+        "28.34 139.52 26.30 10.38 6.26 1.33 1.78 20.64 5.97 0.94 0.04 10.12 39.87 0.00",
+    ),
+    "karamazov": (
+        "Братья Карамазовы", "corpus/candidates/diagnostics/dostoevsky-brothers-karamazov-ru.json",
+        "21cacd2d77575377b0d5e64d998cfd2687abc453",
+        "https://fantlab.ru/work168951/lp", "2022-09-18", 281507,
+        "6.99 156.79 18.87 6.56 10.57 0.38 1.06 50.03 10.06 0.09 0.00 13.40 2.05 0.00",
+    ),
+    "resurrection": (
+        "Воскресение", "corpus/candidates/diagnostics/tolstoy-resurrection-ru.retained.json",
+        "0cc4d3d96fa3573ef7714ce3655a3120853fba16",
+        "https://fantlab.ru/work296603/lp", "2022-09-19", 126457,
+        "3.55 160.71 24.64 1.58 2.06 0.04 0.55 64.80 7.11 0.07 0.01 6.14 2.22 0.00",
+    ),
+}
+REFERENCE_OBSERVED_DATE = "2026-12-29"
+
 NOTE = (
     "Source-unmatched diagnostic only. Keep the Scriptorium punctuation event count "
     "fixed and replace only the word denominator with FantLab's displayed word count. "
@@ -97,7 +122,7 @@ def _pairs(key: str, data: dict) -> dict:
         profiles = data["profiles"]
         body = data["source_text"]["normalized_sha256"]
         pairs = [(metric, row["actual"], row["expected"]) for metric, row in data["metrics"].items()]
-    elif key == "samgin":
+    elif key == "samgin" or key in ADDITIONAL_REFERENCES:
         profiles = data["scriptorium"]["profiles"]
         body = data["body_identity"]["normalized_sha256"]
         pairs = [(row["metric_id"], row["actual"], row["fantlab_display"]) for row in data["metric_rows"]]
@@ -118,18 +143,38 @@ def _pairs(key: str, data: dict) -> dict:
     if set(selected) != needed:
         raise ValueError("incomplete retained punctuation coverage")
     native, displayed = map(_positive_words, selected["fantlab.general.words"])
+    if key in ADDITIONAL_REFERENCES:
+        _, _, _, url, date, words, rates = ADDITIONAL_REFERENCES[key]
+        if (data["fantlab"]["analysis_url"] != url
+                or data["fantlab"]["analysis_date"] != date or displayed != words):
+            raise ValueError("additional reference identity mismatch")
+        for mark, value in zip(MARKS, rates.split(), strict=True):
+            metric = PREFIX + mark + ".per_1000_words"
+            actual, old_reference = selected[metric]
+            if old_reference is not None and Decimal(str(old_reference)) != Decimal(value):
+                raise ValueError("additional reference conflicts with retained value")
+            selected[metric] = (actual, value)
     rows = [_rate_row(mark, *selected[PREFIX + mark + ".per_1000_words"], native, displayed)
             for mark in MARKS]
     return {"body_sha256": body, "native_words": native, "fantlab_displayed_words": displayed,
             "rows": rows}
 
 
-def build_report(root: Path) -> dict:
+def build_report(root: Path, *, extended: bool = False) -> dict:
     works = []
     for key, title, path, blob, url, date in WITNESSES:
         result = _pairs(key, _read_pinned(root, path, blob))
         works.append({"id": key, "title": title, "receipt_path": path, "receipt_git_blob": blob,
                       "fantlab_url": url, "fantlab_analysis_date": date, **result})
+    if extended:
+        for key, (title, path, blob, url, date, _, _) in ADDITIONAL_REFERENCES.items():
+            result = _pairs(key, _read_pinned(root, path, blob))
+            works.append({"id": key, "title": title, "receipt_path": path,
+                          "receipt_git_blob": blob, "fantlab_url": url,
+                          "fantlab_analysis_date": date,
+                          "reference_observed_date": REFERENCE_OBSERVED_DATE,
+                          "reference_observed_url": url + "?all=1",
+                          **result})
     outcomes = [row["absolute_gap_change"] for work in works for row in work["rows"]]
     return {
         "schema_version": SCHEMA, "status": "DIAGNOSTIC_ONLY",
@@ -154,6 +199,12 @@ def render_markdown(report: dict) -> str:
                   f"Receipt Git blob: {work['receipt_git_blob']}.", "",
                   "| Mark | Events | FantLab | Native | Fixed events | Native gap | Fixed gap | Outcome |",
                   "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
+        if "reference_observed_date" in work:
+            # Put separate observation provenance above the table, not in its rows.
+            lines[-2:-2] = [
+                f"Separate public reference observed {work['reference_observed_date']}: "
+                f"{work['reference_observed_url']}.", "",
+            ]
         fields = ("mark", "scriptorium_events", "fantlab_displayed_rate", "native_rate",
                   "fixed_event_rate", "native_signed_gap", "fixed_event_signed_gap", "absolute_gap_change")
         for row in work["rows"]:
@@ -169,10 +220,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Replay retained punctuation denominator sensitivity (not parity).")
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--extended", action="store_true",
+                        help="Include three additional pinned works and separately observed reference rates")
     parser.add_argument("--output", type=Path, help="Create a new report; never overwrite")
     args = parser.parse_args(argv)
     try:
-        report = build_report(args.root)
+        report = build_report(args.root, extended=args.extended)
         rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                     if args.format == "json" else render_markdown(report))
         if args.output is None:

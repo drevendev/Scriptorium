@@ -49,17 +49,16 @@ class UaszEpubTests(unittest.TestCase):
                         self.assertGreater(report["dynamics"]["window_count"], 0)
                         self.assertEqual(report["source"]["raw_sha256"], sha256(body).hexdigest())
                         self.assertFalse(report["source"]["source_text_embedded"])
-                    if fmt != "html":
-                        for path, kind in ((source, "epub"), (staged, "text")):
-                            with contextlib.redirect_stdout(io.StringIO()):
-                                self.assertEqual(cli.main(args(path, kind, fmt) +
-                                                          ["--check", str(target)]), 0)
-                        target.write_bytes(actual + b"x")
-                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
-                            cli.main(args(source, "epub", fmt) + ["--check", str(target)])
-                        self.assertEqual(exc.exception.code, 2)
-                        self.assertEqual(target.read_bytes(), actual + b"x")
-                        target.write_bytes(actual)
+                    for path, kind in ((source, "epub"), (staged, "text")):
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            self.assertEqual(cli.main(args(path, kind, fmt) +
+                                                      ["--check", str(target)]), 0)
+                    target.write_bytes(actual + b"x")
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                        cli.main(args(source, "epub", fmt) + ["--check", str(target)])
+                    self.assertEqual(exc.exception.code, 2)
+                    self.assertEqual(target.read_bytes(), actual + b"x")
+                    target.write_bytes(actual)
                     with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
                         cli.main(args(source, "epub", fmt) + ["--output", str(target)])
                     self.assertEqual(exc.exception.code, 2)

@@ -1,4 +1,4 @@
-"""Exact local UASZ JSON replay, without parsing untrusted saved content."""
+"""Exact local UASZ JSON/HTML replay, without parsing untrusted saved content."""
 import contextlib
 import io
 from pathlib import Path
@@ -76,7 +76,7 @@ class UaszReplayTests(unittest.TestCase):
         self.saved.write_bytes(original)
         self.check_pass()
 
-    def test_check_is_read_only_and_json_only(self):
+    def test_check_is_read_only_and_wrong_format_refused(self):
         self.generate()
         destination = self.root / "not-created"
         self.check_fail(["--output", str(destination)])
@@ -92,6 +92,50 @@ class UaszReplayTests(unittest.TestCase):
         self.dictionary.write_bytes(b"")
         self.generate()
         self.check_pass()
+
+    def test_html_exact_replay_and_refusals(self):
+        args = self.args + ["--format", "html"]
+        for raw, words in ((b"cat dog", b"cat\ndog\n"),
+                           (b"cat " * 3000, b""),
+                           (self.raw, b"cat\ndog\n"),
+                           (b"cat dog " * 1600, b"cat\n")):
+            with self.subTest(length=len(raw), dictionary=bool(words)):
+                self.source.write_bytes(raw)
+                self.dictionary.write_bytes(words)
+                self.saved.unlink(missing_ok=True)
+                self.assertEqual(cli.main(args + ["--output", str(self.saved)]), 0)
+                original = self.saved.read_bytes()
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(cli.main(args + ["--check", str(self.saved)]), 0)
+                self.assertIn("PASS: exact UASZ HTML replay", out.getvalue())
+                self.assertNotIn("<html", out.getvalue())
+                for bad in (b"X" + original[1:], original[:-1], original + b"x",
+                            b"PRIVATE-CONTENT\xff"):
+                    self.saved.write_bytes(bad)
+                    self.check_fail(["--format", "html"])
+                self.saved.write_bytes(original)
+                self.source.write_bytes(raw + b"\n")
+                self.check_fail(["--format", "html"])
+                self.source.write_bytes(raw)
+                self.dictionary.write_bytes(b"other\n")
+                self.check_fail(["--format", "html"])
+                self.dictionary.write_bytes(words)
+                self.check_fail(["--format", "html", "--dictionary-profile", "other"])
+                self.check_fail(["--format", "html", "--output", str(self.root / "new")])
+                self.assertFalse((self.root / "new").exists())
+                self.assertEqual(self.saved.read_bytes(), original)
+        for target in (self.root, self.root / "missing"):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args + ["--check", str(target)])
+        link = self.root / "link"
+        try:
+            link.symlink_to(self.saved)
+        except (OSError, NotImplementedError):
+            return
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli.main(args + ["--check", str(link)])
+        self.assertEqual(self.saved.read_bytes(), original)
 
     def test_book_scale_report_above_scalar_report_limit(self):
         self.source.write_bytes(b"cat " * 1_100_000)

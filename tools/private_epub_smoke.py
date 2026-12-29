@@ -81,13 +81,12 @@ def uasz_installed(cli: Path, folder: Path) -> None:
             # First/last dictionary form occurs only at the corresponding edge;
             # the middle form occurs in all three complete windows.
             assert report["dynamics"]["counts"] == [2, 1, 2]
-        if fmt != "html":
-            for path, kind in ((source, "epub"), (staged, "text")):
-                invoke(path, kind, fmt, "--check", str(target))
-            target.write_bytes(actual + b"x")
-            invoke(source, "epub", fmt, "--check", str(target), success=False)
-            assert target.read_bytes() == actual + b"x"
-            target.write_bytes(actual)
+        for path, kind in ((source, "epub"), (staged, "text")):
+            invoke(path, kind, fmt, "--check", str(target))
+        target.write_bytes(actual + b"x")
+        invoke(source, "epub", fmt, "--check", str(target), success=False)
+        assert target.read_bytes() == actual + b"x"
+        target.write_bytes(actual)
         invoke(source, "epub", fmt, "--output", str(target), success=False)
         assert target.read_bytes() == actual
 

@@ -76,8 +76,10 @@ class AggregateLexemeStreamTests(unittest.TestCase):
         )
         for module, call in calls:
             with self.subTest(module=module.__name__):
-                with patch.object(module, "_iter_vocabulary_lexemes_normalized",
-                                  side_effect=previous):
+                stream_target = ("scriptorium.vocabulary._iter_vocabulary_lexemes_normalized"
+                                 if module is lexical_richness
+                                 else module.__name__ + "._iter_vocabulary_lexemes_normalized")
+                with patch(stream_target, side_effect=previous):
                     expected = call()
                 normalizer_target = ("scriptorium.text.normalize_text"
                                      if module is lexical_richness

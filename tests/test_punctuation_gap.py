@@ -83,6 +83,51 @@ class PunctuationGapTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _rate_row("comma", 20, None, 100, 80)
 
+    def test_html_report_preserves_all_rows_and_provenance(self):
+        from html import escape
+        from scriptorium.punctuation_gap_html import render_html, _FIELDS
+        for extended, count in ((False, 42), (True, 84)):
+            report = build_report(ROOT, extended=extended)
+            html = render_html(report)
+            self.assertEqual(html, render_html(report))
+            self.assertEqual(html.count('<th scope="row">'), count)
+            self.assertEqual(html.count('tabindex="0"'), len(report["works"]))
+            self.assertIn("Diagnostic only", html)
+            self.assertIn("M2 source-matched passes: 0", html)
+            self.assertIn("Body SHA-256 (raw)", html)
+            self.assertNotIn("<script", html)
+            for work in report["works"]:
+                self.assertIn(work["receipt_git_blob"], html)
+                self.assertIn(work["body_sha256"], html)
+                for row in work["rows"]:
+                    expected = '<tr><th scope="row">' + escape(row["mark"]) + '</th>'
+                    expected += ''.join(
+                        '<td>' + escape(str(row[key]), quote=True) + '</td>'
+                        for key, _ in _FIELDS[1:]
+                    ) + '</tr>'
+                    self.assertIn(expected, html)
+            if extended:
+                self.assertIn("Separate reference observed 2026-12-29", html)
+
+    def test_html_escapes_text_and_cli_refuses_overwrite(self):
+        from scriptorium.punctuation_gap import main
+        from scriptorium.punctuation_gap_html import render_html
+        report = build_report(ROOT)
+        report["works"][0]["title"] = '<em>Unsafe & title</em>'
+        html = render_html(report)
+        self.assertIn("&lt;em&gt;Unsafe &amp; title&lt;/em&gt;", html)
+        self.assertNotIn("<em>Unsafe", html)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "report.html"
+            args = ["--root", str(ROOT), "--extended", "--format", "html", "--output", str(output)]
+            self.assertEqual(main(args), 0)
+            expected = render_html(build_report(ROOT, extended=True)).encode("utf-8")
+            self.assertEqual(output.read_bytes(), expected)
+            with self.assertRaises(SystemExit) as exc:
+                main(args)
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(output.read_bytes(), expected)
+
     def test_receipt_byte_pin(self):
         _, _, path, digest, _, _ = WITNESSES[0]
         with tempfile.TemporaryDirectory() as directory:

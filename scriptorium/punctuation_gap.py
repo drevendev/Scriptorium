@@ -219,15 +219,19 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description="Replay retained punctuation denominator sensitivity (not parity).")
     parser.add_argument("--root", type=Path, default=Path("."))
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--extended", action="store_true",
                         help="Include three additional pinned works and separately observed reference rates")
     parser.add_argument("--output", type=Path, help="Create a new report; never overwrite")
     args = parser.parse_args(argv)
     try:
         report = build_report(args.root, extended=args.extended)
-        rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                    if args.format == "json" else render_markdown(report))
+        if args.format == "html":
+            from .punctuation_gap_html import render_html
+            rendered = render_html(report)
+        else:
+            rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+                        if args.format == "json" else render_markdown(report))
         if args.output is None:
             write_utf8_stdout(rendered)
         else:

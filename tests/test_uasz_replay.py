@@ -137,6 +137,32 @@ class UaszReplayTests(unittest.TestCase):
             cli.main(args + ["--check", str(link)])
         self.assertEqual(self.saved.read_bytes(), original)
 
+    def test_redirected_reports_match_files_and_replay_under_text_stream_policies(self):
+        for kind in ("json", "html", "csv"):
+            with self.subTest(format=kind):
+                args = self.args + ["--format", kind, "--dictionary-profile", "словарь"]
+                target = self.root / ("canonical." + kind)
+                self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+                canonical = target.read_bytes()
+                self.assertIn("словарь".encode("utf-8"), canonical)
+                for encoding in ("utf-8", "cp1251", "ascii"):
+                    for newline in ("\n", "\r\n"):
+                        with self.subTest(encoding=encoding, newline=newline):
+                            with io.BytesIO() as raw:
+                                with io.TextIOWrapper(raw, encoding=encoding, newline=newline) as stream:
+                                    with contextlib.redirect_stdout(stream):
+                                        self.assertEqual(cli.main(args), 0)
+                                    stream.flush()
+                                    self.assertEqual(raw.getvalue(), canonical)
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text):
+                    self.assertEqual(cli.main(args), 0)
+                self.assertEqual(text.getvalue().encode("utf-8"), canonical)
+                self.saved.write_bytes(canonical)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(cli.main(args + ["--check", str(self.saved)]), 0)
+                self.assertEqual(self.saved.read_bytes(), canonical)
+
     def test_book_scale_report_above_scalar_report_limit(self):
         self.source.write_bytes(b"cat " * 1_100_000)
         original = self.generate()

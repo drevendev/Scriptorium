@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import csv
 from hashlib import sha256
 import io
 import json
@@ -63,6 +64,28 @@ class PrivateBatchTests(unittest.TestCase):
         self.assertNotIn(b"Cat sleeps", joined)
         self.assertNotIn(str(self.root).encode(), joined)
 
+    def assert_batch_csv_bytes(self, raw):
+        header = b"entry_id,status,error,raw_sha256,json_report,html_report"
+        raw.decode("utf-8", errors="strict")
+        self.assertTrue(raw.startswith(header + b"\n"))
+        self.assertNotIn(b"\r", raw)
+        self.assertTrue(raw.endswith(b"\n"))
+
+    def assert_batch_csv_rows(self, raw, index):
+        columns = ["entry_id", "status", "error", "raw_sha256",
+                   "json_report", "html_report"]
+        reader = csv.reader(io.StringIO(raw.decode("utf-8"), newline=""), strict=True)
+        self.assertEqual(next(reader), columns)
+        expected = []
+        for entry in index["entries"]:
+            reports = entry["reports"] or {}
+            expected.append([
+                entry["entry_id"], entry["status"], entry["error"] or "",
+                entry["raw_sha256"] or "", reports.get("json", ""),
+                reports.get("html", ""),
+            ])
+        self.assertEqual(list(reader), expected)
+
     def test_partial_failure_is_explicit_and_retry_is_deterministic(self):
         self.write_manifest(["good.txt", "bad.txt", "missing.txt"])
         (self.root / "good.txt").write_bytes("Один текст.".encode())
@@ -74,9 +97,39 @@ class PrivateBatchTests(unittest.TestCase):
         for row in data["entries"][1:]:
             self.assertIsNone(row["reports"])
             self.assertIsNotNone(row["error"])
+        self.assertEqual([row["entry_id"] for row in data["entries"]],
+                         ["item-0001", "item-0002", "item-0003"])
+        self.assertEqual([row["error"] for row in data["entries"]],
+                         [None, "analysis_failed_or_invalid_utf8", "input_unreadable"])
+        good_digest = sha256("Один текст.".encode()).hexdigest()
+        self.assertEqual([row["raw_sha256"] for row in data["entries"]],
+                         [good_digest, sha256(b"\xff").hexdigest(), None])
+        self.assertEqual(data["entries"][0]["reports"],
+                         {"json": f"work-{good_digest}.json",
+                          "html": f"work-{good_digest}.html"})
+        csv_paths = list(self.output.glob("batch-*.csv"))
+        self.assertEqual(len(csv_paths), 1)
+        csv_path = csv_paths[0]
+        raw = csv_path.read_bytes()
+        self.assert_batch_csv_bytes(raw)
+        self.assert_batch_csv_rows(raw, data)
+
+        # Mutate in-memory copies: field equality alone cannot detect CRLF,
+        # and a valid byte envelope alone cannot detect a missing failure row.
+        crlf = raw.replace(b"\n", b"\r\n")
+        self.assert_batch_csv_rows(crlf, data)
+        with self.assertRaises(AssertionError):
+            self.assert_batch_csv_bytes(crlf)
+        missing_row = b"".join(raw.splitlines(keepends=True)[:-1])
+        self.assert_batch_csv_bytes(missing_row)
+        with self.assertRaises(AssertionError):
+            self.assert_batch_csv_rows(missing_row, data)
+
         old = {p.name: p.read_bytes() for p in self.output.iterdir()}
         self.assertEqual(self.invoke(), 1)
         self.assertEqual(old, {p.name: p.read_bytes() for p in self.output.iterdir()})
+        self.assert_batch_csv_bytes(csv_path.read_bytes())
+        self.assert_batch_csv_rows(csv_path.read_bytes(), self.index())
 
     def test_bad_manifest_duplicate_keys_traversal_no_outputs(self):
         for raw in (

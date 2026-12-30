@@ -54,6 +54,15 @@ ADDITIONAL_REFERENCES = {
 }
 REFERENCE_OBSERVED_DATE = "2026-12-29"
 
+# The older Hyperboloid retained CI schema differs from ADDITIONAL_REFERENCES.
+# Producing head 1b6f3867e407806102d4acd8758c5b2df4c89229 binds punctuation-v2,
+# text-v1 and metrics-v4; raw and normalized body hashes are identical.
+HYPERBOLOID_PATH = "corpus/candidates/diagnostics/tolstoy-hyperboloid-garin-wikisource-ru.retained.json"
+HYPERBOLOID_BLOB = "c1278e87b08b6668073ef732f4841bf96d06cfe0"
+HYPERBOLOID_BODY = "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513"
+HYPERBOLOID_URL = "https://fantlab.ru/work44824/lp"
+HYPERBOLOID_RATES = "8.16 130.54 27.10 16.14 2.76 0.81 2.18 85.15 8.12 0.67 0.00 13.02 0.33 0.00"
+
 NOTE = (
     "Source-unmatched diagnostic only. Keep the Scriptorium punctuation event count "
     "fixed and replace only the word denominator with FantLab's displayed word count. "
@@ -169,9 +178,63 @@ def _pairs(key: str, data: dict) -> dict:
             "rows": rows}
 
 
-def build_report(root: Path | None = None, *, extended: bool = False) -> dict:
-    works = []
-    for key, title, path, blob, url, date in WITNESSES:
+def _hyperboloid_work(data: dict) -> dict:
+    pins = {
+        "schema_version": "scriptorium-hyperboloid-retained-ci-v1",
+        "candidate_id": "tolstoy-hyperboloid-garin-wikisource-ru",
+        "ci_head": "1b6f3867e407806102d4acd8758c5b2df4c89229",
+        "ci_run_id": 40469834658,
+        "source_revision_id": 5014458,
+        "source_body_characters": 499066,
+        "source_body_sha256": HYPERBOLOID_BODY,
+        "source_input_identity_with_fantlab": "unknown",
+        "schema_profile": "scriptorium-deterministic-metrics-v4",
+    }
+    if (any(data.get(key) != value for key, value in pins.items())
+            or data.get("source_text_committed") is not False
+            or data.get("m2_parity_admissible") is not False):
+        raise ValueError("Hyperboloid retained identity drift")
+    needed = {"fantlab.general.words", *(PREFIX + mark + ".per_1000_words" for mark in MARKS)}
+    selected = {}
+    for row in data["metric_rows"]:
+        metric = row["id"]
+        if metric not in needed:
+            continue
+        if (metric in selected or row.get("status") != "measured"
+                or row.get("kind") != "candidate"):
+            raise ValueError("invalid or duplicate Hyperboloid metric")
+        selected[metric] = row
+    if set(selected) != needed:
+        raise ValueError("incomplete Hyperboloid punctuation coverage")
+    words = selected["fantlab.general.words"]
+    native, displayed = map(_positive_words, (words["actual"], words["reference"]))
+    if (native, displayed) != (71921, 69126):
+        raise ValueError("Hyperboloid word denominator drift")
+    rows = []
+    for mark, reference in zip(MARKS, HYPERBOLOID_RATES.split(), strict=True):
+        row = selected[PREFIX + mark + ".per_1000_words"]
+        if row.get("reference") is not None and Decimal(str(row["reference"])) != Decimal(reference):
+            raise ValueError("Hyperboloid reference conflicts with retained value")
+        rows.append(_rate_row(mark, row["actual"], reference, native, displayed))
+    return {
+        "id": "hyperboloid", "title": "Гиперболоид инженера Гарина",
+        "receipt_path": HYPERBOLOID_PATH, "receipt_git_blob": HYPERBOLOID_BLOB,
+        "fantlab_url": HYPERBOLOID_URL, "fantlab_analysis_date": "2022-09-18",
+        "reference_observed_date": "2026-12-30", "reference_observed_url": HYPERBOLOID_URL,
+        "body_sha256": HYPERBOLOID_BODY, "native_words": native,
+        "fantlab_displayed_words": displayed, "rows": rows,
+        "source_revision_id": pins["source_revision_id"], "producing_ci_head": pins["ci_head"],
+        "producing_ci_run_id": pins["ci_run_id"],
+    }
+
+
+def build_report(root: Path | None = None, *, extended: bool = False,
+                 hyperboloid: bool = False) -> dict:
+    if extended and hyperboloid:
+        raise ValueError("select only one diagnostic scope")
+    works = ([_hyperboloid_work(_read_pinned(root, HYPERBOLOID_PATH, HYPERBOLOID_BLOB))]
+             if hyperboloid else [])
+    for key, title, path, blob, url, date in (() if hyperboloid else WITNESSES):
         result = _pairs(key, _read_pinned(root, path, blob))
         works.append({"id": key, "title": title, "receipt_path": path, "receipt_git_blob": blob,
                       "fantlab_url": url, "fantlab_analysis_date": date, **result})
@@ -230,12 +293,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path,
                         help="Replay exact receipts from this checkout instead of the installed bundle")
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
-    parser.add_argument("--extended", action="store_true",
-                        help="Include three additional pinned works and separately observed reference rates")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--extended", action="store_true",
+                       help="Include three additional pinned works and separately observed reference rates")
+    scope.add_argument("--hyperboloid", action="store_true",
+                       help="Replay the separately pinned Hyperboloid diagnostic (14 observations)")
     parser.add_argument("--output", type=Path, help="Create a new report; never overwrite")
     args = parser.parse_args(argv)
     try:
-        report = build_report(args.root, extended=args.extended)
+        report = build_report(args.root, extended=args.extended, hyperboloid=args.hyperboloid)
         if args.format == "html":
             from .punctuation_gap_html import render_html
             rendered = render_html(report)

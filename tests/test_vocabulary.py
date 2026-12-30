@@ -238,6 +238,83 @@ class VocabularyTests(unittest.TestCase):
                 [f"а{i:06d}" for i in range(1025)] + ["\ud800"]
             )
 
+    def test_dictionary_normalization_freezes_one_shot_unicode_stream(self):
+        class OneShot:
+            started = False
+
+            def __iter__(self):
+                if self.started:
+                    raise AssertionError("dictionary consumed twice")
+                self.started = True
+                return iter((" ЁЖ ", "е\u0308ж", " ", "\t", "Straße",
+                             "STRASSE", "кот", "КОТ", "е"))
+
+        normalized = normalize_dictionary_lexemes(OneShot())
+        self.assertIs(type(normalized), frozenset)
+        self.assertEqual(normalized, frozenset(("ёж", "strasse", "кот", "е")))
+        self.assertEqual(dictionary_lexemes_sha256(normalized),
+                         dictionary_lexemes_sha256(["ёж", "strasse", "кот", "е"]))
+
+    def test_dictionary_normalization_refuses_late_bad_member_and_stream_failure(self):
+        with self.assertRaisesRegex(TypeError, "dictionary words must be str"):
+            normalize_dictionary_lexemes(iter(("кот", 42)))
+
+        def interrupted():
+            yield "кот"
+            raise RuntimeError("source failure")
+
+        with self.assertRaisesRegex(RuntimeError, "source failure"):
+            normalize_dictionary_lexemes(interrupted())
+
+    def test_dictionary_normalization_preserves_member_stopiteration(self):
+        for method in ("strip", "casefold"):
+            with self.subTest(method=method):
+                failure = StopIteration("member normalization failure")
+
+                class BrokenStrip(str):
+                    def strip(self):
+                        raise failure
+
+                class BrokenFold(str):
+                    def strip(self):
+                        return self
+
+                    def casefold(self):
+                        raise failure
+
+                def words():
+                    yield "кот"
+                    yield (BrokenStrip if method == "strip" else BrokenFold)("x")
+                    self.fail("consumed input past normalization failure")
+
+                with self.assertRaises(StopIteration) as raised:
+                    normalize_dictionary_lexemes(words())
+                self.assertIs(raised.exception, failure)
+
+    def test_dictionary_normalization_distinguishes_exhaustion_and_source_errors(self):
+        class BrokenSource:
+            def __iter__(self):
+                raise StopIteration("source iteration failure")
+
+        class BrokenMember(str):
+            def strip(self):
+                raise RuntimeError("explicit member failure") from StopIteration("cause")
+
+        class CustomMember(str):
+            def strip(self):
+                return "ПЁС"
+
+        self.assertEqual(normalize_dictionary_lexemes(iter(("кот", " "))),
+                         frozenset(("кот",)))
+        self.assertEqual(normalize_dictionary_lexemes(iter((CustomMember("x"), "КОТ"))),
+                         frozenset(("пёс", "кот")))
+        with self.assertRaisesRegex(RuntimeError, "generator raised StopIteration") as raised:
+            normalize_dictionary_lexemes(BrokenSource())
+        self.assertIsInstance(raised.exception.__cause__, StopIteration)
+        with self.assertRaisesRegex(RuntimeError, "explicit member failure") as raised:
+            normalize_dictionary_lexemes(iter(("кот", BrokenMember("x"))))
+        self.assertIsInstance(raised.exception.__cause__, StopIteration)
+
     def test_dictionary_unicode_composition_has_one_identity_and_digest(self):
         composed = normalize_dictionary_lexemes(["ёж"])
         decomposed = normalize_dictionary_lexemes(["е\u0308ж"])

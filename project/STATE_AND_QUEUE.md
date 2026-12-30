@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 821
+STATE_REVISION: 822
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-30
-LAST_RESULT: #911 merged at 8712752d; exact-master Reader 52734920316 and Pages 52734920299 succeeded. Candidate removes redundant dictionary-sized deduplication for plain frozensets.
+LAST_RESULT: #912 merged at 69d34c9e; exact-master Reader 52764007452 and Pages 52764007431 succeeded. Candidate builds the normalized frozen dictionary directly.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PERF-DICTIONARY-FROZENSET-DIGEST
+UNIT_ID: SCRIP-PERF-DICTIONARY-NORMALIZATION
 STATUS: PR_CANDIDATE
-BRANCH: perf-dictionary-frozenset-20261230
-BASE: 8712752ddb58cf18f0bb852186f53744fd7bae07
+BRANCH: perf-dictionary-normalization-20261230
+BASE: 69d34c9e856de44bcf5ad65eb89feb224e565515
 
-ACCEPTANCE: preserve canonical dictionary digest, all vocabulary values, validation and one-shot iterable behavior; avoid redundant dictionary-sized set on the normalized plain-frozenset path. Isolated equivalence and allocation experiment passed; hosted integration and later exact-head acceptance required.
+ACCEPTANCE: preserve normalized lexical identity, canonical digest, scalar/series vocabulary semantics and refusal of invalid inputs; construct the frozen dependency without a temporary dictionary-sized mutable set. Isolated 84 equivalence/refusal controls and allocation experiment passed after preserving member-level StopIteration without returning a partial dictionary; refreshed hosted integration and later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Dictionary digest allocation | Preserve v1 SHA-256 and validation while avoiding redundant deduplication | Candidate; exact-head CI and later review |
+| P1 | Dictionary normalization allocation | Preserve v1 normalized set, digest and validation while avoiding the mutable-to-frozen copy | Candidate; exact-head CI and later review |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

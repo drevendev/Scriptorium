@@ -65,12 +65,27 @@ def _iter_dictionary_words(words: Iterable[str]) -> Iterator[str]:
 def normalize_dictionary_lexemes(words: Iterable[str]) -> frozenset[str]:
     """Normalize an explicit external dictionary lexeme collection."""
 
-    normalized: set[str] = set()
-    for word in _iter_dictionary_words(words):
-        candidate = word.strip()
-        if candidate:
-            normalized.add(normalize_lexeme(candidate))
-    return frozenset(normalized)
+    # Build the immutable dependency directly instead of retaining a second
+    # dictionary-sized hash table during the final freeze. Keep a StopIteration
+    # from processing a member separate from legitimate input exhaustion:
+    # PEP 479 would otherwise change the original exception into RuntimeError.
+    normalization_error: StopIteration | None = None
+
+    def normalized_words() -> Iterator[str]:
+        nonlocal normalization_error
+        for word in _iter_dictionary_words(words):
+            try:
+                candidate = word.strip()
+                if candidate:
+                    yield normalize_lexeme(candidate)
+            except StopIteration as exc:
+                normalization_error = exc
+                return
+
+    normalized = frozenset(normalized_words())
+    if normalization_error is not None:
+        raise normalization_error
+    return normalized
 
 
 def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:

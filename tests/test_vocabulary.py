@@ -190,6 +190,35 @@ class VocabularyTests(unittest.TestCase):
         self.assertEqual(sum(batch_lengths), len(words))
         self.assertTrue(all(0 < size <= 1024 for size in batch_lengths))
 
+    def test_dictionary_digest_reuses_validated_plain_frozenset(self):
+        from hashlib import sha256
+
+        for words in (frozenset(), frozenset(("ёж", "кот", "e\u0301", '"')),
+                      frozenset(f"слово{i:06d}" for i in range(4097))):
+            expected = sha256(json.dumps(
+                sorted(words), ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")).hexdigest()
+            with patch("scriptorium.vocabulary._iter_dictionary_words",
+                       side_effect=AssertionError("redundant deduplication")):
+                self.assertEqual(dictionary_lexemes_sha256(words), expected)
+
+    def test_dictionary_digest_frozenset_fallback_preserves_validation(self):
+        class CustomFrozen(frozenset):
+            def __iter__(self):
+                return iter(("а", "а", "б"))
+
+        class CustomString(str):
+            pass
+
+        self.assertEqual(dictionary_lexemes_sha256(CustomFrozen()),
+                         dictionary_lexemes_sha256(["а", "б"]))
+        self.assertEqual(dictionary_lexemes_sha256(frozenset((CustomString("а"), "б"))),
+                         dictionary_lexemes_sha256(["а", "б"]))
+        with self.assertRaisesRegex(TypeError, "dictionary words must be str"):
+            dictionary_lexemes_sha256(frozenset(("а", 42)))
+        with self.assertRaises(UnicodeEncodeError):
+            dictionary_lexemes_sha256(frozenset(("\ud800",)))
+
     def test_dictionary_digest_keeps_single_pass_and_strict_utf8(self):
         class OneShot:
             started = False

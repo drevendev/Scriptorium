@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  n-compare   Offline replay of two pinned AOT/pylem N-candidate shares (M2 0/5)")
         print("  n-four      Offline source-free four-work N comparison with provenance (M2 0/5)")
         print("  word-gap    Source-unmatched FantLab word-density and conditional length residual (M2 0/5)")
-        print("  punctuation-gap  Fixed-event denominator sensitivity for three retained works (requires checkout; not parity)")
+        print("  punctuation-gap  Offline fixed-event denominator sensitivity for three or six retained works (not parity)")
         print("  word-boundaries  Private same-input word-boundary sensitivity (diagnostic only)")
         print("  voice       Source-bound M3 preview (2/3 authors) and four-/six-fold stress tests")
         print("  site        Build the canonical allow-listed site from a repository checkout")

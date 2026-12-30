@@ -1,0 +1,316 @@
+{
+  "body_identity": {
+    "character_count_including_spaces": 3810618,
+    "dependency_revision_id": 2366546,
+    "evidence_class": "candidate_specific_inferred_reconstruction",
+    "normalized_sha256": "4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288",
+    "parent_revision_ids": [
+      5733765,
+      5198033,
+      5138882,
+      5724453
+    ],
+    "raw_sha256": "4f8b61e05cf7d96485d9edc0854d99d994da6ba146fabc3f6a3d509110ce4288",
+    "utf8_byte_count": 6958930
+  },
+  "candidate_id": "gorky-klim-samgin-ru",
+  "comparison_policy": {
+    "class": "diagnostic_unmatched_source",
+    "delta": "decimal difference between calculated and displayed values; not a parity test",
+    "rounding_evidence": "UNKNOWN"
+  },
+  "diagnostic_version": "scriptorium-klim-samgin-field-diagnostic-v1",
+  "fantlab": {
+    "analysis_date": "2022-09-19",
+    "analysis_url": "https://fantlab.ru/work427585/lp",
+    "reference_observed_date": "2026-12-04",
+    "source_bytes_disclosed": false,
+    "source_edition_disclosed": false
+  },
+  "gates": {
+    "calibration_size_met": true,
+    "fantlab_source_edition_match": "unknown",
+    "historical_render_equivalence_proven": false,
+    "m2_parity_admissible": false,
+    "m2_weight": 0,
+    "public_reader_release": "REQUIRES_SEPARATE_REVIEW"
+  },
+  "metric_rows": [
+    {
+      "actual": 41.25250993653379,
+      "actual_minus_fantlab_display_decimal": "28.11250993653379",
+      "compatibility_status": "inferred",
+      "fantlab_display": "13.14",
+      "metric_id": "fantlab.dialogue.author_text_inside_dialogue_percent",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "percent"
+    },
+    {
+      "actual": 49.5087669325231,
+      "actual_minus_fantlab_display_decimal": "-2.1012330674769",
+      "compatibility_status": "inferred",
+      "fantlab_display": "51.61",
+      "metric_id": "fantlab.dialogue.mean_dialogue_sentence_length_chars",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "characters/sentence"
+    },
+    {
+      "actual": 98.87197373820271,
+      "actual_minus_fantlab_display_decimal": "-1.97802626179729",
+      "compatibility_status": "inferred",
+      "fantlab_display": "100.85",
+      "metric_id": "fantlab.dialogue.mean_narration_sentence_length_chars",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "characters/sentence"
+    },
+    {
+      "actual": 41.722439397460334,
+      "actual_minus_fantlab_display_decimal": "0.032439397460334",
+      "compatibility_status": "inferred",
+      "fantlab_display": "41.69",
+      "metric_id": "fantlab.dialogue.share_percent",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "percent"
+    },
+    {
+      "actual": 3810618,
+      "actual_minus_fantlab_display_decimal": "20761",
+      "compatibility_status": "inferred",
+      "fantlab_display": "3789857",
+      "metric_id": "fantlab.general.characters",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "characters"
+    },
+    {
+      "actual": 79.1954664636725,
+      "actual_minus_fantlab_display_decimal": "6.9754664636725",
+      "compatibility_status": "inferred",
+      "fantlab_display": "72.22",
+      "metric_id": "fantlab.general.mean_sentence_length_chars",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "characters/sentence"
+    },
+    {
+      "actual": 5.365446686085208,
+      "actual_minus_fantlab_display_decimal": "0.015446686085208",
+      "compatibility_status": "inferred",
+      "fantlab_display": "5.35",
+      "metric_id": "fantlab.general.mean_word_length_chars",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "characters/word"
+    },
+    {
+      "actual": 558916,
+      "actual_minus_fantlab_display_decimal": "27724",
+      "compatibility_status": "inferred",
+      "fantlab_display": "531192",
+      "metric_id": "fantlab.general.words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "words"
+    },
+    {
+      "actual": 14.914584660306737,
+      "actual_minus_fantlab_display_decimal": "-0.815415339693263",
+      "compatibility_status": "inferred",
+      "fantlab_display": "15.73",
+      "metric_id": "fantlab.punctuation.colon.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 167.00005009697344,
+      "actual_minus_fantlab_display_decimal": "-9.18994990302656",
+      "compatibility_status": "inferred",
+      "fantlab_display": "176.19",
+      "metric_id": "fantlab.punctuation.comma.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 61.75525481467698,
+      "actual_minus_fantlab_display_decimal": "21.79525481467698",
+      "compatibility_status": "inferred",
+      "fantlab_display": "39.96",
+      "metric_id": "fantlab.punctuation.dash.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 7.5896914742107935,
+      "actual_minus_fantlab_display_decimal": "-0.4503085257892065",
+      "compatibility_status": "inferred",
+      "fantlab_display": "8.04",
+      "metric_id": "fantlab.punctuation.ellipsis.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 8.47891275254242,
+      "actual_minus_fantlab_display_decimal": "-0.45108724745758",
+      "compatibility_status": "inferred",
+      "fantlab_display": "8.93",
+      "metric_id": "fantlab.punctuation.exclamation.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 0.08945888111988205,
+      "actual_minus_fantlab_display_decimal": "-0.00054111888011795",
+      "compatibility_status": "inferred",
+      "fantlab_display": "0.09",
+      "metric_id": "fantlab.punctuation.exclamation_ellipsis.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 0.07156710489590565,
+      "actual_minus_fantlab_display_decimal": "-0.03843289510409435",
+      "compatibility_status": "inferred",
+      "fantlab_display": "0.11",
+      "metric_id": "fantlab.punctuation.parentheses.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 57.44691509994346,
+      "actual_minus_fantlab_display_decimal": "-3.31308490005654",
+      "compatibility_status": "inferred",
+      "fantlab_display": "60.76",
+      "metric_id": "fantlab.punctuation.period.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 11.302235040685899,
+      "actual_minus_fantlab_display_decimal": "-0.587764959314101",
+      "compatibility_status": "inferred",
+      "fantlab_display": "11.89",
+      "metric_id": "fantlab.punctuation.question.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 0.06619957202871272,
+      "actual_minus_fantlab_display_decimal": "-0.00380042797128728",
+      "compatibility_status": "inferred",
+      "fantlab_display": "0.07",
+      "metric_id": "fantlab.punctuation.question_ellipsis.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 0.003578355244795282,
+      "actual_minus_fantlab_display_decimal": "0.003578355244795282",
+      "compatibility_status": "inferred",
+      "fantlab_display": "0.00",
+      "metric_id": "fantlab.punctuation.question_exclamation.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 13.712257298055523,
+      "actual_minus_fantlab_display_decimal": "-1.117742701944477",
+      "compatibility_status": "inferred",
+      "fantlab_display": "14.83",
+      "metric_id": "fantlab.punctuation.quote.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 3.828840111930952,
+      "actual_minus_fantlab_display_decimal": "-0.201159888069048",
+      "compatibility_status": "inferred",
+      "fantlab_display": "4.03",
+      "metric_id": "fantlab.punctuation.semicolon.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": 0.0,
+      "actual_minus_fantlab_display_decimal": "0.00",
+      "compatibility_status": "inferred",
+      "fantlab_display": "0.00",
+      "metric_id": "fantlab.punctuation.triple_exclamation.per_1000_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "occurrences/1000_words"
+    },
+    {
+      "actual": null,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "inferred",
+      "fantlab_display": "21135",
+      "metric_id": "fantlab.vocabulary.active_dictionary",
+      "result": "NOT_RUN_DICTIONARY_UNBOUND",
+      "unit": "words"
+    },
+    {
+      "actual": null,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "inferred",
+      "fantlab_display": "4106",
+      "metric_id": "fantlab.vocabulary.active_nondictionary",
+      "result": "NOT_RUN_DICTIONARY_UNBOUND",
+      "unit": "words"
+    },
+    {
+      "actual": null,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "inferred",
+      "fantlab_display": "2996.37",
+      "metric_id": "fantlab.vocabulary.uasz_10000",
+      "result": "NOT_RUN_DICTIONARY_UNBOUND",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "actual": null,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "inferred",
+      "fantlab_display": "11446.80",
+      "metric_id": "fantlab.vocabulary.uasz_100000",
+      "result": "NOT_RUN_DICTIONARY_UNBOUND",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "actual": null,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "inferred",
+      "fantlab_display": "1279.70",
+      "metric_id": "fantlab.vocabulary.uasz_3000",
+      "result": "NOT_RUN_DICTIONARY_UNBOUND",
+      "unit": "unique_dictionary_words/window"
+    },
+    {
+      "actual": 66752,
+      "actual_minus_fantlab_display_decimal": "41511",
+      "compatibility_status": "inferred",
+      "fantlab_display": "25241",
+      "metric_id": "fantlab.vocabulary.unique_words",
+      "result": "DIAGNOSTIC_SOURCE_UNMATCHED",
+      "unit": "words"
+    },
+    {
+      "actual": 47292,
+      "actual_minus_fantlab_display_decimal": null,
+      "compatibility_status": "extension",
+      "fantlab_display": null,
+      "metric_id": "scriptorium.general.sentences",
+      "result": "MEASURED_REFERENCE_UNAVAILABLE",
+      "unit": "sentences"
+    }
+  ],
+  "scriptorium": {
+    "metric_contract_id": "fantlab-2022-v1",
+    "profiles": {
+      "dialogue": "scriptorium-dialogue-v1",
+      "metrics": "scriptorium-metrics-v4",
+      "normalization": "scriptorium-text-v1",
+      "punctuation": "scriptorium-punctuation-v2",
+      "vocabulary": "scriptorium-vocabulary-v1"
+    },
+    "python_version": "3.13.18",
+    "schema_version": "scriptorium-deterministic-metrics-v4",
+    "vocabulary_dictionary_dependency": null
+  },
+  "source_text_committed": false,
+  "source_text_included": false
+}

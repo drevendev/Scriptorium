@@ -111,6 +111,22 @@ def _iter_sentence_spans_normalized(normalized: str) -> Iterator[TextSpan]:
 
 
 def _trimmed_sentence_span(text: str, start: int, end: int) -> TextSpan | None:
+    # Large sentences and unpunctuated tails can otherwise allocate multiple
+    # full-sized copies just to remove a few separator characters. Bound the
+    # Python-level scan; unusually long whitespace runs use the C-backed
+    # fallback below. Keep the existing path for ordinary short spans.
+    if end - start >= 4096 and type(text) is str:
+        left_limit = min(end, start + 64)
+        while start < left_limit and text[start].isspace():
+            start += 1
+        right_limit = max(start, end - 64)
+        while end > right_limit and text[end - 1].isspace():
+            end -= 1
+        if start == end:
+            return None
+        if not text[start].isspace() and not text[end - 1].isspace():
+            return TextSpan(text[start:end], start, end)
+
     segment = text[start:end]
     if not segment.strip():
         return None

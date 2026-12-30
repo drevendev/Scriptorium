@@ -31,7 +31,7 @@ class AnnaPrintContractTests(unittest.TestCase):
     def test_both_real_number_tables_are_printable(self):
         html = (ROOT / "word-density.html").read_text(encoding="utf-8")
         self.assert_print_contract(html)
-        self.assertEqual(html.count('<div class="gap-table" role="region"'), 2)
+        self.assertEqual(html.count('<div class="gap-table" role="region"'), 3)
         # On small screens, keep scrolling; only the print layout removes it.
         self.assertIn(".gap-table{overflow-x:auto", html)
 

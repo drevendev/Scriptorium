@@ -270,6 +270,8 @@ Run `scriptorium word-boundaries manuscript.txt --format markdown` to compare se
 
 **[Explore the full-book word-boundary experiment in the Russian Reader →](word-density.html#boundary-experiment).** All seven one-factor counts are shown in an accessible exact table and a common-zero delta chart: 269,358 baseline words; ASCII hyphen split +1,611; curly apostrophe split +46; numeric-only removal −17; three other variants 0. All values come from the [retained pinned 239-revision replay](benchmarks/fantlab/work270306-word-boundaries.json), not a fabricated example. Each change is independent (not additive). The FantLab input edition is **UNKNOWN**, diagnostics remain **DIAGNOSTIC_ONLY**, **M2 0/5**. The root branch site has the case study; deployment/live verification is a separate gate.
 
+**[Compare all seven word-boundary policies across three books →](word-density.html#cross-boundaries).** Anna Karenina, Silver Dove and Hyperboloid use the same normalized-input probe. The public table retains signed word gaps against unmatched FantLab counts, and the chart compares the hyphen-split effect per 1,000 native words. The exact accepted two-book aggregate receipt is downloadable; no source prose, rule selection or M2 promotion.
+
 ### Reproduce the pinned full-book boundary experiment
 
 The **existing** frozen Anna Karenina CI replay can run the seven boundary variants

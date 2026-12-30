@@ -974,6 +974,7 @@ async function inspectLiveLexical(browser, origin, evidenceDir) {
         await require("./pages_klim_samgin_check.cjs").inspectSamgin(page,origin,evidenceDir,name);
         await require("./pages_dash_comparison_check.cjs").inspectDash(page,origin,evidenceDir,name);
         await require("./pages_punctuation_gap_check.cjs").inspectPunctuation(browser,origin,evidenceDir,name,page.viewportSize());
+        await require("./pages_cross_boundary_check.cjs").inspectCrossBoundaries(browser,origin,evidenceDir,name,page.viewportSize());
     } finally { await page.close(); }
   }
 }
@@ -1226,6 +1227,7 @@ async function main() {
     browser = await chromium.launch({ headless: true });
     for (const width of [1440, 390]) {
       await require("./pages_punctuation_gap_check.cjs").inspectPunctuation(browser,origin,output,`preview-${width}`,{width,height:844});
+      await require("./pages_cross_boundary_check.cjs").inspectCrossBoundaries(browser,origin,output,`preview-${width}`,{width,height:844});
     }
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await inspectHome(desktop, origin, "desktop");

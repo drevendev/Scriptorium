@@ -19,6 +19,8 @@ const PUBLISHED = Object.freeze([
   "assets/anna-current-profile-diagnostic.json",
   "assets/beketova-complete-diagnostic.csv",
   "dash-comparison.html",
+  "word-density.html",
+  "assets/bely-tolstoy-boundaries-diagnostic.json",
   "punctuation-gap.html",
   "assets/punctuation-gap.json",
   "profile-pair-anna-beketova.html",

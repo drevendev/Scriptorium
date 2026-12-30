@@ -65,12 +65,13 @@ def _iter_dictionary_words(words: Iterable[str]) -> Iterator[str]:
 def normalize_dictionary_lexemes(words: Iterable[str]) -> frozenset[str]:
     """Normalize an explicit external dictionary lexeme collection."""
 
-    normalized: set[str] = set()
-    for word in _iter_dictionary_words(words):
-        candidate = word.strip()
-        if candidate:
-            normalized.add(normalize_lexeme(candidate))
-    return frozenset(normalized)
+    # Build the immutable dependency directly instead of retaining a second
+    # dictionary-sized hash table during the final freeze.
+    return frozenset(
+        normalize_lexeme(candidate)
+        for word in _iter_dictionary_words(words)
+        if (candidate := word.strip())
+    )
 
 
 def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:

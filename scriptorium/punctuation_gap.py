@@ -5,6 +5,7 @@ import argparse
 from decimal import Decimal, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
 from hashlib import sha1
+from importlib.resources import files
 import json
 import math
 from pathlib import Path
@@ -109,9 +110,17 @@ def _rate_row(mark: str, actual: object, reference: object,
     }
 
 
-def _read_pinned(root: Path, path: str, blob: str) -> dict:
-    from .analyze import _read_bounded_regular_file
-    raw = _read_bounded_regular_file(root / path, 2_000_000, "retained punctuation receipt")
+def _read_pinned(root: Path | None, path: str, blob: str) -> dict:
+    if root is None:
+        # Only the fixed receipt names declared above are requested by build_report.
+        # Read the installed resource, never an ambient checkout or a network source.
+        with files("scriptorium").joinpath("data", Path(path).name).open("rb") as stream:
+            raw = stream.read(2_000_001)
+        if len(raw) > 2_000_000:
+            raise ValueError("retained punctuation receipt exceeds size limit")
+    else:
+        from .analyze import _read_bounded_regular_file
+        raw = _read_bounded_regular_file(root / path, 2_000_000, "retained punctuation receipt")
     if sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() != blob:
         raise ValueError("retained punctuation receipt blob drift")
     return json.loads(raw.decode("utf-8"))
@@ -160,7 +169,7 @@ def _pairs(key: str, data: dict) -> dict:
             "rows": rows}
 
 
-def build_report(root: Path, *, extended: bool = False) -> dict:
+def build_report(root: Path | None = None, *, extended: bool = False) -> dict:
     works = []
     for key, title, path, blob, url, date in WITNESSES:
         result = _pairs(key, _read_pinned(root, path, blob))
@@ -218,7 +227,8 @@ def main(argv: list[str] | None = None) -> int:
     from .csv_safety import write_utf8_stdout
 
     parser = argparse.ArgumentParser(description="Replay retained punctuation denominator sensitivity (not parity).")
-    parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--root", type=Path,
+                        help="Replay exact receipts from this checkout instead of the installed bundle")
     parser.add_argument("--format", choices=("json", "markdown", "html"), default="markdown")
     parser.add_argument("--extended", action="store_true",
                         help="Include three additional pinned works and separately observed reference rates")

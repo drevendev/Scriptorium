@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scriptorium.punctuation_gap import (
     ADDITIONAL_REFERENCES, WITNESSES, _pairs, _rate_row, _read_pinned, _positive_words, build_report, render_markdown,
@@ -127,6 +128,41 @@ class PunctuationGapTests(unittest.TestCase):
                 main(args)
             self.assertEqual(exc.exception.code, 2)
             self.assertEqual(output.read_bytes(), expected)
+
+    def test_packaged_receipts_match_checkout_and_reports(self):
+        from importlib.resources import files
+        receipts = [(path, blob) for _, _, path, blob, _, _ in WITNESSES]
+        receipts += [(path, blob) for _, path, blob, _, _, _, _ in ADDITIONAL_REFERENCES.values()]
+        for path, blob in receipts:
+            with self.subTest(path=path):
+                self.assertEqual(files("scriptorium").joinpath("data", Path(path).name).read_bytes(),
+                                 (ROOT / path).read_bytes())
+                self.assertEqual(_read_pinned(None, path, blob), _read_pinned(ROOT, path, blob))
+        for extended in (False, True):
+            self.assertEqual(build_report(extended=extended), build_report(ROOT, extended=extended))
+
+    def test_packaged_drift_missing_and_explicit_root_fail_closed(self):
+        from scriptorium.punctuation_gap import main
+        _, _, path, digest, _, _ = WITNESSES[0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            candidate = root / "data" / Path(path).name
+            candidate.parent.mkdir()
+            with patch("scriptorium.punctuation_gap.files", return_value=root):
+                with self.assertRaises(FileNotFoundError):
+                    _read_pinned(None, path, digest)
+                candidate.write_bytes((ROOT / path).read_bytes() + b" ")
+                with self.assertRaisesRegex(ValueError, "blob drift"):
+                    _read_pinned(None, path, digest)
+                candidate.write_bytes(b"x" * 2_000_001)
+                with self.assertRaisesRegex(ValueError, "size limit"):
+                    _read_pinned(None, path, digest)
+            # Explicit root must not silently fall back to valid bundled evidence.
+            output = root / "refused.json"
+            with self.assertRaises(SystemExit) as exc:
+                main(["--root", str(root), "--format", "json", "--output", str(output)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertFalse(output.exists())
 
     def test_receipt_byte_pin(self):
         _, _, path, digest, _, _ = WITNESSES[0]

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 815
+STATE_REVISION: 816
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-29
-LAST_RESULT: #904 merged at ba1ce7a0 and post-merge accepted within checkout-backed scope (native PR comment 8197768381). Candidate links the six-work public HTML and source-free JSON; publication still unverified.
+LAST_COMMITTED_RUN_AT: 2026-12-30
+LAST_RESULT: #906 merged at 2756d53a; exact post-merge Pages 52631687595 and Reader 52631687668 succeeded. Candidate removes the punctuation CLI checkout requirement using the exact six retained aggregate receipts.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PUNCTUATION-PAGES
+UNIT_ID: SCRIP-PUNCTUATION-OFFLINE
 STATUS: PR_CANDIDATE
-BRANCH: punctuation-gap-pages-20261229
-BASE: ba1ce7a0f9c869df192c70ac10a2b1b5810c27c5
+BRANCH: punctuation-gap-offline-20261230
+BASE: 2756d53a3f844b73a2466e8feb6e9dc243023b89
 
-ACCEPTANCE: exact extended 84-row HTML/JSON replay from retained pins, linked branch-root Reader, no-script desktop/mobile navigation, exact JSON download and exact live bytes after merge. Preserve offline CLI and M2. Later exact-head acceptance required.
+ACCEPTANCE: installed wheel replays all six scope/format combinations without checkout; exact bytes match explicit-root replay, extended JSON matches public evidence; missing/tampered receipts and invalid explicit root fail closed. No default numeric or scientific changes. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Public punctuation evidence view (#281) | Reuse accepted six-work aggregates and accessible presentation; link from Reader and verify exact live routes | Candidate after merged #904; no scientific promotion |
-| P2 | Offline punctuation packaging | Make pinned source-free evidence available without checkout or clearly isolate explicit root | Independent follow-up; checkout requirement documented |
+| P1 | Offline punctuation packaging | Installed bundle and explicit-root replay are byte-identical across six scope/format combinations; refusal controls | Candidate; later exact-head CI and acceptance |
+| P2 | Expand independent punctuation/word-boundary evidence | Add a predeclared diagnostic on a contrasting retained witness; retain all outcomes and exact pins | No input identity or policy selection by numerical closeness |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

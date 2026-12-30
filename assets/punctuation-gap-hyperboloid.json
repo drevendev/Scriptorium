@@ -1,0 +1,190 @@
+{
+  "schema_version": "scriptorium-punctuation-denominator-diagnostic-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "fantlab_input_identity": "UNKNOWN",
+  "m2_source_matched_pass_count": 0,
+  "rounding_evidence": "UNKNOWN",
+  "corpus_admission": false,
+  "punctuation_profile": "scriptorium-punctuation-v2",
+  "unit": "occurrences/1000_words",
+  "method": "Source-unmatched diagnostic only. Keep the Scriptorium punctuation event count fixed and replace only the word denominator with FantLab's displayed word count. This counterfactual does not estimate actual FantLab event counts, validate its denominator, identify an edition, recover its rules, or establish parity. No punctuation policy is selected by numerical closeness.",
+  "summary": {
+    "NARROWER": 9,
+    "WIDER": 3,
+    "UNCHANGED": 2
+  },
+  "works": [
+    {
+      "id": "hyperboloid",
+      "title": "Гиперболоид инженера Гарина",
+      "receipt_path": "corpus/candidates/diagnostics/tolstoy-hyperboloid-garin-wikisource-ru.retained.json",
+      "receipt_git_blob": "c1278e87b08b6668073ef732f4841bf96d06cfe0",
+      "fantlab_url": "https://fantlab.ru/work44824/lp",
+      "fantlab_analysis_date": "2022-09-18",
+      "reference_observed_date": "2026-12-30",
+      "reference_observed_url": "https://fantlab.ru/work44824/lp",
+      "body_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "native_words": 71921,
+      "fantlab_displayed_words": 69126,
+      "rows": [
+        {
+          "mark": "colon",
+          "scriptorium_events": 561,
+          "fantlab_displayed_rate": "8.16",
+          "native_rate": "7.800225",
+          "fixed_event_rate": "8.115615",
+          "native_signed_gap": "-0.359775",
+          "fixed_event_signed_gap": "-0.044385",
+          "denominator_effect": "0.315390",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "comma",
+          "scriptorium_events": 9002,
+          "fantlab_displayed_rate": "130.54",
+          "native_rate": "125.165112",
+          "fixed_event_rate": "130.225964",
+          "native_signed_gap": "-5.374888",
+          "fixed_event_signed_gap": "-0.314036",
+          "denominator_effect": "5.060852",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "dash",
+          "scriptorium_events": 3162,
+          "fantlab_displayed_rate": "27.10",
+          "native_rate": "43.964906",
+          "fixed_event_rate": "45.742557",
+          "native_signed_gap": "16.864906",
+          "fixed_event_signed_gap": "18.642557",
+          "denominator_effect": "1.777651",
+          "absolute_gap_change": "WIDER"
+        },
+        {
+          "mark": "ellipsis",
+          "scriptorium_events": 1042,
+          "fantlab_displayed_rate": "16.14",
+          "native_rate": "14.488119",
+          "fixed_event_rate": "15.073923",
+          "native_signed_gap": "-1.651881",
+          "fixed_event_signed_gap": "-1.066077",
+          "denominator_effect": "0.585804",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "exclamation",
+          "scriptorium_events": 197,
+          "fantlab_displayed_rate": "2.76",
+          "native_rate": "2.739117",
+          "fixed_event_rate": "2.849868",
+          "native_signed_gap": "-0.020883",
+          "fixed_event_signed_gap": "0.089868",
+          "denominator_effect": "0.110752",
+          "absolute_gap_change": "WIDER"
+        },
+        {
+          "mark": "exclamation_ellipsis",
+          "scriptorium_events": 54,
+          "fantlab_displayed_rate": "0.81",
+          "native_rate": "0.750824",
+          "fixed_event_rate": "0.781182",
+          "native_signed_gap": "-0.059176",
+          "fixed_event_signed_gap": "-0.028818",
+          "denominator_effect": "0.030358",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "parentheses",
+          "scriptorium_events": 148,
+          "fantlab_displayed_rate": "2.18",
+          "native_rate": "2.057813",
+          "fixed_event_rate": "2.141018",
+          "native_signed_gap": "-0.122187",
+          "fixed_event_signed_gap": "-0.038982",
+          "denominator_effect": "0.083204",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "period",
+          "scriptorium_events": 5873,
+          "fantlab_displayed_rate": "85.15",
+          "native_rate": "81.659043",
+          "fixed_event_rate": "84.960796",
+          "native_signed_gap": "-3.490957",
+          "fixed_event_signed_gap": "-0.189204",
+          "denominator_effect": "3.301754",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "question",
+          "scriptorium_events": 560,
+          "fantlab_displayed_rate": "8.12",
+          "native_rate": "7.786321",
+          "fixed_event_rate": "8.101149",
+          "native_signed_gap": "-0.333679",
+          "fixed_event_signed_gap": "-0.018851",
+          "denominator_effect": "0.314828",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "question_ellipsis",
+          "scriptorium_events": 46,
+          "fantlab_displayed_rate": "0.67",
+          "native_rate": "0.639591",
+          "fixed_event_rate": "0.665451",
+          "native_signed_gap": "-0.030409",
+          "fixed_event_signed_gap": "-0.004549",
+          "denominator_effect": "0.025861",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "question_exclamation",
+          "scriptorium_events": 0,
+          "fantlab_displayed_rate": "0.00",
+          "native_rate": "0.000000",
+          "fixed_event_rate": "0.000000",
+          "native_signed_gap": "0.000000",
+          "fixed_event_signed_gap": "0.000000",
+          "denominator_effect": "0.000000",
+          "absolute_gap_change": "UNCHANGED"
+        },
+        {
+          "mark": "quote",
+          "scriptorium_events": 902,
+          "fantlab_displayed_rate": "13.02",
+          "native_rate": "12.541539",
+          "fixed_event_rate": "13.048636",
+          "native_signed_gap": "-0.478461",
+          "fixed_event_signed_gap": "0.028636",
+          "denominator_effect": "0.507097",
+          "absolute_gap_change": "NARROWER"
+        },
+        {
+          "mark": "semicolon",
+          "scriptorium_events": 25,
+          "fantlab_displayed_rate": "0.33",
+          "native_rate": "0.347604",
+          "fixed_event_rate": "0.361658",
+          "native_signed_gap": "0.017604",
+          "fixed_event_signed_gap": "0.031658",
+          "denominator_effect": "0.014055",
+          "absolute_gap_change": "WIDER"
+        },
+        {
+          "mark": "triple_exclamation",
+          "scriptorium_events": 0,
+          "fantlab_displayed_rate": "0.00",
+          "native_rate": "0.000000",
+          "fixed_event_rate": "0.000000",
+          "native_signed_gap": "0.000000",
+          "fixed_event_signed_gap": "0.000000",
+          "denominator_effect": "0.000000",
+          "absolute_gap_change": "UNCHANGED"
+        }
+      ],
+      "source_revision_id": 5014458,
+      "producing_ci_head": "1b6f3867e407806102d4acd8758c5b2df4c89229",
+      "producing_ci_run_id": 40469834658
+    }
+  ]
+}

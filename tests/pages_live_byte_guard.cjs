@@ -23,6 +23,8 @@ const PUBLISHED = Object.freeze([
   "assets/bely-tolstoy-boundaries-diagnostic.json",
   "punctuation-gap.html",
   "assets/punctuation-gap.json",
+  "punctuation-gap-hyperboloid.html",
+  "assets/punctuation-gap-hyperboloid.json",
   "profile-pair-anna-beketova.html",
   "profile-pair-resurrection-oblomov.html",
   "assets/four-work-dash-diagnostic.json",

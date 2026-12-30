@@ -26,6 +26,27 @@ class PublicPunctuationGapTests(unittest.TestCase):
         )
         self.assertIn('href="./punctuation-gap.html"', (ROOT / "index.html").read_text(encoding="utf-8"))
 
+    def test_exact_separate_hyperboloid_projection(self):
+        report = build_report(ROOT, hyperboloid=True)
+        self.assertEqual(report["summary"], {"NARROWER": 9, "WIDER": 3, "UNCHANGED": 2})
+        self.assertEqual(report["fantlab_input_identity"], "UNKNOWN")
+        self.assertEqual(report["m2_source_matched_pass_count"], 0)
+        self.assertFalse(report["corpus_admission"])
+        self.assertEqual(
+            (ROOT / "assets/punctuation-gap-hyperboloid.json").read_bytes(),
+            (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode(),
+        )
+        html = render_public_html(report)
+        self.assertEqual((ROOT / "punctuation-gap-hyperboloid.html").read_bytes(), html.encode())
+        self.assertEqual(html.count('<th scope="row">'), 14)
+        self.assertEqual(html.count('tabindex="0"'), 1)
+        self.assertIn('href="./punctuation-gap.html"', html)
+        self.assertIn('href="./punctuation-gap-hyperboloid.html"',
+                      (ROOT / "punctuation-gap.html").read_text(encoding="utf-8"))
+        self.assertNotIn("./assets/punctuation-gap-hyperboloid.json", render_html(report))
+        self.assertNotIn("<script", html)
+        self.assertNotIn("84 observations", html)
+
     def test_standalone_is_not_coupled_to_public_navigation(self):
         report = build_report(ROOT, extended=True)
         offline = render_html(report)

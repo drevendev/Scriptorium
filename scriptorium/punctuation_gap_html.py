@@ -67,9 +67,10 @@ caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;pa
 
 
 def render_public_html(report: dict) -> str:
-    """Add only public Reader navigation to the standalone extended report."""
-    return render_html(report).replace(
-        "<main>",
-        '<main>\n<nav aria-label="Reader" style="display:flex;flex-wrap:wrap;gap:1rem"><a style="display:inline-flex;align-items:center;min-height:44px" href="./index.html">← Reader</a><a style="display:inline-flex;align-items:center;min-height:44px" download href="./assets/punctuation-gap.json">Download all 84 observations (JSON)</a></nav>',
-        1,
-    )
+    """Project reviewed scopes separately; keep the six-work evidence unchanged."""
+    nav = "<nav aria-label=\"Reader\" style=\"display:flex;flex-wrap:wrap;gap:1rem\"><a style=\"display:inline-flex;align-items:center;min-height:44px\" href=\"./index.html\">← Reader</a><a style=\"display:inline-flex;align-items:center;min-height:44px\" href=\"./punctuation-gap-hyperboloid.html\">Hyperboloid · 14 more observations</a><a style=\"display:inline-flex;align-items:center;min-height:44px\" download href=\"./assets/punctuation-gap.json\">Download all 84 observations (JSON)</a></nav>"
+    html = render_html(report)
+    if [work["id"] for work in report["works"]] == ["hyperboloid"]:
+        nav = "<nav aria-label=\"Reader\" style=\"display:flex;flex-wrap:wrap;gap:1rem\"><a style=\"display:inline-flex;align-items:center;min-height:44px\" href=\"./punctuation-gap.html\">← Six-work report</a><a style=\"display:inline-flex;align-items:center;min-height:44px\" download href=\"./assets/punctuation-gap-hyperboloid.json\">Download 14 observations (JSON)</a></nav>"
+        html = html.replace("<h2>Across 1 retained works</h2>", "<h2>Across 1 retained work</h2>", 1)
+    return html.replace("<main>", "<main>\n" + nav, 1)

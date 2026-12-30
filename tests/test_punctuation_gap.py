@@ -65,6 +65,46 @@ class PunctuationGapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "conflicts"):
             _pairs("silver", data)
 
+    def test_hyperboloid_scope(self):
+        from scriptorium.punctuation_gap import HYPERBOLOID_PATH, HYPERBOLOID_BLOB
+        from scriptorium.punctuation_gap_html import render_html
+        report = build_report(ROOT, hyperboloid=True)
+        self.assertEqual(report, build_report(hyperboloid=True))
+        self.assertEqual(report["summary"], {"NARROWER": 9, "WIDER": 3, "UNCHANGED": 2})
+        self.assertEqual(report["fantlab_input_identity"], "UNKNOWN")
+        self.assertFalse(report["corpus_admission"])
+        self.assertEqual(report["m2_source_matched_pass_count"], 0)
+        work, = report["works"]
+        self.assertEqual(work["receipt_git_blob"], HYPERBOLOID_BLOB)
+        self.assertEqual(work["receipt_path"], HYPERBOLOID_PATH)
+        self.assertEqual((work["native_words"], work["fantlab_displayed_words"]), (71921, 69126))
+        self.assertEqual(tuple(r["scriptorium_events"] for r in work["rows"]),
+                         (561, 9002, 3162, 1042, 197, 54, 148, 5873, 560, 46, 0, 902, 25, 0))
+        self.assertEqual(work["rows"][2]["absolute_gap_change"], "WIDER")
+        self.assertEqual(work["rows"][2]["fixed_event_rate"], "45.742557")
+        self.assertEqual(render_html(report).count('<th scope="row">'), 14)
+        self.assertIn("2026-12-30", render_markdown(report))
+        with self.assertRaises(ValueError):
+            build_report(ROOT, extended=True, hyperboloid=True)
+
+    def test_hyperboloid_refuses_drift(self):
+        from scriptorium.punctuation_gap import HYPERBOLOID_PATH, HYPERBOLOID_BLOB, _hyperboloid_work
+        for key, bad in (("ci_head", "unbound"), ("source_text_committed", True),
+                         ("m2_parity_admissible", True), ("schema_profile", "unknown")):
+            data = _read_pinned(ROOT, HYPERBOLOID_PATH, HYPERBOLOID_BLOB)
+            data[key] = bad
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                _hyperboloid_work(data)
+        data = _read_pinned(ROOT, HYPERBOLOID_PATH, HYPERBOLOID_BLOB)
+        row = next(r for r in data["metric_rows"] if r["id"] == "fantlab.punctuation.dash.per_1000_words")
+        row["reference"] = "99.99"
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            _hyperboloid_work(data)
+        row["reference"] = None
+        data["metric_rows"].append(row.copy())
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            _hyperboloid_work(data)
+
     def test_exact_rates_and_zero(self):
         row = _rate_row("comma", 20.0, "25", 100, 80)
         self.assertEqual(row["scriptorium_events"], 2)

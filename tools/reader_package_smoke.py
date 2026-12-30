@@ -44,8 +44,7 @@ def main():
         (gap_root / "assets").mkdir()
         (gap_root / "assets/anna-current-profile-diagnostic.json").write_bytes(b"not evidence")
         gap_command = [sys.executable, "-I", "-m", "scriptorium", "punctuation-gap"]
-        for extended in (False, True):
-            scope = ("--extended",) if extended else ()
+        for scope, work_count in (((), 3), (("--extended",), 6), (("--hyperboloid",), 1)):
             for fmt in ("json", "markdown", "html"):
                 bundled = subprocess.run(gap_command + [*scope, "--format", fmt],
                                          cwd=gap_root, check=True, capture_output=True, timeout=60)
@@ -55,21 +54,23 @@ def main():
                 assert not bundled.stderr and not checkout.stderr
                 if fmt == "json":
                     result = json.loads(bundled.stdout)
-                    assert len(result["works"]) == (6 if extended else 3)
+                    assert len(result["works"]) == work_count
                     assert result["fantlab_input_identity"] == "UNKNOWN"
                     assert not result["corpus_admission"] and result["m2_source_matched_pass_count"] == 0
-                    if extended:
+                    if scope == ("--extended",):
                         assert bundled.stdout == (repo / "assets/punctuation-gap.json").read_bytes()
+                    if scope == ("--hyperboloid",):
+                        assert result["summary"] == {"NARROWER": 9, "WIDER": 3, "UNCHANGED": 2}
                 if fmt == "html":
-                    assert bundled.stdout.count(b'<th scope="row">') == (84 if extended else 42)
-                target = gap_root / f"report-{extended}.{fmt}"
+                    assert bundled.stdout.count(b'<th scope="row">') == 14 * work_count
+                target = gap_root / f"report-{work_count}.{fmt}"
                 subprocess.run(gap_command + [*scope, "--format", fmt, "--output", str(target)],
                                cwd=gap_root, check=True, capture_output=True, timeout=60)
                 assert target.read_bytes() == bundled.stdout
         refused = subprocess.run(gap_command + ["--root", str(gap_root), "--format", "json"],
                                  cwd=gap_root, capture_output=True, timeout=60)
         assert refused.returncode == 2 and not refused.stdout
-        print("Installed punctuation gap PASS: six byte-exact modes, six file exports and explicit-root refusal")
+        print("Installed punctuation gap PASS: nine byte-exact modes, nine file exports and explicit-root refusal")
 
         assert "cohort-weighting" in run("--help").stdout
         for kind in ("json", "html"):

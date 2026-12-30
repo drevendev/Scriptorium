@@ -20,4 +20,4 @@ include = ["scriptorium*"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-scriptorium = ["browser_compare.js", "data/evidence-snapshot.json", "data/beketova-complete-diagnostic.json", "data/anna-current-profile-diagnostic.json", "data/klim-samgin-diagnostic.json", "data/grin-running-on-waves-ru.json", "data/bely-silver-dove-ru.json", "data/dostoevsky-brothers-karamazov-ru.json", "data/tolstoy-resurrection-ru.retained.json"]
+scriptorium = ["browser_compare.js", "data/evidence-snapshot.json", "data/beketova-complete-diagnostic.json", "data/anna-current-profile-diagnostic.json", "data/klim-samgin-diagnostic.json", "data/grin-running-on-waves-ru.json", "data/bely-silver-dove-ru.json", "data/dostoevsky-brothers-karamazov-ru.json", "data/tolstoy-resurrection-ru.retained.json", "data/tolstoy-hyperboloid-garin-wikisource-ru.retained.json"]

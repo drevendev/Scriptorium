@@ -47,8 +47,10 @@ caption{text-align:left;font-weight:bold;padding:.7rem}th,td{text-align:right;pa
                      f'Receipt Git blob: <code>{e(work["receipt_git_blob"])}</code>. '
                      f'Body SHA-256 ({"raw" if work["id"] == "waves" else "normalized"}): <code>{e(work["body_sha256"])}</code>.</p>')
         if "reference_observed_date" in work:
+            reference_url = (f'<a href="https://fantlab.ru/work44824/lp">{e(work["reference_observed_url"])}</a>'
+                             if work["id"] == "hyperboloid" else f'<code>{e(work["reference_observed_url"])}</code>')
             parts.append(f'<p>Separate reference observed {e(work["reference_observed_date"])}: '
-                         f'<code>{e(work["reference_observed_url"])}</code>.</p>')
+                         f'{reference_url}.</p>')
         parts.append(f'<div class="scroll" role="region" aria-labelledby="{heading}" tabindex="0"><table>'
                      f'<caption>{e(work["title"])} · rates per 1,000 words</caption><thead><tr>')
         parts.extend(f'<th scope="col">{label}</th>' for _, label in _FIELDS)

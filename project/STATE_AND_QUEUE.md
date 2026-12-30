@@ -13,7 +13,7 @@ STATUS: PR_CANDIDATE
 BRANCH: perf-dictionary-normalization-20261230
 BASE: 69d34c9e856de44bcf5ad65eb89feb224e565515
 
-ACCEPTANCE: preserve normalized lexical identity, canonical digest, scalar/series vocabulary semantics and refusal of invalid inputs; construct the frozen dependency without a temporary dictionary-sized mutable set. Isolated 65 equivalence/refusal controls and allocation experiment passed; hosted integration and later exact-head acceptance required.
+ACCEPTANCE: preserve normalized lexical identity, canonical digest, scalar/series vocabulary semantics and refusal of invalid inputs; construct the frozen dependency without a temporary dictionary-sized mutable set. Isolated 84 equivalence/refusal controls and allocation experiment passed after preserving member-level StopIteration without returning a partial dictionary; refreshed hosted integration and later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 

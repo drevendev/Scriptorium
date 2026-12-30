@@ -75,7 +75,13 @@ def normalize_dictionary_lexemes(words: Iterable[str]) -> frozenset[str]:
 
 def dictionary_lexemes_sha256(dictionary_lexemes: Iterable[str]) -> str:
     """Return the v1 digest without materializing the complete JSON byte string."""
-    ordered = sorted(set(_iter_dictionary_words(dictionary_lexemes)))
+    # The normalized dependency is already a frozenset of plain strings.
+    # Avoid a second dictionary-sized hash table on this common path.
+    # Keep validation and deduplication for all other iterable/member types.
+    if type(dictionary_lexemes) is frozenset and all(type(word) is str for word in dictionary_lexemes):
+        ordered = sorted(dictionary_lexemes)
+    else:
+        ordered = sorted(set(_iter_dictionary_words(dictionary_lexemes)))
     digest = sha256(b"[")
     batch_size = 1024
     for start in range(0, len(ordered), batch_size):

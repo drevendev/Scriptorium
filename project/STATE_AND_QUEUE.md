@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 823
+STATE_REVISION: 824
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-30
-LAST_RESULT: #913 merged at d556896d; exact-master Reader 52806964849 and Pages 52806964757 succeeded. Candidate bounds large sentence edge trimming without changing spans.
+LAST_RESULT: #914 merged at 98b1d88c; exact-master Reader 52838307217 and Pages 52838307041 succeeded. #905 candidate adds independent byte and row checks for partial-failure batch CSV.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PERF-SENTENCE-EDGE-TRIM
+UNIT_ID: SCRIP-QA-BATCH-CSV-PARITY-905
 STATUS: PR_CANDIDATE
-BRANCH: perf-sentence-edge-trim-20261230
-BASE: d556896def913632de8da0d2f9951b8bd1166ebc
+BRANCH: test-batch-csv-parity-905
+BASE: 98b1d88c7292da281a1b77c4f0aec39c8a24e2ff
 
-ACCEPTANCE: preserve exact text-v1 normalized sentence content and offsets, including Unicode whitespace, no-boundary tails and blank spans; bound Python edge scans and avoid redundant full-sized copies on long spans. Exact text.py isolated replay: 400,137 equality controls and two new regressions passed on Python 3.13.5. Synthetic 900k-character span peak 3,600,272 -> 1,800,180 bytes; full local checkout not tested. Hosted integration and later exact-head acceptance required.
+ACCEPTANCE: extend the real POSIX batch CLI fixture to assert exact UTF-8/LF/header bytes and all six CSV fields against JSON, including invalid UTF-8 and missing input, then repeat after retry. CRLF and dropped-row copies must fail the distinct relevant checks. Isolated copied writer/oracle replay: six synthetic cases PASS on Python 3.13.5; full local CLI NOT_RUN (Git DNS unavailable). Hosted integration and later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Large sentence span allocation | Preserve v1 sentence text and normalized offsets while removing redundant large-span copies | Candidate; exact-head CI and later review |
+| P1 | #905 Batch CSV byte and row parity | Verify partial failures and deterministic retry in real CLI; preserve private report links and missing fields | Candidate; exact-head CI and later review |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

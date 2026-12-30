@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 819
+STATE_REVISION: 820
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-30
-LAST_RESULT: #909 merged at e093ab38; post-merge Reader 52690380473 and Pages 52690380460 succeeded. Pair replay archive 18212191927 verified against provider SHA-256; exact aggregate retained for a candidate three-work Reader projection.
+LAST_RESULT: #910 merged at 5d608ad2; candidate separate Hyperboloid public projection reuses accepted #908 receipt and preserves the six-work data.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-READER-CROSS-BOUNDARIES
+UNIT_ID: SCRIP-READER-HYPERBOLOID-PUNCTUATION
 STATUS: PR_CANDIDATE
-BRANCH: scrip-reader-cross-boundary-20261230
-BASE: e093ab38cafc084bb2c29002243ca2f282f21de7
+BRANCH: punctuation-gap-hyperboloid-pages-20261230
+BASE: 5d608ad2da1184ef6745ec135ca91fc5450023af
 
-ACCEPTANCE: preserve existing Anna case and exact accepted pair JSON (SHA-256 157d6db6cd341370ecf5fe1d278ae95e92158dccb494d21a8c517ff849a1cd5a); 21 signed gaps and three native-rate bars, mobile/keyboard/no-JS download, print and exact live byte guard. No source prose, policy selection, corpus or parity promotion. Later exact-head acceptance required.
+ACCEPTANCE: separate 14-row Hyperboloid HTML/JSON, exact offline replay, link from six-work report, no-JS mobile/keyboard/download and live byte checks. Preserve 84 historical observations and scientific gates. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Reader word-boundary comparison | 21 signed gaps and three native-rate bars; exact receipt and accessible download | Candidate; exact-head CI, later acceptance, then live proof |
-| P2 | Extend public punctuation evidence | Include already accepted Hyperboloid denominator results without changing the historical six-work report | Separate reviewed projection; preserve source-mismatch limits |
+| P1 | Hyperboloid public punctuation evidence | 14 exact observations; separate JSON and no-JS flow; retain six-work report | Candidate; exact-head CI and later review, then live proof |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

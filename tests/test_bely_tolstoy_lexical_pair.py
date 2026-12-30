@@ -216,6 +216,51 @@ class CrossAuthorPairTests(unittest.TestCase):
                              "--dash-output", "./same.json"])
             build.assert_not_called()
 
+    def test_word_boundaries_are_independent_and_source_free(self):
+        left = "кот-пёс луч’снег 123 А.Б. море‐ветер"
+        right = "— берёза снег"
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b, include_dash_positions=True)
+        enriched = target._assemble(left, right, a, b, include_dash_positions=True,
+                                    include_word_boundaries=True)
+        sidecar = enriched.pop("word_boundary_comparison")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.BOUNDARY_SCHEMA)
+        self.assertFalse(sidecar["source_text_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        self.assertEqual(sidecar["source_evidence"], baseline["source_evidence"])
+        for side, pinned in (("left", a), ("right", b)):
+            row = sidecar["works"][side]
+            probe = row["probe"]
+            self.assertEqual(probe["normalized_sha256"], pinned["normalized_sha256"])
+            self.assertEqual(row["dash_inventory"], baseline["dash_position_comparison"]["works"][side]["inventory"])
+            self.assertEqual(len(probe["variants"]), 7)
+            for variant in probe["variants"]:
+                self.assertEqual(row["signed_word_gaps"][variant["id"]],
+                                 variant["word_count"] - target.DASH_REFERENCES[side][0])
+        variants = {v["id"]: v["delta_from_current_words"] for v in sidecar["works"]["left"]["probe"]["variants"]}
+        self.assertEqual(variants, {"current_scriptorium_text_v1": 0, "split_ascii_hyphen": 1,
+                         "split_straight_apostrophe": 0, "split_curly_apostrophe": 1,
+                         "join_unicode_hyphens": -1, "merge_dotted_initialisms": -1,
+                         "exclude_numeric_only": -1})
+        for word in ("кот-пёс", "берёза", "луч", "море"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+
+    def test_word_boundary_drift_and_output_alias_refused(self):
+        probe = target.analyze_boundary_probe(self.left)
+        for altered in ({**probe, "normalized_sha256": "0" * 64},
+                        {**probe, "observed_boundaries": {**probe["observed_boundaries"],
+                                                        "internal_ascii_hyphens": 999}}):
+            with patch.object(target, "analyze_boundary_probe", return_value=altered):
+                with self.assertRaisesRegex(ValueError, "word-boundary witness drift"):
+                    target._assemble(self.left, self.right, self.a, self.b, include_word_boundaries=True)
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit):
+                target.main(["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                             "--garin-body", "b.json", "--output", "same.json",
+                             "--boundary-output", "./same.json"])
+            build.assert_not_called()
+
     def test_body_drift_and_identical_text(self):
         with self.assertRaisesRegex(ValueError, "identity drift"):
             target._assemble(self.left, self.right + "!", self.a, self.b)

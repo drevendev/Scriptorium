@@ -9,6 +9,7 @@ on:
       - 'scriptorium/lexical_richness.py'
       - 'scriptorium/lexical_windows.py'
       - 'scriptorium/policy_diagnostic.py'
+      - 'scriptorium/boundary_probe.py'
       - 'scriptorium/metrics.py'
       - 'assets/bely-tolstoy-windows-diagnostic.json'
       - 'tests/test_lexical_windows.py'
@@ -52,7 +53,8 @@ jobs:
             --html-output /tmp/bely-tolstoy-lexical.html \
             --richness-output /tmp/bely-tolstoy-richness.json \
             --windows-output /tmp/bely-tolstoy-windows.json --window-dispersion \
-            --dash-output /tmp/bely-tolstoy-dash.json
+            --dash-output /tmp/bely-tolstoy-dash.json \
+            --boundary-output /tmp/bely-tolstoy-boundaries.json
       - name: Verify source-free report and scientific limits
         run: |
           python - <<'PY'
@@ -215,7 +217,44 @@ jobs:
                       assert rates[prefix+'_signed_gap'] == rate-ref_rate
                       assert rates[prefix+'_absolute_gap'] == abs(rate-ref_rate)
               print(f'DASH {side}: positions={counts}; native={row["native_denominator"]}')
-          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; DASH_POSITIONS=PASS; M2=0')
+          boundaries = json.loads(Path('/tmp/bely-tolstoy-boundaries.json').read_text(encoding='utf-8'))
+          assert boundaries['schema_version'] == 'scriptorium-bely-tolstoy-frozen-word-boundaries-v1'
+          assert boundaries['source_evidence'] == data['source_evidence']
+          assert boundaries['source_text_included'] is False
+          assert boundaries['m2_parity_admissible'] is False
+          assert boundaries['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert boundaries['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          assert 'word_boundary_comparison' not in data
+          ids = ['current_scriptorium_text_v1', 'split_ascii_hyphen', 'split_straight_apostrophe',
+                 'split_curly_apostrophe', 'join_unicode_hyphens', 'merge_dotted_initialisms', 'exclude_numeric_only']
+          for side, words, ref_words in (('left', 88236, 83369), ('right', 71921, 69126)):
+              row = boundaries['works'][side]
+              probe = row['probe']
+              assert probe['schema_version'] == 'scriptorium-word-boundary-probe-v1'
+              assert probe['source_text_embedded'] is False and probe['m2_parity_admissible'] is False
+              assert probe['normalized_sha256'] == report[side]['normalized_sha256']
+              assert probe['normalized_characters_including_spaces'] == report[side]['characters_including_spaces']
+              assert row['dash_inventory'] == dash['works'][side]['inventory']
+              assert row['fantlab_reference'] == dash['works'][side]['fantlab_reference']
+              obs = probe['observed_boundaries']
+              assert obs['internal_ascii_hyphens'] == row['dash_inventory']['excluded_token_internal_ascii_hyphens']
+              variants = probe['variants']
+              assert [v['id'] for v in variants] == ids
+              assert variants[0]['word_count'] == words
+              assert set(row['signed_word_gaps']) == set(ids)
+              for v in variants:
+                  n = v['word_count']
+                  assert type(n) is int and n >= 0
+                  assert v['delta_from_current_words'] == n - words
+                  assert v['delta_per_1000_current_words'] == round((n-words)*1000/words, 6)
+                  assert row['signed_word_gaps'][v['id']] == n - ref_words
+              for v, key in zip(variants[1:4], ('internal_ascii_hyphens', 'internal_straight_apostrophes',
+                                                'internal_curly_apostrophes'), strict=True):
+                  assert v['delta_from_current_words'] == obs[key]
+              assert variants[5]['delta_from_current_words'] == -obs['initialism_token_reduction_if_merged']
+              assert all(v['delta_from_current_words'] <= 0 for v in variants[4:])
+              print(f'BOUNDARIES {side}: signed word gaps={row["signed_word_gaps"]}; observed={obs}')
+          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; DASH_POSITIONS=PASS; WORD_BOUNDARIES=PASS; M2=0')
           PY
       - name: Upload derived report only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -227,5 +266,6 @@ jobs:
             /tmp/bely-tolstoy-richness.json
             /tmp/bely-tolstoy-windows.json
             /tmp/bely-tolstoy-dash.json
+            /tmp/bely-tolstoy-boundaries.json
           if-no-files-found: error
           retention-days: 7

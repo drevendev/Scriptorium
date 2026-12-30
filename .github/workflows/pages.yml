@@ -136,6 +136,8 @@ jobs:
           cp profile-pair-resurrection-oblomov.html build/branch-root-preview/profile-pair-resurrection-oblomov.html
           cmp profile-pair-resurrection-oblomov.html build/branch-root-preview/profile-pair-resurrection-oblomov.html
           cp word-density.html build/branch-root-preview/word-density.html
+          cp assets/bely-tolstoy-boundaries-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-boundaries-diagnostic.json
+          cmp assets/bely-tolstoy-boundaries-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-boundaries-diagnostic.json
           cp n-uncertainty.html build/branch-root-preview/n-uncertainty.html
           cp lexical-grin.html build/branch-root-preview/lexical-grin.html
           cp lexical-pairs.html build/branch-root-preview/lexical-pairs.html

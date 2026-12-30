@@ -31,6 +31,8 @@
 .gap-actions{display:flex;gap:1rem;flex-wrap:wrap}.gap-actions a{min-height:44px;display:inline-flex;align-items:center;font-weight:700}
 
 /* One-input, one-factor full-book sensitivity; bars use a common zero and |delta| max. */
+.cross-bars{list-style:none;padding:0;margin:1.5rem 0;display:grid;gap:1rem}
+@media print{.cross-bars{display:none}}
 .probe-bars{list-style:none;padding:0;margin:1.5rem 0;display:grid;gap:1.2rem}
 .probe-track{height:1.05rem;border:1px solid #81978c;background:#e6eee8;border-radius:5px;overflow:hidden;margin-top:.35rem}
 .probe-track span{display:block;height:100%;min-width:0}.probe-positive{background:#34715e}.probe-negative{background:#ac6b35}
@@ -134,7 +136,38 @@
 <p class="probe-footnote">В печатной версии и при сохранении страницы в PDF сохраняются точные таблицы, статус DIAGNOSTIC_ONLY и SHA-256 источника; цветные полосы не требуются для чтения чисел.</p>
 <h3>Откуда взяты числа?</h3>
 <p>Полный прогон по закреплённым ревизиям: <a href="https://github.com/drevendev/Scriptorium/actions/runs/42331164429">GitHub Actions #42331164429</a>. Исходно-безопасные числовые свидетельства: <a href="https://github.com/drevendev/Scriptorium/blob/master/benchmarks/fantlab/work270306-word-boundaries.json">JSON измерений ↗</a>. Нормализация: <code>scriptorium-text-v1</code>; SHA-256 проверенного входа: <code class="probe-hash">1dcf2af815f6288099f77a038d873690fb0dc72edf81d2094fd29f3d5a30c205</code>. На сайте не хранится книжный текст.</p>
+<p><a href="#cross-boundaries">Сравнить три произведения ↓</a></p>
 <p><a href="./word-density.html#gap-density">Сравнить плотности FantLab и Scriptorium ↑</a> · <a href="https://github.com/drevendev/Scriptorium#test-word-boundaries-on-the-same-local-text">Проверить свой локальный текст ↗</a></p>
+</section>
+<section class="gap-panel" id="cross-boundaries" aria-labelledby="cross-title">
+<p class="eyebrow">ТРИ ЗАКРЕПЛЁННЫХ ПРОИЗВЕДЕНИЯ · ОДИН ПРОФИЛЬ</p>
+<h2 id="cross-title">Одинаковое правило, разный эффект</h2>
+<p>Сравним семь независимых способов подсчёта слов на «Анне Карениной», «Серебряном голубе» и «Гиперболоиде инженера Гарина». В каждом эксперименте текст неизменен, меняется только одно правило. <strong>DIAGNOSTIC_ONLY · вход FantLab UNKNOWN · M2: 0/5.</strong></p>
+<h3>Разделение внутренних дефисов</h3>
+<p>Дополнительные слова на 1000 базовых слов Scriptorium. Общая шкала от 0 до 20; числа подписаны, а не только обозначены цветом.</p>
+<ul class="cross-bars" aria-label="Дополнительные слова на 1000 базовых слов">
+<li><div class="gap-label"><span>Анна Каренина</span><strong><data data-cross-rate="anna" value="5.980888">5,98</data></strong></div><div class="probe-track" aria-hidden="true"><span class="probe-positive" style="width:29.9044%"></span></div></li>
+<li><div class="gap-label"><span>Серебряный голубь</span><strong><data data-cross-rate="left" value="17.294528">17,29</data></strong></div><div class="probe-track" aria-hidden="true"><span class="probe-positive" style="width:86.4726%"></span></div></li>
+<li><div class="gap-label"><span>Гиперболоид инженера Гарина</span><strong><data data-cross-rate="right" value="8.439816">8,44</data></strong></div><div class="probe-track" aria-hidden="true"><span class="probe-positive" style="width:42.1991%"></span></div></li>
+</ul>
+<h3>Разрыв с FantLab остаётся положительным</h3>
+<p>Исходные счётчики (Scriptorium / FantLab): Анна Каренина — 269 358 / 253 275; Серебряный голубь — 88 236 / 83 369; Гиперболоид инженера Гарина — 71 921 / 69 126.</p>
+<div class="gap-table" role="region" tabindex="0" aria-label="Разрывы количества слов для трёх произведений">
+<table><caption>Разность Scriptorium − FantLab, слов (не на 1000 слов)</caption>
+<thead><tr><th scope="col">Независимое правило</th><th scope="col">Анна Каренина</th><th scope="col">Серебряный голубь</th><th scope="col">Гиперболоид инженера Гарина</th></tr></thead>
+<tbody>
+<tr><th scope="row">Текущий счётчик</th><td><data data-cross-gap="anna:current_scriptorium_text_v1" value="16083">+16 083</data></td><td><data data-cross-gap="left:current_scriptorium_text_v1" value="4867">+4 867</data></td><td><data data-cross-gap="right:current_scriptorium_text_v1" value="2795">+2 795</data></td></tr>
+<tr><th scope="row">Разделять внутренние дефисы</th><td><data data-cross-gap="anna:split_ascii_hyphen" value="17694">+17 694</data></td><td><data data-cross-gap="left:split_ascii_hyphen" value="6393">+6 393</data></td><td><data data-cross-gap="right:split_ascii_hyphen" value="3402">+3 402</data></td></tr>
+<tr><th scope="row">Разделять прямые апострофы</th><td><data data-cross-gap="anna:split_straight_apostrophe" value="16083">+16 083</data></td><td><data data-cross-gap="left:split_straight_apostrophe" value="4867">+4 867</data></td><td><data data-cross-gap="right:split_straight_apostrophe" value="2795">+2 795</data></td></tr>
+<tr><th scope="row">Разделять типографские апострофы</th><td><data data-cross-gap="anna:split_curly_apostrophe" value="16129">+16 129</data></td><td><data data-cross-gap="left:split_curly_apostrophe" value="4875">+4 875</data></td><td><data data-cross-gap="right:split_curly_apostrophe" value="2797">+2 797</data></td></tr>
+<tr><th scope="row">Объединять по U+2010/U+2011</th><td><data data-cross-gap="anna:join_unicode_hyphens" value="16083">+16 083</data></td><td><data data-cross-gap="left:join_unicode_hyphens" value="4867">+4 867</data></td><td><data data-cross-gap="right:join_unicode_hyphens" value="2795">+2 795</data></td></tr>
+<tr><th scope="row">Объединять инициалы</th><td><data data-cross-gap="anna:merge_dotted_initialisms" value="16083">+16 083</data></td><td><data data-cross-gap="left:merge_dotted_initialisms" value="4867">+4 867</data></td><td><data data-cross-gap="right:merge_dotted_initialisms" value="2794">+2 794</data></td></tr>
+<tr><th scope="row">Исключать числовые токены</th><td><data data-cross-gap="anna:exclude_numeric_only" value="16066">+16 066</data></td><td><data data-cross-gap="left:exclude_numeric_only" value="4846">+4 846</data></td><td><data data-cross-gap="right:exclude_numeric_only" value="2640">+2 640</data></td></tr>
+</tbody></table></div>
+<p>Исключение числовых токенов уменьшает разрыв лишь на 17, 21 и 155 слов соответственно. Разделение дефисных слов, напротив, увеличивает разрыв на всех трёх текстах. Ни один вариант не объясняет исходное расхождение.</p>
+<div class="gap-warning"><strong>Не результат подгонки.</strong> Редакции FantLab не идентифицированы. Эти независимые наблюдения нельзя складывать или использовать как доказательство паритета; основной алгоритм не менялся.</div>
+<p class="gap-actions"><a href="./assets/bely-tolstoy-boundaries-diagnostic.json" download>Скачать точный JSON двух произведений</a><a href="https://github.com/drevendev/Scriptorium/blob/e093ab38cafc084bb2c29002243ca2f282f21de7/benchmarks/fantlab/work270306-word-boundaries.json">JSON Анны Карениной ↗</a></p>
+<p class="probe-footnote">Доказательства: <a href="https://github.com/drevendev/Scriptorium/pull/909">принятый PR #909</a> и <a href="https://github.com/drevendev/Scriptorium/actions/runs/52681719892">точный прогон #52681719892</a> (архив 18212191927, SHA-256 <code class="probe-hash">f0f5368d6cab7b4e7785496afa195335659c2df4b624b3439c1c8a44dbf61e38</code>); SHA-256 JSON <code class="probe-hash">157d6db6cd341370ecf5fe1d278ae95e92158dccb494d21a8c517ff849a1cd5a</code>. Профиль <code>scriptorium-text-v1</code>. Показатели FantLab: <a href="https://fantlab.ru/work270306/lp">Анна Каренина</a>, <a href="https://fantlab.ru/work293515/lp?all=1">Серебряный голубь</a>, <a href="https://fantlab.ru/work44824/lp">Гиперболоид</a>. Исходные книжные тексты не публикуются.</p>
 </section>
 <section class="gap-panel" aria-labelledby="gap-replay">
 <h2 id="gap-replay">Повторить по закреплённым свидетельствам</h2>

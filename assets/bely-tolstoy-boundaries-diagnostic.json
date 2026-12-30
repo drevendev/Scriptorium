@@ -1,0 +1,297 @@
+{
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "note": "Independent one-factor variants; not additive or selected by closeness to FantLab.",
+  "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+  "schema_version": "scriptorium-bely-tolstoy-frozen-word-boundaries-v1",
+  "source_evidence": {
+    "edition_relationship_to_fantlab": "UNKNOWN",
+    "left": {
+      "characters_including_spaces": 563125,
+      "edition_id": "bely-silver-dove-1990-oldid-5588003",
+      "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "revision_id": 5588003
+    },
+    "legal_basis": "public-domain original Russian works; frozen candidate manifests",
+    "right": {
+      "characters_including_spaces": 499066,
+      "edition_id": "tolstoy-hyperboloid-azlib-oldid-5014458",
+      "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "revision_id": 5014458
+    }
+  },
+  "source_text_included": false,
+  "status": "DIAGNOSTIC_ONLY",
+  "works": {
+    "left": {
+      "dash_inventory": {
+        "counted_by_glyph_and_position": {
+          "U+002D": {
+            "between_alnum": 0,
+            "other": 2,
+            "paragraph_leading": 2,
+            "whitespace_adjacent": 14
+          },
+          "U+2010": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2011": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2012": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2013": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2014": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 1104,
+            "whitespace_adjacent": 2219
+          }
+        },
+        "counted_by_position": {
+          "between_alnum": 0,
+          "other": 2,
+          "paragraph_leading": 1106,
+          "whitespace_adjacent": 2233
+        },
+        "counted_dash_total": 3341,
+        "excluded_token_internal_ascii_hyphens": 1526
+      },
+      "fantlab_reference": {
+        "analysis_date": "2022-09-19",
+        "dash_per_1000_words": 26.3,
+        "observed_date": "2026-12-07",
+        "url": "https://fantlab.ru/work293515/lp?all=1",
+        "word_count": 83369
+      },
+      "probe": {
+        "m2_parity_admissible": false,
+        "normalization_profile": "scriptorium-text-v1",
+        "normalized_characters_including_spaces": 563125,
+        "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+        "note": "Independent, one-factor changes to token counts on one exact input; not FantLab tokenization, not additive, not a matched-edition benchmark.",
+        "observed_boundaries": {
+          "initialism_token_reduction_if_merged": 0,
+          "internal_ascii_hyphens": 1526,
+          "internal_curly_apostrophes": 8,
+          "internal_straight_apostrophes": 0,
+          "standalone_dotted_initialisms": 0
+        },
+        "schema_version": "scriptorium-word-boundary-probe-v1",
+        "source_identity_to_fantlab": "UNKNOWN",
+        "source_text_embedded": false,
+        "status": "DIAGNOSTIC_ONLY",
+        "variants": [
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Current Scriptorium word tokens",
+            "id": "current_scriptorium_text_v1",
+            "word_count": 88236
+          },
+          {
+            "delta_from_current_words": 1526,
+            "delta_per_1000_current_words": 17.294528,
+            "description": "Split each internal ASCII hyphen",
+            "id": "split_ascii_hyphen",
+            "word_count": 89762
+          },
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Split each internal straight apostrophe",
+            "id": "split_straight_apostrophe",
+            "word_count": 88236
+          },
+          {
+            "delta_from_current_words": 8,
+            "delta_per_1000_current_words": 0.090666,
+            "description": "Split each internal curly apostrophe",
+            "id": "split_curly_apostrophe",
+            "word_count": 88244
+          },
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Join U+2010/U+2011 lexical connectors",
+            "id": "join_unicode_hyphens",
+            "word_count": 88236
+          },
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Merge standalone dotted initialisms",
+            "id": "merge_dotted_initialisms",
+            "word_count": 88236
+          },
+          {
+            "delta_from_current_words": -21,
+            "delta_per_1000_current_words": -0.237998,
+            "description": "Exclude decimal-only word tokens",
+            "id": "exclude_numeric_only",
+            "word_count": 88215
+          }
+        ]
+      },
+      "signed_word_gaps": {
+        "current_scriptorium_text_v1": 4867,
+        "exclude_numeric_only": 4846,
+        "join_unicode_hyphens": 4867,
+        "merge_dotted_initialisms": 4867,
+        "split_ascii_hyphen": 6393,
+        "split_curly_apostrophe": 4875,
+        "split_straight_apostrophe": 4867
+      }
+    },
+    "right": {
+      "dash_inventory": {
+        "counted_by_glyph_and_position": {
+          "U+002D": {
+            "between_alnum": 0,
+            "other": 3,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 3
+          },
+          "U+2010": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2011": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2012": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2013": {
+            "between_alnum": 0,
+            "other": 0,
+            "paragraph_leading": 0,
+            "whitespace_adjacent": 0
+          },
+          "U+2014": {
+            "between_alnum": 1,
+            "other": 0,
+            "paragraph_leading": 1290,
+            "whitespace_adjacent": 1865
+          }
+        },
+        "counted_by_position": {
+          "between_alnum": 1,
+          "other": 3,
+          "paragraph_leading": 1290,
+          "whitespace_adjacent": 1868
+        },
+        "counted_dash_total": 3162,
+        "excluded_token_internal_ascii_hyphens": 607
+      },
+      "fantlab_reference": {
+        "analysis_date": "2022-09-18",
+        "dash_per_1000_words": 27.1,
+        "observed_date": "2026-12-07",
+        "url": "https://fantlab.ru/work44824/lp",
+        "word_count": 69126
+      },
+      "probe": {
+        "m2_parity_admissible": false,
+        "normalization_profile": "scriptorium-text-v1",
+        "normalized_characters_including_spaces": 499066,
+        "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+        "note": "Independent, one-factor changes to token counts on one exact input; not FantLab tokenization, not additive, not a matched-edition benchmark.",
+        "observed_boundaries": {
+          "initialism_token_reduction_if_merged": 1,
+          "internal_ascii_hyphens": 607,
+          "internal_curly_apostrophes": 2,
+          "internal_straight_apostrophes": 0,
+          "standalone_dotted_initialisms": 1
+        },
+        "schema_version": "scriptorium-word-boundary-probe-v1",
+        "source_identity_to_fantlab": "UNKNOWN",
+        "source_text_embedded": false,
+        "status": "DIAGNOSTIC_ONLY",
+        "variants": [
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Current Scriptorium word tokens",
+            "id": "current_scriptorium_text_v1",
+            "word_count": 71921
+          },
+          {
+            "delta_from_current_words": 607,
+            "delta_per_1000_current_words": 8.439816,
+            "description": "Split each internal ASCII hyphen",
+            "id": "split_ascii_hyphen",
+            "word_count": 72528
+          },
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Split each internal straight apostrophe",
+            "id": "split_straight_apostrophe",
+            "word_count": 71921
+          },
+          {
+            "delta_from_current_words": 2,
+            "delta_per_1000_current_words": 0.027808,
+            "description": "Split each internal curly apostrophe",
+            "id": "split_curly_apostrophe",
+            "word_count": 71923
+          },
+          {
+            "delta_from_current_words": 0,
+            "delta_per_1000_current_words": 0.0,
+            "description": "Join U+2010/U+2011 lexical connectors",
+            "id": "join_unicode_hyphens",
+            "word_count": 71921
+          },
+          {
+            "delta_from_current_words": -1,
+            "delta_per_1000_current_words": -0.013904,
+            "description": "Merge standalone dotted initialisms",
+            "id": "merge_dotted_initialisms",
+            "word_count": 71920
+          },
+          {
+            "delta_from_current_words": -155,
+            "delta_per_1000_current_words": -2.155142,
+            "description": "Exclude decimal-only word tokens",
+            "id": "exclude_numeric_only",
+            "word_count": 71766
+          }
+        ]
+      },
+      "signed_word_gaps": {
+        "current_scriptorium_text_v1": 2795,
+        "exclude_numeric_only": 2640,
+        "join_unicode_hyphens": 2795,
+        "merge_dotted_initialisms": 2794,
+        "split_ascii_hyphen": 3402,
+        "split_curly_apostrophe": 2797,
+        "split_straight_apostrophe": 2795
+      }
+    }
+  }
+}

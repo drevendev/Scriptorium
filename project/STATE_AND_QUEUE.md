@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 818
+STATE_REVISION: 819
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-30
-LAST_RESULT: #908 merged at 1998bd42; post-merge Reader 52674223494 and Pages 52674223577 succeeded (public branch-route smoke passed; separate deployment job skipped). Candidate reuses the frozen Bely/Tolstoy replay for seven independent word-boundary variants per work.
+LAST_RESULT: #909 merged at e093ab38; post-merge Reader 52690380473 and Pages 52690380460 succeeded. Pair replay archive 18212191927 verified against provider SHA-256; exact aggregate retained for a candidate three-work Reader projection.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-BELY-TOLSTOY-WORD-BOUNDARIES
+UNIT_ID: SCRIP-READER-CROSS-BOUNDARIES
 STATUS: PR_CANDIDATE
-BRANCH: scrip-bely-tolstoy-word-boundaries-20261230
-BASE: 1998bd426ec6b063725caa42fb9ea1afb714b004
+BRANCH: scrip-reader-cross-boundary-20261230
+BASE: e093ab38cafc084bb2c29002243ca2f282f21de7
 
-ACCEPTANCE: existing frozen pair and source pins unchanged; seven independent word-boundary counts per work with signed gaps, native token reconciliation and existing positional dash inventory; source-free separate JSON, positive/negative controls and exact hosted replay. No rule selection, corpus or parity promotion. Later exact-head acceptance required.
+ACCEPTANCE: preserve existing Anna case and exact accepted pair JSON (SHA-256 157d6db6cd341370ecf5fe1d278ae95e92158dccb494d21a8c517ff849a1cd5a); 21 signed gaps and three native-rate bars, mobile/keyboard/no-JS download, print and exact live byte guard. No source prose, policy selection, corpus or parity promotion. Later exact-head acceptance required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,8 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | Bely/Tolstoy word-boundary evidence | Seven independent variants per pinned work; signed gaps and dash reconciliation | Candidate; later exact-head CI and acceptance |
-| P2 | Reader word-boundary comparison | Present independently accepted aggregate evidence alongside Anna with native units and source caveats | Requires verified pair receipt; no publication of candidate data |
+| P1 | Reader word-boundary comparison | 21 signed gaps and three native-rate bars; exact receipt and accessible download | Candidate; exact-head CI, later acceptance, then live proof |
+| P2 | Extend public punctuation evidence | Include already accepted Hyperboloid denominator results without changing the historical six-work report | Separate reviewed projection; preserve source-mismatch limits |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

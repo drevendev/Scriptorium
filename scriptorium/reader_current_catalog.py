@@ -5,6 +5,7 @@ import argparse
 import csv
 from decimal import Decimal, InvalidOperation
 import io
+from importlib.resources import files
 import json
 from pathlib import Path
 
@@ -18,6 +19,20 @@ SCHEMA = "scriptorium-ru-metric-catalog-csv-v3"
 # Largest of the two immutable historical inputs; digest validation still applies.
 CATALOG_BYTES_LIMIT = 236066
 EXTRA = ("anna_current_receipt_git_blob_sha1", "anna_current_receipt_url")
+# Exact aggregate-only CSV inputs, identical to the existing public assets.
+_BUNDLED_CATALOGS = {
+    "historical": ("scriptorium-ru-measured-metrics.csv", "47682a950c44a80d130fb0a38755ad6525a27267"),
+    "expanded": ("scriptorium-ru-expanded-metrics.csv", "8dd37baec9489195613a4e9617c4d73a0c734a54"),
+}
+
+
+def packaged_catalog(variant: str) -> bytes:
+    """Load only the selected immutable historical catalogue; never fall back."""
+    name, expected = _BUNDLED_CATALOGS[variant]
+    raw = files("scriptorium").joinpath("data", name).read_bytes()
+    if len(raw) > CATALOG_BYTES_LIMIT or git_blob(raw) != expected:
+        raise ValueError("bundled historical catalogue identity mismatch")
+    return raw
 
 
 def current_catalog(raw: bytes, receipt: bytes) -> bytes:
@@ -82,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--root", type=Path, help="repository root (default: current directory)")
     source.add_argument("--catalog", type=Path, help="exact downloaded historical CSV; variant identified by digest")
+    source.add_argument("--bundled-catalog", choices=tuple(_BUNDLED_CATALOGS),
+                        help="use the exact historical or expanded CSV included in the installed Reader")
     parser.add_argument("--expanded", action="store_true", help="use expanded Beketova evidence with repository root")
     receipt = parser.add_mutually_exclusive_group(required=True)
     receipt.add_argument("--receipt", type=Path, help="exact reviewed #817 Anna JSON")
@@ -93,9 +110,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.catalog is not None and args.expanded:
         parser.error("--expanded cannot be combined with --catalog; the input digest selects the variant")
+    if args.bundled_catalog is not None and args.expanded:
+        parser.error("--expanded cannot be combined with --bundled-catalog; choose the variant directly")
     try:
-        path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
-        raw = _read_bounded_regular_file(path, CATALOG_BYTES_LIMIT, "historical catalogue")
+        if args.bundled_catalog is not None:
+            raw = packaged_catalog(args.bundled_catalog)
+        else:
+            path = args.catalog if args.catalog is not None else (args.root or Path(".")) / (EXPANDED if args.expanded else LEGACY)
+            raw = _read_bounded_regular_file(path, CATALOG_BYTES_LIMIT, "historical catalogue")
         evidence = packaged_anna_receipt() if args.bundled_current else read_anna_receipt(args.receipt)
         result = current_catalog(raw, evidence)
         if args.check is not None:

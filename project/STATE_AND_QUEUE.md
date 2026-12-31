@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 825
+STATE_REVISION: 826
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2026-12-31
-LAST_RESULT: #915 merged at 1be337de; Reader 52865939371 and Pages 52865939399 succeeded. Candidate strengthens the necessary joint lexical overlap/divergence bound.
+LAST_RESULT: #916 merged at 27cd6a36 (native master verified). #917 created for a distinct Dersu Uzala 1923 research candidate. Candidate removes the remaining external CSV download for current Reader catalogue export.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-LEXICAL-SHARP-JSD-BOUND-562
+UNIT_ID: SCRIP-READER-BUNDLED-CATALOG-794
 STATUS: PR_CANDIDATE
-BRANCH: fix-lexical-tight-jsd-bound-562
-BASE: 1be337de42aea384bdef7c6d6336d721bb2c76c2
+BRANCH: feat-bundled-catalog-csv-794
+BASE: 27cd6a36c5e2e079b97479650fbbe1f01e6b2f63
 
-ACCEPTANCE: reject impossible joint token overlap/JSD values in all private lexical export formats using the sharp distribution-level lower bound with unchanged independent rounding tolerance. Preserve valid reports and legacy schema. Isolated arithmetic oracle: 26,896 synthetic distribution pairs, 3 impossible controls and a tight equality case PASS on Python 3.13.5. Full integration NOT_RUN; exact-head CI and later review required.
+ACCEPTANCE: install Reader and export either exact current CSV variant using bundled historical aggregate data and the existing verified replay receipt, without a checkout or separate data download. Both variants must match explicit-input bytes; reject wrong-variant, altered or missing resource and conflicting options, preserve create-only and read-only exact-check behavior. Local checkout DNS failed; source and installed tests added, exact-head CI and later review required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 Sharp joint lexical distribution bound | Reject 0.5 bits at 20% overlap; preserve valid rounded reports across all exports | Candidate; exact-head CI and later review |
+| P1 | #794 Fully bundled current CSV catalogue | Both exact variants exported and checked offline, no source download | Candidate; exact-head CI and later review |
+| P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

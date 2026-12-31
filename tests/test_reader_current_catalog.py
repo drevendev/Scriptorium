@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scriptorium.reader_current_catalog import SCHEMA, current_catalog, main
+from scriptorium.reader_current_catalog import SCHEMA, current_catalog, main, packaged_catalog
 from scriptorium.reader_current_snapshot import DASH, RECEIPT_BLOB, RECEIPT_PATH, RECEIPT_URL
 from scriptorium.reader_profile_correction import ANNA_EVIDENCE, EXPANDED, LEGACY, correct_catalog, git_blob
 
@@ -177,6 +177,46 @@ class CurrentCatalogueTests(unittest.TestCase):
                         main(valid + ["--check", str(dest)])
                     self.assertEqual(dest.read_bytes(), expected + b" ")
                     dest.unlink()
+
+    def test_fully_bundled_catalogue(self):
+        from unittest.mock import patch
+
+        receipt = (ROOT / RECEIPT_PATH).read_bytes()
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            data = folder / "data"
+            data.mkdir()
+            for variant, path, other in (("historical", LEGACY, EXPANDED),
+                                         ("expanded", EXPANDED, LEGACY)):
+                with self.subTest(variant=variant):
+                    raw = (ROOT / path).read_bytes()
+                    self.assertEqual(packaged_catalog(variant), raw)
+                    expected = current_catalog(raw, receipt)
+                    dest = folder / f"{variant}.csv"
+                    args = ["--bundled-catalog", variant, "--bundled-current"]
+                    self.assertEqual(main(args + ["--output", str(dest)]), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(main(args + ["--check", str(dest)]), 0)
+                    for invalid in (
+                        args + ["--output", str(dest)],
+                        args + ["--root", str(ROOT), "--check", str(dest)],
+                        args + ["--catalog", str(ROOT / path), "--check", str(dest)],
+                        args + ["--expanded", "--check", str(dest)],
+                    ):
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                            main(invalid)
+                        self.assertEqual(failure.exception.code, 2)
+                    resource = data / Path(path).name
+                    with patch("scriptorium.reader_current_catalog.files", return_value=folder):
+                        for invalid_bytes in (raw + b" ", (ROOT / other).read_bytes()):
+                            resource.write_bytes(invalid_bytes)
+                            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                                main(args + ["--check", str(dest)])
+                            self.assertEqual(failure.exception.code, 2)
+                        resource.unlink()
+                        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                            main(args + ["--check", str(dest)])
+                    self.assertEqual(dest.read_bytes(), expected)
 
     def test_create_only_and_invalid_receipt(self):
         receipt = ROOT / RECEIPT_PATH

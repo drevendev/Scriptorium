@@ -170,6 +170,7 @@ jobs:
           cp assets/grin-lexical-diagnostic.json build/branch-root-preview/assets/grin-lexical-diagnostic.json
           cp assets/grin-richness-diagnostic.json build/branch-root-preview/assets/grin-richness-diagnostic.json
           cp assets/bely-tolstoy-richness-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-richness-diagnostic.json
+          cp assets/bely-tolstoy-frequency-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-frequency-diagnostic.json
           cp assets/bely-tolstoy-windows-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-windows-diagnostic.json
           cp assets/grin-windows-diagnostic.json build/branch-root-preview/assets/grin-windows-diagnostic.json
           cp assets/four-work-window-dispersion.json build/branch-root-preview/assets/four-work-window-dispersion.json
@@ -242,6 +243,7 @@ jobs:
           cmp assets/grin-lexical-diagnostic.json build/branch-root-preview/assets/grin-lexical-diagnostic.json
           cmp assets/grin-richness-diagnostic.json build/branch-root-preview/assets/grin-richness-diagnostic.json
           cmp assets/bely-tolstoy-richness-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-richness-diagnostic.json
+          cmp assets/bely-tolstoy-frequency-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-frequency-diagnostic.json
           cmp assets/bely-tolstoy-windows-diagnostic.json build/branch-root-preview/assets/bely-tolstoy-windows-diagnostic.json
           cmp assets/grin-windows-diagnostic.json build/branch-root-preview/assets/grin-windows-diagnostic.json
           cmp assets/four-work-window-dispersion.json build/branch-root-preview/assets/four-work-window-dispersion.json

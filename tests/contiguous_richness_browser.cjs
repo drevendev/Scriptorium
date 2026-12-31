@@ -85,5 +85,34 @@ async function inspectContiguous(page,origin,root){
   assert.equal(await csvDownload.failure(),null);
   assert.equal(page.url(),url);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  const frequency=page.locator("#frequency-bands");
+  const fp="assets/bely-tolstoy-frequency-diagnostic.json";
+  const bytesFreq=fs.readFileSync(path.join(root,fp));
+  const respFreq=await page.request.get(origin+"/"+fp);
+  assert.equal(respFreq.status(),200);
+  assert.deepEqual(await respFreq.body(),bytesFreq);
+  const freq=JSON.parse(bytesFreq);
+  assert.equal(await frequency.locator("figure").count(),2);
+  for(const field of ["type_share_percent","token_share_percent"]){
+    const figure=frequency.locator('[data-frequency-denominator="'+field+'"]');
+    for(const work of freq.works)for(const row of work.bands){
+      const label=figure.locator('[data-frequency-work="'+work.id+'"][data-frequency-band="'+row.occurrences_per_form+'"]');
+      assert.equal(Number((await label.innerText()).replace(",",".")),row[field]);
+      const ratio=await label.locator("xpath=../following-sibling::div[1]/span").evaluate(e=>e.getBoundingClientRect().width/e.parentElement.clientWidth);
+      assert.ok(Math.abs(ratio-row[field]/100)<0.002,"frequency band scale");
+    }
+  }
+  const fl=frequency.locator('a[download][href="./'+fp+'"]');
+  await fl.focus();
+  assert.ok(await fl.evaluate(e=>document.activeElement===e));
+  const pendingFreq=page.waitForEvent("download");
+  await fl.press("Enter");
+  const dlFreq=await pendingFreq;
+  assert.equal(dlFreq.suggestedFilename(),path.basename(fp));
+  assert.deepEqual(fs.readFileSync(await dlFreq.path()),bytesFreq);
+  assert.equal(await dlFreq.failure(),null);
+  assert.equal(page.url(),url);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+
 }
 module.exports={inspectContiguous};

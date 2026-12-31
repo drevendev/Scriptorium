@@ -1,0 +1,123 @@
+{
+  "schema_version": "scriptorium-bely-tolstoy-frequency-reader-v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "compatibility_status": "extension",
+  "corpus_admission": "NOT_VERIFIED",
+  "fantlab_analyzer_input_match": "UNKNOWN",
+  "m2_parity_admissible": false,
+  "source_text_included": false,
+  "per_form_data_included": false,
+  "provenance": {
+    "source_pr": 921,
+    "source_commit": "c8dd32a3adcdce0f73e1b6fb51d3731ad6c53a1f",
+    "reviewed_merge_commit": "0c9d6023c772055e38d3127b2dccca8083021fcf",
+    "ci_run_id": 53003192531,
+    "ci_artifact_id": 18345741482,
+    "ci_zip_sha256": "f1a05c3b9d730a65065e7abcfc28650770342a49df0c01774514604d6a15ac1e",
+    "ci_json_sha256": "4b99950116dc869924bc7bab22204bd1f663ce250902c976261c79e045573fb9"
+  },
+  "methodology": {
+    "profile": "scriptorium-lexical-frequency-bands-v1",
+    "normalization_profile": "scriptorium-text-v1",
+    "vocabulary_profile": "scriptorium-vocabulary-v1",
+    "dictionary_dependency": null
+  },
+  "works": [
+    {
+      "id": "bely-silver-dove",
+      "title": "Серебряный голубь",
+      "edition_id": "bely-silver-dove-1990-oldid-5588003",
+      "revision_id": 5588003,
+      "normalized_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "characters_including_spaces": 563125,
+      "word_tokens": 88236,
+      "distinct_forms": 22707,
+      "raw_sha256": "496dad8aadaca13f3ce6ef8560b53bcd32c75b5b03f28f13f7735303bb4f7183",
+      "bands": [
+        {
+          "occurrences_per_form": "1",
+          "distinct_forms": 14921,
+          "word_tokens": 14921,
+          "type_share_percent": 65.711014,
+          "token_share_percent": 16.910331
+        },
+        {
+          "occurrences_per_form": "2",
+          "distinct_forms": 3460,
+          "word_tokens": 6920,
+          "type_share_percent": 15.237592,
+          "token_share_percent": 7.842604
+        },
+        {
+          "occurrences_per_form": "3-5",
+          "distinct_forms": 2616,
+          "word_tokens": 9524,
+          "type_share_percent": 11.520676,
+          "token_share_percent": 10.79378
+        },
+        {
+          "occurrences_per_form": "6-10",
+          "distinct_forms": 874,
+          "word_tokens": 6558,
+          "type_share_percent": 3.849033,
+          "token_share_percent": 7.432341
+        },
+        {
+          "occurrences_per_form": "11+",
+          "distinct_forms": 836,
+          "word_tokens": 50313,
+          "type_share_percent": 3.681684,
+          "token_share_percent": 57.020944
+        }
+      ]
+    },
+    {
+      "id": "tolstoy-hyperboloid-garin",
+      "title": "Гиперболоид инженера Гарина",
+      "edition_id": "tolstoy-hyperboloid-azlib-oldid-5014458",
+      "revision_id": 5014458,
+      "normalized_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "characters_including_spaces": 499066,
+      "word_tokens": 71921,
+      "distinct_forms": 20858,
+      "raw_sha256": "a01c5eadef53b2437eff3abe6052bb7f7bf6f95737641558343363628da7f513",
+      "bands": [
+        {
+          "occurrences_per_form": "1",
+          "distinct_forms": 13502,
+          "word_tokens": 13502,
+          "type_share_percent": 64.732956,
+          "token_share_percent": 18.773376
+        },
+        {
+          "occurrences_per_form": "2",
+          "distinct_forms": 3273,
+          "word_tokens": 6546,
+          "type_share_percent": 15.691821,
+          "token_share_percent": 9.101653
+        },
+        {
+          "occurrences_per_form": "3-5",
+          "distinct_forms": 2451,
+          "word_tokens": 8913,
+          "type_share_percent": 11.750887,
+          "token_share_percent": 12.392764
+        },
+        {
+          "occurrences_per_form": "6-10",
+          "distinct_forms": 898,
+          "word_tokens": 6730,
+          "type_share_percent": 4.305303,
+          "token_share_percent": 9.357489
+        },
+        {
+          "occurrences_per_form": "11+",
+          "distinct_forms": 734,
+          "word_tokens": 36230,
+          "type_share_percent": 3.519033,
+          "token_share_percent": 50.374717
+        }
+      ]
+    }
+  ]
+}

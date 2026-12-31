@@ -13,7 +13,7 @@ from .reader_profile_correction import ANNA_SOURCE, EXPANDED, LEGACY, correct_ca
 from .reader_current_snapshot import (
     DASH, RECEIPT_BLOB, RECEIPT_URL, packaged_anna_receipt, read_anna_receipt,
 )
-from .analyze import _read_bounded_regular_file
+from .analyze import _read_bounded_regular_file, _write_new
 
 SCHEMA = "scriptorium-ru-metric-catalog-csv-v3"
 # Largest of the two immutable historical inputs; digest validation still applies.
@@ -124,8 +124,8 @@ def main(argv: list[str] | None = None) -> int:
             if _read_bounded_regular_file(args.check, len(result), "saved catalogue") != result:
                 parser.error("CSV differs from the exact current catalogue replay")
         else:
-            with args.output.open("xb") as destination:
-                destination.write(result)
+            # Preserve the UTF-8 BOM and CRLF bytes while staging the complete CSV.
+            _write_new(args.output, result.decode("utf-8"))
     except FileExistsError:
         parser.error("output already exists; choose another filename")
     except (OSError, UnicodeError, ValueError, KeyError, TypeError, InvalidOperation, csv.Error):

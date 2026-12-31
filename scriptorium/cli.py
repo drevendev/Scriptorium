@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import sys
 
-COMMANDS = {"batch": "scriptorium.batch", "analyze": "scriptorium.analyze", "verify": "scriptorium.verify", "epub": "scriptorium.epub", "compare": "scriptorium.compare", "metrics": "scriptorium.metric_catalog", "site": "scriptorium.site_renderer", "evidence": "scriptorium.benchmark_metric_matrix", "n-evidence": "scriptorium.native_n_evidence", "n-compare": "scriptorium.native_n_crosswork_cli", "n-four": "scriptorium.native_n_fourwork_cli", "word-gap": "scriptorium.word_gap", "punctuation-gap": "scriptorium.punctuation_gap", "word-boundaries": "scriptorium.boundary_probe", "voice": "scriptorium.voice_profile", "distinctives": "scriptorium.lexical_contrast", "lexical-windows": "scriptorium.lexical_windows", "uasz-dynamics": "scriptorium.uasz_report", "lexical-richness": "scriptorium.lexical_richness", "lexical-pairs": "scriptorium.lexical_pairs_csv", "measured-pair": "scriptorium.measured_pair", "metric-neighbors": "scriptorium.measured_neighbors", "tags": "scriptorium.tag_profile", "cohort-weighting": "scriptorium.cohort_sensitivity"}
+COMMANDS = {"batch": "scriptorium.batch", "analyze": "scriptorium.analyze", "verify": "scriptorium.verify", "epub": "scriptorium.epub", "compare": "scriptorium.compare", "metrics": "scriptorium.metric_catalog", "site": "scriptorium.site_renderer", "evidence": "scriptorium.benchmark_metric_matrix", "n-evidence": "scriptorium.native_n_evidence", "n-compare": "scriptorium.native_n_crosswork_cli", "n-four": "scriptorium.native_n_fourwork_cli", "word-gap": "scriptorium.word_gap", "punctuation-gap": "scriptorium.punctuation_gap", "word-boundaries": "scriptorium.boundary_probe", "voice": "scriptorium.voice_profile", "distinctives": "scriptorium.lexical_contrast", "lexical-windows": "scriptorium.lexical_windows", "uasz-dynamics": "scriptorium.uasz_report", "lexical-richness": "scriptorium.lexical_richness", "lexical-frequency": "scriptorium.lexical_frequency_bands", "lexical-pairs": "scriptorium.lexical_pairs_csv", "measured-pair": "scriptorium.measured_pair", "metric-neighbors": "scriptorium.measured_neighbors", "tags": "scriptorium.tag_profile", "cohort-weighting": "scriptorium.cohort_sensitivity"}
 MAX_DIAGNOSTIC_BYTES = 8 * 1024 * 1024
 
 
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args or args[0] in {"-h", "--help"}:
         print("Scriptorium Reader — private text analysis and evidence-labelled literary reports")
-        print("Usage: scriptorium <analyze|verify|epub|batch|compare|distinctives|lexical-windows|uasz-dynamics|lexical-richness|lexical-pairs|measured-pair|metric-neighbors|tags|cohort-weighting|metrics|diagnostic|evidence|n-evidence|n-compare|n-four|word-gap|punctuation-gap|word-boundaries|voice|site> [options]")
+        print("Usage: scriptorium <analyze|verify|epub|batch|compare|distinctives|lexical-windows|uasz-dynamics|lexical-richness|lexical-frequency|lexical-pairs|measured-pair|metric-neighbors|tags|cohort-weighting|metrics|diagnostic|evidence|n-evidence|n-compare|n-four|word-gap|punctuation-gap|word-boundaries|voice|site> [options]")
         print("  analyze     UTF-8 manuscript -> JSON, HTML, Markdown or CSV (29 metrics)")
         print("  verify      Replay private TXT/EPUB reports (--epub, --provenance; --json for CI)")
         print("  epub        Local EPUB XHTML spine -> JSON/HTML/CSV/Markdown and source-free identity")
@@ -59,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  lexical-windows  Private TXT/EPUB pair -> contiguous lexical richness (Markdown/JSON/CSV/HTML; --random-baseline)")
         print("  uasz-dynamics  Private UTF-8 text/EPUB + dictionary -> exact UASZ-3000 JSON/CSV or HTML chart; --check replays JSON, CSV or HTML")
         print("  lexical-richness  Private TXT/EPUB pair -> equal-token expected forms (Markdown/JSON/CSV/HTML)")
+        print("  lexical-frequency  Private TXT/EPUB pair -> frequency bands (Markdown/JSON)")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
         print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")
         print("  metric-neighbors  Rank measured editions offline with corrected same-profile distances (JSON/Markdown/HTML/CSV)")

@@ -218,6 +218,35 @@ class CurrentCatalogueTests(unittest.TestCase):
                             main(args + ["--check", str(dest)])
                     self.assertEqual(dest.read_bytes(), expected)
 
+    def test_output_is_atomic_on_io_failure_and_preserves_exact_bytes(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for variant, path in (("historical", LEGACY), ("expanded", EXPANDED)):
+                with self.subTest(variant=variant):
+                    dest = folder / "current.csv"
+                    expected = current_catalog((ROOT / path).read_bytes(),
+                                               (ROOT / RECEIPT_PATH).read_bytes())
+                    args = ["--bundled-catalog", variant, "--bundled-current",
+                            "--output", str(dest)]
+                    for operation in ("fsync", "link"):
+                        with patch(f"scriptorium.analyze.os.{operation}",
+                                   side_effect=OSError("simulated publication failure")):
+                            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                                main(args)
+                        self.assertEqual(failure.exception.code, 2)
+                        self.assertEqual(list(folder.iterdir()), [])
+                    self.assertEqual(main(args), 0)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(list(folder.iterdir()), [dest])
+                    with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+                        main(args)
+                    self.assertEqual(failure.exception.code, 2)
+                    self.assertEqual(dest.read_bytes(), expected)
+                    self.assertEqual(list(folder.iterdir()), [dest])
+                    dest.unlink()
+
     def test_create_only_and_invalid_receipt(self):
         receipt = ROOT / RECEIPT_PATH
         with tempfile.TemporaryDirectory() as directory:

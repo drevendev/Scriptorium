@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 824
+STATE_REVISION: 825
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2026-12-30
-LAST_RESULT: #914 merged at 98b1d88c; exact-master Reader 52838307217 and Pages 52838307041 succeeded. #905 candidate adds independent byte and row checks for partial-failure batch CSV.
+LAST_COMMITTED_RUN_AT: 2026-12-31
+LAST_RESULT: #915 merged at 1be337de; Reader 52865939371 and Pages 52865939399 succeeded. Candidate strengthens the necessary joint lexical overlap/divergence bound.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-QA-BATCH-CSV-PARITY-905
+UNIT_ID: SCRIP-LEXICAL-SHARP-JSD-BOUND-562
 STATUS: PR_CANDIDATE
-BRANCH: test-batch-csv-parity-905
-BASE: 98b1d88c7292da281a1b77c4f0aec39c8a24e2ff
+BRANCH: fix-lexical-tight-jsd-bound-562
+BASE: 1be337de42aea384bdef7c6d6336d721bb2c76c2
 
-ACCEPTANCE: extend the real POSIX batch CLI fixture to assert exact UTF-8/LF/header bytes and all six CSV fields against JSON, including invalid UTF-8 and missing input, then repeat after retry. CRLF and dropped-row copies must fail the distinct relevant checks. Isolated copied writer/oracle replay: six synthetic cases PASS on Python 3.13.5; full local CLI NOT_RUN (Git DNS unavailable). Hosted integration and later exact-head acceptance required.
+ACCEPTANCE: reject impossible joint token overlap/JSD values in all private lexical export formats using the sharp distribution-level lower bound with unchanged independent rounding tolerance. Preserve valid reports and legacy schema. Isolated arithmetic oracle: 26,896 synthetic distribution pairs, 3 impossible controls and a tight equality case PASS on Python 3.13.5. Full integration NOT_RUN; exact-head CI and later review required.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #905 Batch CSV byte and row parity | Verify partial failures and deterministic retry in real CLI; preserve private report links and missing fields | Candidate; exact-head CI and later review |
+| P1 | #562 Sharp joint lexical distribution bound | Reject 0.5 bits at 20% overlap; preserve valid rounded reports across all exports | Candidate; exact-head CI and later review |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |
 | P1 held | #825 Veresaev 1913 notes and body scope | #842 accepted five sampled note payloads; qualify remaining effective dependencies and rights separately | Full print and historical renderer identity unresolved |

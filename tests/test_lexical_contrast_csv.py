@@ -669,6 +669,27 @@ class LexicalContrastCsvTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "divergence and token overlap"):
                 render_lexical_contrast_html(forged)
 
+    def test_sharp_divergence_lower_bound_on_all_exports(self):
+        from scriptorium.lexical_contrast_html import render_lexical_contrast_html
+
+        # Swapped binary distributions attain the sharp lower bound. The
+        # six-place rounded genuine report must remain exportable.
+        valid = sample("кот " * 9 + "пёс", "кот " + "пёс " * 9)
+        self.assertEqual(valid["aggregate"]["token_distribution_overlap_percent"], 20)
+        self.assertEqual(valid["aggregate"]["jensen_shannon_divergence_bits"], 0.531004)
+        # 0.5 bits passes the former Pinsker bound (~0.461662), but
+        # cannot coexist with 20 percent overlap under any distribution.
+        forged = {**valid, "aggregate": {**valid["aggregate"],
+                  "jensen_shannon_divergence_bits": 0.5}}
+        for kind in ("json", "csv", "html", "markdown"):
+            with self.subTest(kind=kind):
+                self.assertTrue(render_lexical_contrast(valid, kind))
+                with self.assertRaisesRegex(ValueError, "divergence and token overlap"):
+                    render_lexical_contrast(forged, kind)
+        self.assertTrue(render_lexical_contrast_html(valid))
+        with self.assertRaisesRegex(ValueError, "divergence and token overlap"):
+            render_lexical_contrast_html(forged)
+
     def test_token_overlap_support_bounds_on_replay(self):
         from scriptorium.lexical_contrast_html import render_lexical_contrast_html
 

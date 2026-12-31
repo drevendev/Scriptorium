@@ -112,6 +112,21 @@ async function inspectContiguous(page,origin,root){
   assert.deepEqual(fs.readFileSync(await dlFreq.path()),bytesFreq);
   assert.equal(await dlFreq.failure(),null);
   assert.equal(page.url(),url);
+  const frequencyCsv = "assets/bely-tolstoy-frequency-diagnostic.csv";
+  const frequencyCsvBytes = fs.readFileSync(path.join(root,frequencyCsv));
+  const frequencyCsvResponse = await page.request.get(origin+"/"+frequencyCsv);
+  assert.equal(frequencyCsvResponse.status(),200);
+  assert.deepEqual(await frequencyCsvResponse.body(),frequencyCsvBytes);
+  const frequencyCsvLink = frequency.locator('a[download][href="./'+frequencyCsv+'"]');
+  await frequencyCsvLink.focus();
+  assert.ok(await frequencyCsvLink.evaluate(e=>document.activeElement===e));
+  const frequencyCsvPending = page.waitForEvent("download");
+  await frequencyCsvLink.press("Enter");
+  const frequencyCsvDownload = await frequencyCsvPending;
+  assert.equal(frequencyCsvDownload.suggestedFilename(),path.basename(frequencyCsv));
+  assert.deepEqual(fs.readFileSync(await frequencyCsvDownload.path()),frequencyCsvBytes);
+  assert.equal(await frequencyCsvDownload.failure(),null);
+  assert.equal(page.url(),url);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 
 }

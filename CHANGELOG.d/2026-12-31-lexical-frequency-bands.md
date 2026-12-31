@@ -1,0 +1,1 @@
+Add private `scriptorium lexical-frequency` TXT/EPUB comparisons with five occurrence bands, separate type/token shares, null empty shares, JSON/Markdown and exact replay. Independent extension; no compatibility or public corpus change.

@@ -76,6 +76,41 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _render_csv(report: dict) -> str:
+    """Serialize a freshly built private report as ten source-free band rows."""
+    import csv
+    from io import StringIO
+
+    output = StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("side", "status", "occurrences_per_form", "distinct_forms",
+                     "word_tokens", "type_share_percent", "token_share_percent",
+                     "total_distinct_forms", "total_word_tokens",
+                     "characters_including_spaces", "meets_300000_character_floor",
+                     "normalized_sha256", "profile", "normalization_profile",
+                     "vocabulary_profile", "compatibility_status", "corpus_admission",
+                     "public_release_ready", "scientific_boundary"))
+
+    def share(value):
+        return "" if value is None else f"{value:.6f}"
+
+    for side in ("left", "right"):
+        witness = report[side]
+        for band in witness["bands"]:
+            writer.writerow((side, witness["status"], band["occurrences_per_form"],
+                             band["distinct_forms"], band["word_tokens"],
+                             share(band["type_share_percent"]), share(band["token_share_percent"]),
+                             witness["distinct_forms"], witness["word_tokens"],
+                             witness["characters_including_spaces"],
+                             str(witness["meets_300000_character_floor"]).lower(),
+                             witness["normalized_sha256"], report["profile"],
+                             report["normalization_profile"], report["vocabulary_profile"],
+                             report["compatibility_status"], report["corpus_admission"],
+                             str(report["public_release_ready"]).lower(),
+                             report["scientific_boundary"]))
+    return output.getvalue()
+
+
 def main(argv=None):
     import argparse
     import json
@@ -89,7 +124,7 @@ def main(argv=None):
     parser.add_argument("right", type=Path)
     parser.add_argument("--left-kind", choices=("text", "epub"))
     parser.add_argument("--right-kind", choices=("text", "epub"))
-    parser.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "csv"), default="markdown")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--output", type=Path, help="create a new private report")
     mode.add_argument("--check", type=Path, help="verify exact replay without modifying the report")
@@ -100,8 +135,12 @@ def main(argv=None):
         texts = [_read_local_lexical_text(path, kind or "text") for path, kind in
                  ((args.left, args.left_kind), (args.right, args.right_kind))]
         report = build_report(*texts)
-        rendered = (json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-                    if args.format == "json" else render_markdown(report))
+        if args.format == "json":
+            rendered = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        elif args.format == "csv":
+            rendered = _render_csv(report)
+        else:
+            rendered = render_markdown(report)
         if args.check is not None:
             expected = rendered.encode("utf-8")
             if _read_bounded_regular_file(args.check, len(expected), "saved comparison") != expected:

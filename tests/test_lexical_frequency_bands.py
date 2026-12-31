@@ -1,5 +1,6 @@
 """Regression coverage for aggregate-only frequency-band comparisons."""
 import contextlib
+import csv
 import io
 import itertools
 import json
@@ -9,7 +10,7 @@ import unittest
 
 from scriptorium import cli
 from scriptorium.epub import extract_epub
-from scriptorium.lexical_frequency_bands import build_report, render_markdown, summarize_frequencies
+from scriptorium.lexical_frequency_bands import _render_csv, build_report, render_markdown, summarize_frequencies
 from test_epub import book
 
 
@@ -81,3 +82,64 @@ class FrequencyBandsTests(unittest.TestCase):
             self.assertEqual(exc.exception.code, 2)
             self.assertEqual(target.read_bytes(), original)
             self.assertNotIn("Редчайшееслово", original.decode("utf-8"))
+
+    def test_csv_rows_counts_metadata_and_empty_shares(self):
+        report = build_report("КОТ кот пёс", "!!!")
+        rendered = _render_csv(report)
+        self.assertNotIn("\r", rendered)
+        self.assertTrue(rendered.endswith("\n"))
+        reader = csv.DictReader(io.StringIO(rendered))
+        self.assertEqual(reader.fieldnames, [
+            "side", "status", "occurrences_per_form", "distinct_forms", "word_tokens",
+            "type_share_percent", "token_share_percent", "total_distinct_forms",
+            "total_word_tokens", "characters_including_spaces", "meets_300000_character_floor",
+            "normalized_sha256", "profile", "normalization_profile", "vocabulary_profile",
+            "compatibility_status", "corpus_admission", "public_release_ready",
+            "scientific_boundary",
+        ])
+        rows = list(reader)
+        self.assertEqual(len(rows), 10)
+        for side, subset in (("left", rows[:5]), ("right", rows[5:])):
+            witness = report[side]
+            self.assertEqual([r["occurrences_per_form"] for r in subset], ["1", "2", "3-5", "6-10", "11+"])
+            for row, band in zip(subset, witness["bands"], strict=True):
+                self.assertEqual(row["side"], side)
+                for key in ("distinct_forms", "word_tokens"):
+                    self.assertEqual(row[key], str(band[key]))
+                    self.assertEqual(row["total_" + key], str(witness[key]))
+                for key in ("type_share_percent", "token_share_percent"):
+                    expected = "" if band[key] is None else f"{band[key]:.6f}"
+                    self.assertEqual(row[key], expected)
+                for key in ("status", "normalized_sha256", "characters_including_spaces"):
+                    self.assertEqual(row[key], str(witness[key]))
+                for key in ("profile", "normalization_profile", "vocabulary_profile",
+                            "compatibility_status", "corpus_admission", "scientific_boundary"):
+                    self.assertEqual(row[key], report[key])
+                self.assertEqual(row["meets_300000_character_floor"], "false")
+                self.assertEqual(row["public_release_ready"], "false")
+        self.assertEqual(rows[2]["token_share_percent"], "0.000000")
+        self.assertEqual(rows[5]["token_share_percent"], "")
+        self.assertNotIn("кот", rendered.casefold())
+        self.assertNotIn("пёс", rendered.casefold())
+
+    def test_csv_cli_exact_replay_and_create_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left, right, target = (root / n for n in ("a.txt", "b.txt", "result.csv"))
+            left.write_text("кот кот пёс", encoding="utf-8")
+            right.write_text("!!!", encoding="utf-8")
+            args = ["lexical-frequency", str(left), str(right), "--format", "csv"]
+            self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+            original = target.read_bytes()
+            self.assertEqual(original, _render_csv(build_report("кот кот пёс", "!!!")).encode("utf-8"))
+            self.assertEqual(cli.main(args + ["--check", str(target)]), 0)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main(args + ["--output", str(target)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), original)
+            target.write_bytes(original.replace(b"\n", b"\r\n"))
+            altered = target.read_bytes()
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                cli.main(args + ["--check", str(target)])
+            self.assertEqual(exc.exception.code, 2)
+            self.assertEqual(target.read_bytes(), altered)

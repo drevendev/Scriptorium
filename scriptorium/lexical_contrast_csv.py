@@ -9,7 +9,7 @@ import csv
 import re
 from fractions import Fraction
 from io import StringIO
-from math import isfinite, lcm, log
+from math import isfinite, lcm, log2
 
 from .csv_safety import safe_csv_text
 
@@ -104,17 +104,21 @@ def _validate_witness(witness: dict[str, object]) -> None:
 
 
 def _validate_joint_distribution(overlap: float, divergence: float) -> None:
-    """Check necessary bounds, allowing both independently rounded fields."""
-    # For equal-weight empirical distributions, TV = 1 - overlap/100.
-    # Pinsker applied to each distribution versus the midpoint gives
-    # TV**2/(2*ln(2)) <= JSD(bits); concavity of binary entropy gives JSD <= TV.
-    # The builder rounds each field to six places in its own unit.
+    """Check sharp distribution-level bounds with independent display rounding."""
+    # With midpoint weights m=(p+q)/2 and t=p/(p+q), TV is
+    # E_m[|2t-1|] and JSD(bits) is E_m[1-H2(t)].
+    # Convexity of 1-H2((1-d)/2) in d gives the sharp lower
+    # bound 1-H2((1-TV)/2); the upper bound remains TV.
+    # The lower bound decreases as overlap increases. Use the largest
+    # possible unrounded overlap (and smallest divergence for the upper
+    # bound) to avoid rejecting legitimate independently rounded reports.
     half_unit = 0.5e-6
-    tv_min = max(0.0, 1 - (overlap + half_unit) / 100)
     tv_max = min(1.0, 1 - (overlap - half_unit) / 100)
+    p = min(0.5, (overlap + half_unit) / 200)
+    lower = 1 + p * log2(p) + (1 - p) * log2(1 - p) if p else 1.0
     js_min = max(0.0, divergence - half_unit)
     js_max = min(1.0, divergence + half_unit)
-    if js_min > tv_max + 1e-12 or js_max + 1e-12 < tv_min**2 / (2 * log(2)):
+    if js_min > tv_max + 1e-12 or js_max + 1e-12 < lower:
         raise ValueError("inconsistent lexical divergence and token overlap")
 
 

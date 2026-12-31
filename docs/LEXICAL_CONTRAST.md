@@ -126,6 +126,35 @@ scriptorium distinctives left.txt right.txt \
 
 A missing or different original-work ID in translation-pair mode yields `INCOMPARABLE_TRANSLATION_LINEAGE`, with **null** aggregate fields; differing declared languages yield `INCOMPARABLE_LANGUAGE`. These checks prevent a falsely labeled translation comparison, but cannot authenticate the user-supplied lineage. The two translations must have **distinct edition IDs**, even if their normalized text happens to match. Reusing one edition ID for both sides is allowed only for a self-comparison with the same normalized bytes, declared language, original-work ID and translator; contradictory declarations are rejected instead of producing misleading numeric evidence. General, non-translation comparisons need not share an original.
 
+
+## Frequency bands (separate private extension)
+
+`scriptorium lexical-frequency left.txt right.txt --format markdown` compares
+normalized surface-form occurrence bands 1, 2, 3–5, 6–10 and 11+ in each input.
+Use `--format json --output private-frequency.json` for machine-readable counts;
+use the same input/options with `--check private-frequency.json` for exact
+read-only replay. Both explicit source-kind flags (`--left-kind text|epub` and
+`--right-kind text|epub`) enable mixed or same-kind local input. No network or
+external dictionary is used.
+
+The separate `scriptorium-lexical-frequency-bands-v1` profile returns counts
+of types and tokens in each band and two six-decimal percentages: types divided
+by all distinct forms in that witness, and tokens divided by all word tokens in
+that witness. Each band is disjoint; counts reconcile exactly to totals.
+Independently rounded shares may sum to slightly above or below 100%.
+No-token inputs have zero counts and null shares (NOT_RUN_EMPTY), not a
+measured zero percentage. A form observed once is a hapax under this profile,
+not necessarily a dictionary lemma. The band assignment is length-dependent;
+do not infer an author's style or compare as if text lengths were matched.
+Use equal-token lexical richness separately for size-controlled description.
+
+Reports retain normalized whole-body digests, the existing normalization and
+vocabulary profile IDs and the 300,000-character length flag. They contain no
+word forms, form hashes, source passages or individual frequency records.
+They are private, not a publication grant; aggregate counts themselves may
+still be sensitive. No changes to existing metrics, artifact schemas, source
+qualification, M2 or public Pages are implied.
+
 ## Fixed, inspectable method
 
 - Profile: `scriptorium-lexical-aggregate-contrast-v1`; artifact: `scriptorium-private-lexical-contrast-v1`.

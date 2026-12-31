@@ -319,6 +319,17 @@ def main():
         rich_left, rich_right = root / "rich-left.txt", root / "rich-right.txt"
         rich_left.write_text("PRIVATEWORD PRIVATEWORD", encoding="utf-8")
         rich_right.write_text("OTHERWORD THIRDWORD FOURTHWORD", encoding="utf-8")
+        # Compare actual installed frequency-band output without the checkout.
+        assert "lexical-frequency" in run("--help").stdout
+        frequency = root / "frequency.json"
+        run("lexical-frequency", rich_left, rich_right, "--format", "json", "--output", frequency)
+        frequency_bytes = frequency.read_bytes()
+        frequency_report = json.loads(frequency_bytes)
+        assert frequency_report["left"]["bands"][1]["token_share_percent"] == 100
+        assert frequency_report["right"]["bands"][0]["type_share_percent"] == 100
+        assert not frequency_report["public_release_ready"] and b"PRIVATEWORD" not in frequency_bytes
+        run("lexical-frequency", rich_left, rich_right, "--format", "json", "--check", frequency)
+        assert frequency.read_bytes() == frequency_bytes
         rich_args = (rich_left, rich_right, "--sample-size", "2", "--sample-size", "3", "--sample-size", "4")
         for kind in ("markdown", "json", "csv", "html"):
             named, legacy = root / f"richness.{kind}", root / f"legacy.{kind}"

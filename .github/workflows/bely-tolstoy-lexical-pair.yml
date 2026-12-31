@@ -8,6 +8,8 @@ on:
       - 'scriptorium/lexical_contrast*.py'
       - 'scriptorium/lexical_richness.py'
       - 'scriptorium/lexical_windows.py'
+      - 'scriptorium/lexical_frequency_bands.py'
+      - 'tests/test_lexical_frequency_bands.py'
       - 'scriptorium/policy_diagnostic.py'
       - 'scriptorium/boundary_probe.py'
       - 'scriptorium/metrics.py'
@@ -41,7 +43,7 @@ jobs:
           python-version: '3.13'
       - name: Test lexical pair and common replay
         run: |
-          python -m unittest tests.test_bely_tolstoy_lexical_pair tests.test_lexical_richness tests.test_lexical_windows -v
+          python -m unittest tests.test_bely_tolstoy_lexical_pair tests.test_lexical_richness tests.test_lexical_windows tests.test_lexical_frequency_bands -v
           python -m unittest discover -s tests -p 'test_lexical_contrast*.py' -v
       - name: Replay the two exact sources transiently
         run: |
@@ -54,7 +56,8 @@ jobs:
             --richness-output /tmp/bely-tolstoy-richness.json \
             --windows-output /tmp/bely-tolstoy-windows.json --window-dispersion \
             --dash-output /tmp/bely-tolstoy-dash.json \
-            --boundary-output /tmp/bely-tolstoy-boundaries.json
+            --boundary-output /tmp/bely-tolstoy-boundaries.json \
+            --frequency-output /tmp/bely-tolstoy-frequency.json
       - name: Verify source-free report and scientific limits
         run: |
           python - <<'PY'
@@ -254,7 +257,44 @@ jobs:
               assert variants[5]['delta_from_current_words'] == -obs['initialism_token_reduction_if_merged']
               assert all(v['delta_from_current_words'] <= 0 for v in variants[4:])
               print(f'BOUNDARIES {side}: signed word gaps={row["signed_word_gaps"]}; observed={obs}')
-          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; DASH_POSITIONS=PASS; WORD_BOUNDARIES=PASS; M2=0')
+          frequency = json.loads(Path('/tmp/bely-tolstoy-frequency.json').read_text(encoding='utf-8'))
+          assert frequency['schema_version'] == 'scriptorium-bely-tolstoy-frozen-lexical-frequency-v1'
+          assert frequency['source_evidence'] == sidecar['source_evidence']
+          assert frequency['status'] == data['status']
+          for flag in ('source_text_included', 'per_form_data_included', 'm2_parity_admissible'):
+              assert frequency[flag] is False
+          assert frequency['fantlab_analyzer_input_match'] == 'UNKNOWN'
+          assert frequency['public_reader_release'] == 'REQUIRES_SEPARATE_REVIEW'
+          assert 'lexical_frequency_bands' not in data
+          bands = frequency['lexical_frequency']
+          assert bands['profile'] == 'scriptorium-lexical-frequency-bands-v1'
+          assert bands['compatibility_status'] == 'extension'
+          assert bands['dictionary_dependency'] is None
+          assert bands['corpus_admission'] == 'NOT_VERIFIED'
+          assert bands['public_release_ready'] is False
+          for side, words, types in (('left', 88236, 22707), ('right', 71921, 20858)):
+              witness = bands[side]
+              assert witness['status'] == 'OBSERVED'
+              assert witness['word_tokens'] == report[side]['word_tokens'] == words
+              assert witness['distinct_forms'] == report[side]['distinct_forms'] == types
+              for field in ('normalized_sha256', 'characters_including_spaces', 'meets_300000_character_floor'):
+                  assert witness[field] == report[side][field]
+              for profile in ('normalization_profile', 'vocabulary_profile'):
+                  assert bands[profile] == report[side][profile]
+              rows = witness['bands']
+              assert [row['occurrences_per_form'] for row in rows] == ['1', '2', '3-5', '6-10', '11+']
+              assert sum(row['distinct_forms'] for row in rows) == types
+              assert sum(row['word_tokens'] for row in rows) == words
+              for row, (lower, upper) in zip(rows, ((1,1),(2,2),(3,5),(6,10),(11,None)), strict=True):
+                  assert set(row) == {'occurrences_per_form','distinct_forms','word_tokens','type_share_percent','token_share_percent'}
+                  t, n = row['distinct_forms'], row['word_tokens']
+                  assert type(t) is int and type(n) is int and t >= 0 and n >= 0
+                  assert lower * t <= n and (t != 0 or n == 0)
+                  assert upper is None or n <= upper * t
+                  assert row['type_share_percent'] == round(100*t/types, 6)
+                  assert row['token_share_percent'] == round(100*n/words, 6)
+              print(f'FREQUENCY {side}: {[(row["occurrences_per_form"], row["distinct_forms"], row["word_tokens"]) for row in rows]}')
+          print('BELY_TOLSTOY_SOURCE_FREE_PAIR_AND_RICHNESS=PASS; CONTIGUOUS_WINDOWS=PASS; DASH_POSITIONS=PASS; WORD_BOUNDARIES=PASS; FREQUENCY=PASS; M2=0')
           PY
       - name: Upload derived report only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -267,5 +307,6 @@ jobs:
             /tmp/bely-tolstoy-windows.json
             /tmp/bely-tolstoy-dash.json
             /tmp/bely-tolstoy-boundaries.json
+            /tmp/bely-tolstoy-frequency.json
           if-no-files-found: error
           retention-days: 7

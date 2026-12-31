@@ -1,0 +1,1 @@
+Add optional aggregate-only frequency-band sidecar to the frozen Bely/Tolstoy replay, with source/profile/total checks and hosted count/denominator validation. Default artifacts unchanged; no public projection or parity claim.

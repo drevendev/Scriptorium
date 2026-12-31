@@ -30,6 +30,56 @@ class CrossAuthorPairTests(unittest.TestCase):
         self.rev = read("tolstoy-hyperboloid-garin-wikisource-ru.revision.json")
         self.body = read("tolstoy-hyperboloid-garin-wikisource-ru.body.json")
 
+    def test_frequency_opt_in_binds_counts_and_preserves_base(self):
+        left = " ".join(["берёза"] + ["снег"] * 2 + ["луч"] * 5 + ["ветер"] * 10 + ["море"] * 11)
+        right = "кот " * 12 + "пёс"
+        a, b = identity(left), identity(right)
+        baseline = target._assemble(left, right, a, b)
+        enriched = target._assemble(left, right, a, b, include_frequency=True)
+        sidecar = enriched.pop("lexical_frequency_bands")
+        self.assertEqual(enriched, baseline)
+        self.assertEqual(sidecar["schema_version"], target.FREQUENCY_SCHEMA)
+        self.assertFalse(sidecar["source_text_included"])
+        self.assertFalse(sidecar["per_form_data_included"])
+        self.assertFalse(sidecar["m2_parity_admissible"])
+        self.assertEqual(sidecar["public_reader_release"], "REQUIRES_SEPARATE_REVIEW")
+        result = sidecar["lexical_frequency"]
+        self.assertFalse(result["public_release_ready"])
+        self.assertEqual(result["corpus_admission"], "NOT_VERIFIED")
+        for side, pinned in (("left", a), ("right", b)):
+            self.assertEqual(sidecar["source_evidence"][side],
+                             {**baseline["source_evidence"][side], "raw_sha256": pinned["raw_sha256"]})
+            self.assertEqual(result[side]["word_tokens"], baseline["lexical_contrast"][side]["word_tokens"])
+            self.assertEqual(result[side]["distinct_forms"], baseline["lexical_contrast"][side]["distinct_forms"])
+        self.assertEqual([x["distinct_forms"] for x in result["left"]["bands"]], [1, 1, 1, 1, 1])
+        self.assertEqual([x["word_tokens"] for x in result["left"]["bands"]], [1, 2, 5, 10, 11])
+        self.assertEqual([x["word_tokens"] for x in result["right"]["bands"]], [1, 0, 0, 0, 12])
+        self.assertEqual(result["left"]["word_tokens"], 29)
+        for word in ("берёза", "снег", "луч", "ветер", "море", "кот", "пёс"):
+            self.assertNotIn(word, json.dumps(sidecar, ensure_ascii=False))
+
+    def test_frequency_refuses_drift_and_alias(self):
+        real = target.build_frequency(self.left, self.right)
+        for side, field, value in (("left", "word_tokens", 999),
+                                   ("right", "distinct_forms", 999),
+                                   ("left", "normalized_sha256", "0" * 64),
+                                   ("right", "characters_including_spaces", 999),
+                                   ("left", "meets_300000_character_floor", True)):
+            altered = {**real, side: {**real[side], field: value}}
+            with self.subTest(side=side, field=field), patch.object(target, "build_frequency", return_value=altered):
+                with self.assertRaisesRegex(ValueError, "frequency witness differs"):
+                    target._assemble(self.left, self.right, self.a, self.b, include_frequency=True)
+        for field in ("normalization_profile", "vocabulary_profile"):
+            with patch.object(target, "build_frequency", return_value={**real, field: "wrong"}):
+                with self.assertRaisesRegex(ValueError, "frequency profile differs"):
+                    target._assemble(self.left, self.right, self.a, self.b, include_frequency=True)
+        with patch.object(target, "build_pinned_pair") as build:
+            with self.assertRaises(SystemExit):
+                target.main(["--dove-manifest", "d.json", "--garin-revision", "g.json",
+                             "--garin-body", "b.json", "--output", "same.json",
+                             "--frequency-output", "./same.json"])
+            build.assert_not_called()
+
     def test_numeric_only_deterministic_result(self):
         result = target._assemble(self.left, self.right, self.a, self.b)
         self.assertEqual(result, target._assemble(self.left, self.right, self.a, self.b))

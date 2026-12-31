@@ -540,3 +540,15 @@ scriptorium lexical-windows left.txt right.txt --format csv --check windows.csv
 ```
 
 Some shells or editors transcode redirected streams; use create-only `--output` if byte preservation is uncertain. Existing report formats and their scientific boundaries are unchanged.
+
+### Frozen cross-author frequency bands
+
+The existing read-only Bely/Tolstoy replay accepts `--frequency-output PATH` to
+produce a separate source-free JSON using the installed frequency-band profile.
+It binds the two pinned original Russian editions to the existing contrast report's
+normalized hashes, profiles and exact token/type counts. The hosted replay checks
+five disjoint bands, their feasible count ranges and both denominators against
+reviewed witness totals. Existing default contrast and other sidecars stay unchanged.
+Absolute frequency bands are sensitive to length; this is descriptive, not author
+attribution, corpus admission or FantLab parity. Public Reader projection requires
+later numerical review of the real replay. No individual forms are retained.

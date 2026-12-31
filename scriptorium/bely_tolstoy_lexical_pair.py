@@ -12,6 +12,7 @@ from .analyze import _write_new
 from .lexical_contrast import build_lexical_contrast, render_lexical_contrast
 from .lexical_richness import build_report as build_richness
 from .lexical_windows import build_report as build_windows
+from .lexical_frequency_bands import build_report as build_frequency
 from .boundary_probe import analyze_boundary_probe
 from .metrics import PUNCTUATION_PROFILE
 from .policy_diagnostic import analyze_word_dash_policy, dash_position_counts
@@ -20,6 +21,7 @@ from .wikisource_replay import fetch_pinned_chapter_revisions
 SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-pair-v1"
 RICHNESS_SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-richness-v1"
 WINDOWS_SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-windows-v1"
+FREQUENCY_SCHEMA = "scriptorium-bely-tolstoy-frozen-lexical-frequency-v1"
 DASH_SCHEMA = "scriptorium-bely-tolstoy-frozen-dash-positions-v1"
 BOUNDARY_SCHEMA = "scriptorium-bely-tolstoy-frozen-word-boundaries-v1"
 # Freeze public reference values before inspecting either positional inventory.
@@ -92,7 +94,8 @@ def _boundary_row(text, witness, reference):
 
 
 def _assemble(left, right, left_identity, right_identity, *, include_richness=False, include_windows=False,
-              include_window_dispersion=False, include_dash_positions=False, include_word_boundaries=False):
+              include_window_dispersion=False, include_dash_positions=False, include_word_boundaries=False,
+              include_frequency=False):
     if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
         raise ValueError("window dispersion requires contiguous windows")
     _check_body(left, left_identity)
@@ -182,6 +185,33 @@ def _assemble(left, right, left_identity, right_identity, *, include_richness=Fa
             },
             "lexical_windows": windows,
         }
+    if include_frequency:
+        frequency = build_frequency(left, right)
+        fields = ("normalized_sha256", "characters_including_spaces", "word_tokens",
+                  "distinct_forms", "meets_300000_character_floor")
+        for side in ("left", "right"):
+            if any(frequency[side][field] != report[side][field] for field in fields):
+                raise ValueError("cross-author frequency witness differs from lexical contrast")
+            for profile in ("normalization_profile", "vocabulary_profile"):
+                if frequency[profile] != report[side][profile]:
+                    raise ValueError("cross-author frequency profile differs from lexical contrast")
+        artifact["lexical_frequency_bands"] = {
+            "schema_version": FREQUENCY_SCHEMA,
+            "status": artifact["status"],
+            "source_text_included": False,
+            "per_form_data_included": False,
+            "fantlab_analyzer_input_match": "UNKNOWN",
+            "m2_parity_admissible": False,
+            "public_reader_release": "REQUIRES_SEPARATE_REVIEW",
+            "source_evidence": {
+                **artifact["source_evidence"],
+                "left": {**artifact["source_evidence"]["left"],
+                         "raw_sha256": left_identity["raw_sha256"]},
+                "right": {**artifact["source_evidence"]["right"],
+                          "raw_sha256": right_identity["raw_sha256"]},
+            },
+            "lexical_frequency": frequency,
+        }
     if include_dash_positions:
         artifact["dash_position_comparison"] = {
             "schema_version": DASH_SCHEMA,
@@ -216,7 +246,8 @@ def _assemble(left, right, left_identity, right_identity, *, include_richness=Fa
 def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
                       include_richness=False, include_windows=False,
                       include_window_dispersion=False, include_dash_positions=False,
-                      include_word_boundaries=False, dove_fetcher=fetch_pinned_chapter_revisions,
+                      include_word_boundaries=False, include_frequency=False,
+                      dove_fetcher=fetch_pinned_chapter_revisions,
                       garin_fetcher=garin.freeze.fetch_pinned_wikitext):
     if type(include_window_dispersion) is not bool or (include_window_dispersion and not include_windows):
         raise ValueError("window dispersion requires contiguous windows")
@@ -268,7 +299,8 @@ def build_pinned_pair(dove_manifest, garin_revision, garin_body, *,
                      include_richness=include_richness, include_windows=include_windows,
                      include_window_dispersion=include_window_dispersion,
                      include_dash_positions=include_dash_positions,
-                     include_word_boundaries=include_word_boundaries)
+                     include_word_boundaries=include_word_boundaries,
+                     include_frequency=include_frequency)
 
 
 def _load(path):
@@ -289,6 +321,8 @@ def main(argv=None):
                         help="Separate source-free equal-token diagnostic JSON")
     parser.add_argument("--windows-output", type=Path,
                         help="Separate source-free contiguous-window diagnostic JSON")
+    parser.add_argument("--frequency-output", type=Path,
+                        help="Separate source-free frequency-band diagnostic JSON")
     parser.add_argument("--dash-output", type=Path, help="Separate source-free positional dash comparison JSON")
     parser.add_argument("--boundary-output", type=Path, help="Separate source-free word-boundary comparison JSON")
     parser.add_argument("--window-dispersion", action="store_true",
@@ -297,7 +331,8 @@ def main(argv=None):
     if args.window_dispersion and args.windows_output is None:
         parser.error("--window-dispersion requires --windows-output")
     destinations = [path.resolve() for path in (args.output, args.html_output,
-                     args.richness_output, args.windows_output, args.dash_output, args.boundary_output) if path is not None]
+                     args.richness_output, args.windows_output, args.dash_output, args.boundary_output,
+                     args.frequency_output) if path is not None]
     if len(set(destinations)) != len(destinations):
         parser.error("output destinations must be distinct")
     artifact = build_pinned_pair(_load(args.dove_manifest),
@@ -306,11 +341,13 @@ def main(argv=None):
                                  include_windows=args.windows_output is not None,
                                  include_window_dispersion=args.window_dispersion,
                                  include_dash_positions=args.dash_output is not None,
-                                 include_word_boundaries=args.boundary_output is not None)
+                                 include_word_boundaries=args.boundary_output is not None,
+                                 include_frequency=args.frequency_output is not None)
     richness = artifact.pop("equal_token_richness", None)
     windows = artifact.pop("contiguous_lexical_windows", None)
     dash = artifact.pop("dash_position_comparison", None)
     boundaries = artifact.pop("word_boundary_comparison", None)
+    frequency = artifact.pop("lexical_frequency_bands", None)
     serialized = json.dumps(artifact, ensure_ascii=False, sort_keys=True,
                             indent=2, allow_nan=False) + "\n"
     html = render_lexical_contrast(artifact["lexical_contrast"], "html")
@@ -328,6 +365,9 @@ def main(argv=None):
                    sort_keys=True, indent=2, allow_nan=False) + "\n")
     if args.boundary_output is not None:
         _write_new(args.boundary_output, json.dumps(boundaries, ensure_ascii=False,
+                   sort_keys=True, indent=2, allow_nan=False) + "\n")
+    if args.frequency_output is not None:
+        _write_new(args.frequency_output, json.dumps(frequency, ensure_ascii=False,
                    sort_keys=True, indent=2, allow_nan=False) + "\n")
     print("BELY_TOLSTOY_LEXICAL_SOURCE_FREE=PASS; M2=0")
     return 0

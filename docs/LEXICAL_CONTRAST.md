@@ -552,3 +552,18 @@ reviewed witness totals. Existing default contrast and other sidecars stay uncha
 Absolute frequency bands are sensitive to length; this is descriptive, not author
 attribution, corpus admission or FantLab parity. Public Reader projection requires
 later numerical review of the real replay. No individual forms are retained.
+
+### Spreadsheet export of private frequency bands
+
+```sh
+scriptorium lexical-frequency left.txt right.txt --format csv --output frequency.csv
+scriptorium lexical-frequency left.txt right.txt --format csv --check frequency.csv
+```
+
+Ten rows (five fixed bands per side) include integer type/token counts, separate
+six-decimal percentage shares, both denominator totals, input length and normalized
+digest, profile identities and scientific limits. UTF-8, LF, final newline; empty
+input shares are blank with status `NOT_RUN_EMPTY`, unlike observed zero shares.
+Import digests as text. Output is create-only; exact replay refuses changed bytes
+without rewriting them. No source forms, manuscript text, edition verification,
+corpus admission or FantLab parity. Existing Markdown and JSON bytes are unchanged.

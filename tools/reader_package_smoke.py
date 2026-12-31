@@ -183,7 +183,21 @@ def main():
             conflict = subprocess.run(bundled + ["--receipt", str(receipt), "--check", str(bundled_csv)],
                                       cwd=root, capture_output=True, timeout=60)
             assert conflict.returncode == 2 and bundled_csv.read_bytes() == expected_csv.read_bytes()
-        print("Installed current catalogue PASS: both CSV variants, bundled equivalence and conflict refusals")
+            local_csv.unlink()
+            full = root / f"fully-bundled-current-{variant}.csv"
+            command = [sys.executable, "-I", "-m", "scriptorium.reader_current_catalog",
+                       "--bundled-catalog", variant, "--bundled-current"]
+            subprocess.run(command + ["--output", str(full)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            assert full.read_bytes() == expected_csv.read_bytes()
+            subprocess.run(command + ["--check", str(full)], cwd=root,
+                           check=True, capture_output=True, timeout=60)
+            changed = full.read_bytes() + b" "
+            full.write_bytes(changed)
+            refused = subprocess.run(command + ["--check", str(full)], cwd=root,
+                                     capture_output=True, timeout=60)
+            assert refused.returncode == 2 and full.read_bytes() == changed
+        print("Installed current catalogue PASS: both CSV variants, fully bundled equivalence and exact-byte refusals")
 
         for variant, flags in (("historical", []), ("expanded", ["--expanded-beketova"])):
             for kind in ("json", "html", "markdown", "csv"):

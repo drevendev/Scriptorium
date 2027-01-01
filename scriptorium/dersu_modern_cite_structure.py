@@ -143,7 +143,56 @@ def _note_list_candidates(source, masked, groups, list_groups, *, quoted_group_c
     return result
 
 
-def scan(source, *, template_candidates=False, quoted_group_candidates=False):
+
+# Chapter XIV's current source view and permanent-link footer show an
+# extra closing pair after a literal comment invocation. This probe changes
+# only the diagnostic mask, not the source or historical candidate profiles.
+CHAPTER14_COMMENT_CLOSE = re.compile(
+    r"\{\{comment\|1=[^{}\r\n|]+\|2=[^{}\r\n|]+(\}\}\}\})(?=\.)"
+)
+CHAPTER14_PIN = (14, 5644954, "7d14f621fa8edb7c2c29e74291cca3f3abb9b90d")
+
+
+def _chapter14_brace_probe(source, masked, groups, list_groups):
+    matches = list(CHAPTER14_COMMENT_CLOSE.finditer(masked))
+    if len(matches) != 1:
+        return {"status": "REFUSED_COMMENT_CLOSE_COUNT"}
+    match = matches[0]
+    if source[match.start():match.end()] != match[0]:
+        return {"status": "REFUSED_MASKED_COMMENT"}
+    start, end = match.span(1)
+    depth = 0
+    for run in BRACE_RUN.finditer(masked):
+        token = run[0]
+        if len(token) % 2:
+            return {"status": "REFUSED_ODD_BRACE_RUN"}
+        if run.span() == (start, end):
+            if depth != 1:
+                return {"status": "REFUSED_CLOSE_DEPTH"}
+            depth -= 1
+        else:
+            depth += len(token) // 2 * (1 if token[0] == "{" else -1)
+        if depth < 0:
+            return {"status": "REFUSED_OTHER_UNDERFLOW"}
+    if depth:
+        return {"status": "REFUSED_REMAINING_DEPTH"}
+    # Keep offsets and newlines; the extra pair is ignored only for the
+    # lexical depth experiment. It remains in the source and rendered view.
+    projected = masked[:end - 2] + "  " + masked[end:]
+    candidate = _note_list_candidates(
+        source, projected, groups, list_groups, quoted_group_candidates=True
+    )
+    if candidate["lexical_brace_balance_uncertain"]:
+        return {"status": "REFUSED_PROJECTED_BALANCE"}
+    return {
+        "status": "SINGLE_SURPLUS_CLOSE_PAIR_MASK_PROBE",
+        "surplus_closing_pairs": 1,
+        "projected_note_list_candidates": candidate,
+    }
+
+
+def scan(source, *, template_candidates=False, quoted_group_candidates=False,
+         chapter14_brace_probe=False):
     counts = Counter(dict.fromkeys((
         "ref_definitions", "ref_uses", "named_definitions", "anonymous_definitions",
         "grouped_refs", "default_refs", "references_lists", "grouped_lists",
@@ -264,10 +313,14 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False):
         "named_uses_without_literal_definition": sum(n for k, n in uses.items() if k not in definitions),
         "duplicate_named_definition_keys": sum(n > 1 for n in definitions.values()),
     }
-    if template_candidates or quoted_group_candidates:
+    if template_candidates or quoted_group_candidates or chapter14_brace_probe:
         result["note_list_template_candidates"] = _note_list_candidates(
             source, "".join(masked), groups, list_groups,
-            quoted_group_candidates=quoted_group_candidates,
+            quoted_group_candidates=quoted_group_candidates or chapter14_brace_probe,
+        )
+    if chapter14_brace_probe:
+        result["chapter14_brace_probe"] = _chapter14_brace_probe(
+            source, "".join(masked), groups, list_groups
         )
     return result
 
@@ -278,7 +331,7 @@ REFUSALS = {"ATTRIBUTE_SHAPE", "UNCLOSED_COMMENT", "TAG_SHAPE", "OPAQUE_SHAPE",
 
 
 def audit(raw, *, fetcher=fetch_pinned_chapter_revisions, template_candidates=False,
-          quoted_group_candidates=False):
+          quoted_group_candidates=False, chapter14_brace_probe=False):
     rows = load_receipt(raw)[1:]
     try:
         sources = fetcher(rows)
@@ -292,7 +345,10 @@ def audit(raw, *, fetcher=fetch_pinned_chapter_revisions, template_candidates=Fa
             try:
                 result.update(status="PARSED_LITERAL_SUBSET", counts=scan(
                     source, template_candidates=template_candidates,
-                    quoted_group_candidates=quoted_group_candidates,
+                    quoted_group_candidates=quoted_group_candidates or chapter14_brace_probe,
+                    chapter14_brace_probe=chapter14_brace_probe and (
+                        row["ordinal"], row["revision_id"], row["mediawiki_sha1"]
+                    ) == CHAPTER14_PIN,
                 ))
             except ValueError as exc:
                 result.update(status="REFUSED", reason=str(exc) if str(exc) in REFUSALS else "UNCLASSIFIED")
@@ -300,10 +356,13 @@ def audit(raw, *, fetcher=fetch_pinned_chapter_revisions, template_candidates=Fa
     except (TypeError, ValueError, RuntimeError, OSError, KeyError) as exc:
         raise ValueError("pinned cite inventory refused") from None
     return {
-        "profile": ("scriptorium-dersu-note-list-candidates-v2" if quoted_group_candidates
+        "profile": ("scriptorium-dersu-note-list-candidates-v3" if chapter14_brace_probe
+                    else "scriptorium-dersu-note-list-candidates-v2" if quoted_group_candidates
                     else "scriptorium-dersu-note-list-candidates-v1" if template_candidates else PROFILE),
         "receipt_sha256": RECEIPT_SHA256,
-        "scope": ("LITERAL_CITE_AND_QUOTED_GROUP_INNER_SPELLING_CANDIDATES_NO_EXPANSION"
+        "scope": ("PINNED_XIV_SURPLUS_CLOSE_MASK_PROBE_NO_EXPANSION"
+                  if chapter14_brace_probe else
+                  "LITERAL_CITE_AND_QUOTED_GROUP_INNER_SPELLING_CANDIDATES_NO_EXPANSION"
                   if quoted_group_candidates else
                   "LITERAL_CITE_AND_STANDALONE_NOTE_LIST_CANDIDATES_NO_EXPANSION"
                   if template_candidates else "LITERAL_CITE_SUBSET_NO_TEMPLATE_EXPANSION"),
@@ -330,9 +389,12 @@ def main(argv=None):
                         help="include standalone literal note-list group candidates")
     parser.add_argument("--quoted-group-candidates", action="store_true",
                         help="include separate double-quoted dotted group spelling candidates")
+    parser.add_argument("--chapter14-brace-probe", action="store_true",
+                        help="include pinned XIV diagnostic-only surplus closing pair probe")
     args = parser.parse_args(argv)
     result = audit(args.manifest.read_bytes(), template_candidates=args.template_candidates,
-                   quoted_group_candidates=args.quoted_group_candidates)
+                   quoted_group_candidates=args.quoted_group_candidates,
+                   chapter14_brace_probe=args.chapter14_brace_probe)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(result, sort_keys=True, indent=2) + "\n")

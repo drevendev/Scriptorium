@@ -136,3 +136,65 @@ class CiteStructureTests(unittest.TestCase):
         self.assertEqual(result["author_editor_attribution"], "UNVERIFIED")
         self.assertEqual(result["literary_body"], "NOT_RUN")
         self.assertFalse(result["corpus_admitted"])
+
+
+    def test_quoted_group_candidate_preserves_v1_and_exact_inner_spelling(self):
+        source = ("<ref group='PRIVATE.'>PRIVATE_TEXT</ref><ref>default</ref>\n"
+                  "=== Примечания автора ===\n{{примечания}}\n"
+                  "=== Примечания издательства и редактора ===\n"
+                  '{{примечания|group="PRIVATE."}}\n')
+        old = scan(source, template_candidates=True)
+        result = scan(source, quoted_group_candidates=True)
+        counts = result["note_list_template_candidates"].pop("quoted_group_candidates")
+        self.assertEqual(result, old)
+        self.assertEqual(counts["standalone_candidates"], 1)
+        self.assertEqual(counts["previously_unmatched_groups_with_candidate"], 1)
+        self.assertEqual(counts["remaining_unmatched_groups"], 0)
+        self.assertEqual(counts["mixed_heading_candidates"], 1)
+        self.assertNotIn("PRIVATE", json.dumps(counts))
+
+    def test_quoted_group_candidate_refuses_other_shapes(self):
+        source = ("<ref group='a.'>x</ref>\n"
+                  '{{Примечания|group="A."}}\n'
+                  '{{Примечания|group="a"}}\n'
+                  "{{Примечания|group='a.'}}\n"
+                  '{{Примечания|group="a."|title=x}}\n'
+                  '{{Примечания|group="a."<!--hidden-->}}\n'
+                  '{{Примечания|group="{{dynamic}}."}}\n'
+                  '<nowiki>{{Примечания|group="a."}}</nowiki>\n'
+                  '<!--\n{{Примечания|group="a."}}\n-->\n'
+                  '<ref>\n{{Примечания|group="a."}}\n</ref>\n'
+                  '{{wrapper|\n{{Примечания|group="a."}}\n}}\n')
+        counts = scan(source, quoted_group_candidates=True)["note_list_template_candidates"]
+        quoted = counts["quoted_group_candidates"]
+        self.assertEqual(quoted["standalone_candidates"], 1)
+        self.assertEqual(quoted["groups_without_literal_ref"], 1)
+        self.assertEqual(quoted["previously_unmatched_groups_with_candidate"], 0)
+        self.assertEqual(quoted["remaining_unmatched_groups"], 2)
+
+    def test_quoted_group_candidate_duplicates_and_uncertain_context(self):
+        source = ('<ref group="a.">x</ref>\n'
+                  '{{Примечания|group="a."}}\n{{Примечания|group="a."}}\n'
+                  '{{{uncertain}}}\n{{Примечания|group="a."}}\n')
+        counts = scan(source, quoted_group_candidates=True)["note_list_template_candidates"]
+        self.assertTrue(counts["lexical_brace_balance_uncertain"])
+        self.assertEqual(counts["nested_or_uncertain_candidate_lines"], 1)
+        quoted = counts["quoted_group_candidates"]
+        self.assertEqual(quoted["standalone_candidates"], 2)
+        self.assertEqual(quoted["distinct_groups"], 1)
+        self.assertEqual(quoted["groups_with_multiple_quoted_candidates"], 1)
+        self.assertEqual(quoted["previously_unmatched_groups_with_candidate"], 1)
+
+    def test_quoted_group_audit_keeps_scientific_holds(self):
+        source = '<ref group="a.">x</ref>\n{{Примечания|group="a."}}'
+        row = {"ordinal": 1, "revision_id": 101, "title": "a",
+               "mediawiki_sha1": hashlib.sha1(source.encode()).hexdigest()}
+        with patch("scriptorium.dersu_modern_cite_structure.load_receipt", return_value=[{}, row]):
+            result = audit(b"fixture", fetcher=lambda _: {"a": source}, quoted_group_candidates=True)
+        self.assertEqual(result["profile"], "scriptorium-dersu-note-list-candidates-v2")
+        self.assertEqual(result["chapters"][0]["counts"]["note_list_template_candidates"]
+                         ["quoted_group_candidates"]["previously_unmatched_groups_with_candidate"], 1)
+        self.assertEqual(result["rendered_scope"], "NOT_RUN")
+        self.assertEqual(result["editorial_rights"], "UNVERIFIED")
+        self.assertEqual(result["literary_body"], "NOT_RUN")
+        self.assertFalse(result["corpus_admitted"])

@@ -70,3 +70,69 @@ class CiteStructureTests(unittest.TestCase):
             self.assertNotIn("PRIVATE_SENTINEL", json.dumps(result))
             with self.assertRaisesRegex(ValueError, "pinned cite inventory refused"):
                 audit(b"fixture", fetcher=lambda _: {**sources, "a": "changed"})
+
+
+    def test_literal_note_list_candidates_match_exact_chapter_groups(self):
+        source = ("Text<ref group='PRIVATE_GROUP'>PRIVATE_TEXT</ref><ref>default</ref>\n"
+                  "== Примечания автора ==\n{{примечания}}\n"
+                  "== Примечания издательства ==\n{{Примечания|group=PRIVATE_GROUP}}\n"
+                  "{{Примечания|group=other}}\n")
+        old = scan(source)
+        result = scan(source, template_candidates=True)
+        counts = result.pop("note_list_template_candidates")
+        self.assertEqual(result, old)
+        self.assertEqual(counts["standalone_template_candidates"], 3)
+        self.assertEqual(counts["missing_literal_list_groups_with_candidate"], 2)
+        self.assertEqual(counts["missing_literal_list_groups_without_candidate"], 0)
+        self.assertEqual(counts["candidate_groups_without_literal_ref"], 1)
+        self.assertEqual(counts["author_heading_candidates"], 1)
+        self.assertEqual(counts["publisher_heading_candidates"], 2)
+        self.assertNotIn("PRIVATE", json.dumps(counts))
+
+    def test_template_candidate_negative_scope_and_shape(self):
+        source = ("Text<ref group='g'>x\n{{Примечания|group=g}}\n</ref>\n"
+                  "<!--\n{{Примечания|group=g}}\n-->\n"
+                  "<nowiki>\n{{Примечания|group=g}}\n</nowiki>\n"
+                  "{{wrapper|\n{{Примечания|group=g}}\n}}\n"
+                  "{{Примечания|group=g|3}}\n"
+                  "{{Примечания|group=g<!--hidden-->}}\n"
+                  "{{Примечания|group={{dynamic}}}}\n"
+                  "{{Примечания|group=G}}\n")
+        counts = scan(source, template_candidates=True)["note_list_template_candidates"]
+        self.assertEqual(counts["standalone_template_candidates"], 1)
+        self.assertEqual(counts["unsupported_candidate_lines"], 3)
+        self.assertEqual(counts["nested_or_uncertain_candidate_lines"], 1)
+        self.assertEqual(counts["missing_literal_list_groups_with_candidate"], 0)
+        self.assertEqual(counts["missing_literal_list_groups_without_candidate"], 1)
+        self.assertEqual(counts["candidate_groups_without_literal_ref"], 1)
+
+    def test_duplicate_and_conflicting_heading_candidates(self):
+        source = ("<ref group=g>x</ref>\n== Примечания автора ==\n"
+                  "{{Примечания|group=g}}\n== Примечания издательства ==\n"
+                  "{{Примечания|group=g}}\n")
+        counts = scan(source, template_candidates=True)["note_list_template_candidates"]
+        self.assertEqual(counts["missing_literal_list_groups_with_candidate"], 1)
+        self.assertEqual(counts["groups_with_multiple_candidate_lists"], 1)
+        self.assertEqual(counts["groups_with_conflicting_candidate_heading_labels"], 1)
+        self.assertEqual(counts["distinct_candidate_groups_including_default"], 1)
+
+    def test_unknown_brace_balance_does_not_match(self):
+        source = "<ref>x</ref>\n{{{dynamic}}}\n{{Примечания}}\n"
+        counts = scan(source, template_candidates=True)["note_list_template_candidates"]
+        self.assertTrue(counts["lexical_brace_balance_uncertain"])
+        self.assertEqual(counts["nested_or_uncertain_candidate_lines"], 1)
+        self.assertEqual(counts["missing_literal_list_groups_without_candidate"], 1)
+
+    def test_template_audit_is_separate_and_retains_holds(self):
+        source = "<ref>x</ref>\n{{Примечания}}"
+        row = {"ordinal": 1, "revision_id": 101, "title": "a",
+               "mediawiki_sha1": hashlib.sha1(source.encode()).hexdigest()}
+        with patch("scriptorium.dersu_modern_cite_structure.load_receipt", return_value=[{}, row]):
+            result = audit(b"fixture", fetcher=lambda _: {"a": source}, template_candidates=True)
+        self.assertEqual(result["profile"], "scriptorium-dersu-note-list-candidates-v1")
+        self.assertEqual(result["chapters"][0]["counts"]["note_list_template_candidates"]
+                         ["missing_literal_list_groups_with_candidate"], 1)
+        self.assertEqual(result["rendered_scope"], "NOT_RUN")
+        self.assertEqual(result["author_editor_attribution"], "UNVERIFIED")
+        self.assertEqual(result["literary_body"], "NOT_RUN")
+        self.assertFalse(result["corpus_admitted"])

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 835
+STATE_REVISION: 836
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #926 merged at 915c4b94. Separate modern Dersu metadata capture candidate; 1923 carrier remains held.
+LAST_RESULT: #927 merged at 8024ebfd; 31 modern Dersu metadata records accepted. Exact receipt retention and pinned replay candidate; 1923 carrier remains held.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-MODERN-METADATA-917
+UNIT_ID: SCRIP-DERSU-PINNED-REPLAY-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-modern-metadata-917
-BASE: 915c4b94163df8fc29c1ae7538269ac0067e58c1
+BRANCH: corpus-dersu-pinned-replay-917
+BASE: 8024ebfd061d512cd02d9475cfcb4e431b01f2c5
 
-ACCEPTANCE: source-free current API metadata for the exact thirty ordered chapter routes plus index, strict anchor/duplicate/shape checks, no stable-render or first-edition equivalence; exact-head hosted receipt and later independent review. No body acquisition, rights or corpus promotion.
+ACCEPTANCE: retain byte-exact reviewed #927 metadata receipt (SHA-256 16a217b7dda9cff564faa0ad1598a7081f05d9526260b35dd4a41ee009b27358); replay all 31 pinned revision IDs, compare title/page ID/timestamp/digest, refuse drift, retain source-free CI evidence and require later independent review. No body acquisition, rights, stable-render/first-edition equivalence or corpus promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,8 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 separate modern Dersu metadata | Capture 31 metadata records with four revision anchors, then independently review before freezing | Candidate; hosted capture pending; 1923 print path independent |
+| P1 | #917 separate modern Dersu pinned metadata replay | Retain accepted #927 exact receipt and verify all 31 pinned identities by revision ID | Candidate; exact-head hosted replay pending; 1923 print path independent |
+| P1 | #917 separate modern Dersu apparatus scope | After pinned replay, distinguish author notes, editorial annotations, synopses and body candidates; keep rights and size gates separate | No qualified literary body yet |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

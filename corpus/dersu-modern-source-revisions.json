@@ -1,0 +1,267 @@
+{
+  "candidate_id": "arsenyev-dersu-modern-wikisource-ru",
+  "chapter_count": 30,
+  "chapters": [
+    {
+      "mediawiki_sha1": "d08eb68eebf67ab83542e2379dfba208eed2c79f",
+      "ordinal": 1,
+      "page_id": 445794,
+      "revision_id": 5835352,
+      "revision_timestamp": "2026-11-24T17:11:25Z",
+      "title": "Дерсу Узала/Полный текст/I. ОТЪЕЗД"
+    },
+    {
+      "mediawiki_sha1": "b26f4b4a7e26e19060af424998e9826e6cea7d46",
+      "ordinal": 2,
+      "page_id": 446022,
+      "revision_id": 5783202,
+      "revision_timestamp": "2026-11-18T02:43:53Z",
+      "title": "Дерсу Узала/Полный текст/II. СТАРОВЕРЫ И ЗОЛОТОИСКАТЕЛИ"
+    },
+    {
+      "mediawiki_sha1": "fc85c71fcab09bdebe73cabfcdaec8676eb9f35e",
+      "ordinal": 3,
+      "page_id": 446048,
+      "revision_id": 5844284,
+      "revision_timestamp": "2026-11-26T02:49:21Z",
+      "title": "Дерсу Узала/Полный текст/III. ОХОТА ЗА КОЗУЛЯМИ"
+    },
+    {
+      "mediawiki_sha1": "10fbbb6960ca00f7ee956bc4debdcd077eb9ea4f",
+      "ordinal": 4,
+      "page_id": 446117,
+      "revision_id": 5774426,
+      "revision_timestamp": "2026-11-13T03:40:39Z",
+      "title": "Дерсу Узала/Полный текст/IV. ПЕРВЫЙ ПОХОД"
+    },
+    {
+      "mediawiki_sha1": "dfd4448dc1bfc5a06ad2c93a23ae4b6045914f89",
+      "ordinal": 5,
+      "page_id": 446694,
+      "revision_id": 5794149,
+      "revision_timestamp": "2026-11-19T17:46:25Z",
+      "title": "Дерсу Узала/Полный текст/V. В ГОРАХ"
+    },
+    {
+      "mediawiki_sha1": "6cd726aabae6bd25227768d6aa686f5cafaa6e83",
+      "ordinal": 6,
+      "page_id": 446730,
+      "revision_id": 5810066,
+      "revision_timestamp": "2026-11-21T12:14:44Z",
+      "title": "Дерсу Узала/Полный текст/VI. НАВОДНЕНИЕ"
+    },
+    {
+      "mediawiki_sha1": "bd9c1f68840cc8c9feb1e81fd938391c5b3fe56b",
+      "ordinal": 7,
+      "page_id": 446909,
+      "revision_id": 5774725,
+      "revision_timestamp": "2026-11-13T05:43:49Z",
+      "title": "Дерсу Узала/Полный текст/VII. ВОЗВРАЩЕНИЕ К МОРЮ"
+    },
+    {
+      "mediawiki_sha1": "8fa428504b1c347fbfb74254025b4fa452453ee1",
+      "ordinal": 8,
+      "page_id": 454400,
+      "revision_id": 5833062,
+      "revision_timestamp": "2026-11-24T04:56:10Z",
+      "title": "Дерсу Узала/Полный текст/VIII. ЭКСКУРСИЯ НА СЯО-КЕМУ"
+    },
+    {
+      "mediawiki_sha1": "10206d6d42733195ee83fb782a962362bb815929",
+      "ordinal": 9,
+      "page_id": 455505,
+      "revision_id": 5836524,
+      "revision_timestamp": "2026-11-24T20:30:46Z",
+      "title": "Дерсу Узала/Полный текст/IX. ТАКЕМА"
+    },
+    {
+      "mediawiki_sha1": "5cf189c743854d30ffbc1972f956ad7a53b2b402",
+      "ordinal": 10,
+      "page_id": 456141,
+      "revision_id": 5843914,
+      "revision_timestamp": "2026-11-26T01:16:46Z",
+      "title": "Дерсу Узала/Полный текст/X. ЛИ-ЦУН-БИН"
+    },
+    {
+      "mediawiki_sha1": "6504baa8d9fc9368d2287b7b78a1f3fc4ee5c2e9",
+      "ordinal": 11,
+      "page_id": 456385,
+      "revision_id": 5841866,
+      "revision_timestamp": "2026-11-25T16:49:35Z",
+      "title": "Дерсу Узала/Полный текст/XI. СТРАШНАЯ НАХОДКА"
+    },
+    {
+      "mediawiki_sha1": "b046b88c9b26bca1c90c91e848d4df5073195e26",
+      "ordinal": 12,
+      "page_id": 456965,
+      "revision_id": 5848236,
+      "revision_timestamp": "2026-11-26T18:55:33Z",
+      "title": "Дерсу Узала/Полный текст/XII. ОПАСНАЯ ПЕРЕПРАВА"
+    },
+    {
+      "mediawiki_sha1": "8633f91170a40f55900776f6dddb92701947c8c8",
+      "ordinal": 13,
+      "page_id": 463302,
+      "revision_id": 5813679,
+      "revision_timestamp": "2026-11-21T21:07:32Z",
+      "title": "Дерсу Узала/Полный текст/XIII. НА БЕРЕГУ МОРЯ"
+    },
+    {
+      "mediawiki_sha1": "7d14f621fa8edb7c2c29e74291cca3f3abb9b90d",
+      "ordinal": 14,
+      "page_id": 466100,
+      "revision_id": 5644954,
+      "revision_timestamp": "2025-09-04T22:23:39Z",
+      "title": "Дерсу Узала/Полный текст/XIV. КОРЕЙЦЫ-СОБОЛЕВЩИКИ"
+    },
+    {
+      "mediawiki_sha1": "772d342ccf0b17a222003838068d4118850b72bb",
+      "ordinal": 15,
+      "page_id": 467008,
+      "revision_id": 5774038,
+      "revision_timestamp": "2026-11-13T00:20:12Z",
+      "title": "Дерсу Узала/Полный текст/XV. АМАГИНСКИЕ СТАРОВЕРЫ"
+    },
+    {
+      "mediawiki_sha1": "69e577fc9198bec97328b96dda7fd723a14b659f",
+      "ordinal": 16,
+      "page_id": 467931,
+      "revision_id": 5765453,
+      "revision_timestamp": "2026-11-10T10:16:06Z",
+      "title": "Дерсу Узала/Полный текст/XVI. ВОДОПАД"
+    },
+    {
+      "mediawiki_sha1": "0c7c288b39ccae630d2961353e8f59acf99d390e",
+      "ordinal": 17,
+      "page_id": 468284,
+      "revision_id": 5843944,
+      "revision_timestamp": "2026-11-26T01:23:41Z",
+      "title": "Дерсу Узала/Полный текст/XVII. ТЯЖЕЛЫЙ ПЕРЕХОД"
+    },
+    {
+      "mediawiki_sha1": "5dfcaea1e8ab8e78d7075d4ab0b050edca38743a",
+      "ordinal": 18,
+      "page_id": 469864,
+      "revision_id": 5799819,
+      "revision_timestamp": "2026-11-20T05:50:08Z",
+      "title": "Дерсу Узала/Полный текст/XVIII. НИЗОВЬЯ РЕКИ КУСУНА"
+    },
+    {
+      "mediawiki_sha1": "e69f7599198e5df871e460ca0feff4c386bb5c12",
+      "ordinal": 19,
+      "page_id": 470825,
+      "revision_id": 5805073,
+      "revision_timestamp": "2026-11-20T22:08:49Z",
+      "title": "Дерсу Узала/Полный текст/XIX. СОЛОНЫ"
+    },
+    {
+      "mediawiki_sha1": "d15e69080914e9f4f64564b6b37a6792c4fa8183",
+      "ordinal": 20,
+      "page_id": 471913,
+      "revision_id": 5846501,
+      "revision_timestamp": "2026-11-26T12:07:15Z",
+      "title": "Дерсу Узала/Полный текст/XX. СЕРДЦЕ ЗАУССУРИЙСКОГО КРАЯ"
+    },
+    {
+      "mediawiki_sha1": "745be5a929312b20da7ab1c54f9e1f1ad3c00ba3",
+      "ordinal": 21,
+      "page_id": 472920,
+      "revision_id": 5786687,
+      "revision_timestamp": "2026-11-18T23:18:45Z",
+      "title": "Дерсу Узала/Полный текст/XXI. ДОЛИНА РЕКИ НАХТОХУ"
+    },
+    {
+      "mediawiki_sha1": "818b14777fae7a81affea0ab083b26c954da1eec",
+      "ordinal": 22,
+      "page_id": 473282,
+      "revision_id": 5783426,
+      "revision_timestamp": "2026-11-18T04:37:26Z",
+      "title": "Дерсу Узала/Полный текст/XXII. ЗАВЕЩАНИЕ"
+    },
+    {
+      "mediawiki_sha1": "ba5ed48d6695eea9dd979f50aa846e1fa189c267",
+      "ordinal": 23,
+      "page_id": 473953,
+      "revision_id": 5794365,
+      "revision_timestamp": "2026-11-19T18:11:31Z",
+      "title": "Дерсу Узала/Полный текст/XXIII. ВОЗВРАЩЕНИЕ ХЕЙ БА-ТОУ"
+    },
+    {
+      "mediawiki_sha1": "7bfbc5aafeb5153a9fee91efea61937145520597",
+      "ordinal": 24,
+      "page_id": 473965,
+      "revision_id": 5818977,
+      "revision_timestamp": "2026-11-22T11:42:41Z",
+      "title": "Дерсу Узала/Полный текст/XXIV. ЗИМНИЙ ПОХОД"
+    },
+    {
+      "mediawiki_sha1": "65f11e1d61945f971cbcf40116ad16fd54fa4622",
+      "ordinal": 25,
+      "page_id": 474452,
+      "revision_id": 5833765,
+      "revision_timestamp": "2026-11-24T11:31:04Z",
+      "title": "Дерсу Узала/Полный текст/XXV. ЧЕРЕЗ СИХОТЭ-АЛИНЬ"
+    },
+    {
+      "mediawiki_sha1": "308a662e9c9a80003c574e124339e66d0b9f4e36",
+      "ordinal": 26,
+      "page_id": 474880,
+      "revision_id": 5799442,
+      "revision_timestamp": "2026-11-20T04:45:53Z",
+      "title": "Дерсу Узала/Полный текст/XXVI. ЧЕРТОВА ЮРТА"
+    },
+    {
+      "mediawiki_sha1": "46a8c0bac5a320df605a0bdfb5e03e8953bc9b6e",
+      "ordinal": 27,
+      "page_id": 475001,
+      "revision_id": 5838549,
+      "revision_timestamp": "2026-11-25T04:51:26Z",
+      "title": "Дерсу Узала/Полный текст/XXVII. РОЖДЕСТВЕНСКИЕ ПРАЗДНИКИ"
+    },
+    {
+      "mediawiki_sha1": "9b2e5ca029088c94ff37d07d33561fc6ec348878",
+      "ordinal": 28,
+      "page_id": 475235,
+      "revision_id": 5767815,
+      "revision_timestamp": "2026-11-11T03:59:02Z",
+      "title": "Дерсу Узала/Полный текст/XXVIII. НАПАДЕНИЕ ТИГРА"
+    },
+    {
+      "mediawiki_sha1": "38663781eeed51f43292de0921d6b3834ee60dc0",
+      "ordinal": 29,
+      "page_id": 475751,
+      "revision_id": 5774576,
+      "revision_timestamp": "2026-11-13T04:45:49Z",
+      "title": "Дерсу Узала/Полный текст/XXIX. КОНЕЦ ПУТЕШЕСТВИЮ"
+    },
+    {
+      "mediawiki_sha1": "278399069aa66236e3ef707c62b235deabcff5f7",
+      "ordinal": 30,
+      "page_id": 477156,
+      "revision_id": 5808131,
+      "revision_timestamp": "2026-11-21T07:11:04Z",
+      "title": "Дерсу Узала/Полный текст/XXX. СМЕРТЬ ДЕРСУ"
+    }
+  ],
+  "corpus_admitted": false,
+  "declared_edition": "Mixed early-edition and Rubezh 2007-derived editorial route",
+  "editorial_rights": "UNVERIFIED",
+  "fantlab_input_identity": "UNKNOWN",
+  "first_edition_equivalence": "NOT_VERIFIED",
+  "index": {
+    "mediawiki_sha1": "a562c93c725921e379c61c2b8f39ca655a9a4b95",
+    "ordinal": 0,
+    "page_id": 445750,
+    "revision_id": 5823638,
+    "revision_timestamp": "2026-11-23T03:35:25Z",
+    "title": "Дерсу Узала/Полный текст"
+  },
+  "literary_body": "NOT_RUN",
+  "manifest_version": "scriptorium-dersu-modern-source-inventory-v1",
+  "prefaces_and_appendices": "EXCLUDED_FROM_CHAPTER_INVENTORY",
+  "revision_selection": "API_CURRENT_NOT_FLAGGED_STABLE",
+  "scope": "METADATA_ONLY_PENDING_INDEPENDENT_ACCEPTANCE",
+  "size_threshold": "NOT_RUN",
+  "source_index": "https://ru.wikisource.org/w/index.php?title=Дерсу_Узала/Полный_текст&oldid=5823638",
+  "stable_render_equivalence": "NOT_VERIFIED"
+}

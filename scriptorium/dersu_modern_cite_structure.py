@@ -37,7 +37,83 @@ def attributes(tail, allowed):
     return attrs
 
 
-def scan(source):
+
+NOTE_LIST_PREFIX = re.compile(r"^[ \t]*\{\{[ \t]*[Пп]римечания(?=[ \t|}]|$)")
+NOTE_LIST = re.compile(
+    r"^[ \t]*\{\{[ \t]*[Пп]римечания[ \t]*"
+    r"(?:\|[ \t]*group[ \t]*=[ \t]*([\w-]+)[ \t]*)?\}\}[ \t]*$"
+)
+BRACE_RUN = re.compile(r"\{(?:\{)+|\}(?:\})+")
+
+
+def _note_list_candidates(source, masked, groups, list_groups):
+    """Match only standalone literal template lines; never expand templates.
+
+    The nearest visible literal heading is a candidate label, not attribution.
+    Unknown syntax, nested calls and masked regions are not group matches.
+    """
+    counts = Counter(dict.fromkeys((
+        "standalone_template_candidates", "unsupported_candidate_lines",
+        "nested_or_uncertain_candidate_lines", "author_heading_candidates",
+        "publisher_heading_candidates", "mixed_heading_candidates",
+        "generic_heading_candidates", "other_heading_candidates",
+    ), 0))
+    labels = {
+        "author_note_heading": "author_heading_candidates",
+        "publisher_note_heading": "publisher_heading_candidates",
+        "publisher_editor_note_heading": "mixed_heading_candidates",
+        "generic_note_heading": "generic_heading_candidates",
+    }
+    by_group = Counter()
+    by_label = {}
+    heading = None
+    depth = 0
+    uncertain = False
+    for original, line in zip(source.split("\n"), masked.split("\n"), strict=True):
+        original, line = original.rstrip("\r"), line.rstrip("\r")
+        if depth == 0 and not uncertain:
+            match = HEADING.fullmatch(line)
+            if match:
+                heading = HEADINGS.get(match[2].strip())
+        if NOTE_LIST_PREFIX.match(line):
+            candidate = NOTE_LIST.fullmatch(line)
+            if depth or uncertain:
+                counts["nested_or_uncertain_candidate_lines"] += 1
+            elif candidate is None or line != original:
+                counts["unsupported_candidate_lines"] += 1
+            else:
+                group = candidate[1] or ""
+                label = labels.get(heading, "other_heading_candidates")
+                counts["standalone_template_candidates"] += 1
+                counts[label] += 1
+                by_group[group] += 1
+                by_label.setdefault(group, set()).add(label)
+        # Lexical brace balance is deliberately conservative, not MediaWiki
+        # grammar. Odd runs or unmatched closures make subsequent depth unknown.
+        for run in BRACE_RUN.finditer(line):
+            token = run[0]
+            if len(token) % 2:
+                uncertain = True
+            depth += len(token) // 2 * (1 if token[0] == "{" else -1)
+            if depth < 0:
+                uncertain = True
+    candidates = set(by_group)
+    missing = groups - list_groups
+    return {
+        **counts,
+        "distinct_candidate_groups_including_default": len(candidates),
+        "missing_literal_list_groups_with_candidate": len(missing & candidates),
+        "missing_literal_list_groups_without_candidate": len(missing - candidates),
+        "candidate_groups_without_literal_ref": len(candidates - groups),
+        "groups_with_multiple_candidate_lists": sum(n > 1 for n in by_group.values()),
+        "groups_with_conflicting_candidate_heading_labels": sum(
+            len(values) > 1 for values in by_label.values()
+        ),
+        "lexical_brace_balance_uncertain": uncertain or depth != 0,
+    }
+
+
+def scan(source, *, template_candidates=False):
     counts = Counter(dict.fromkeys((
         "ref_definitions", "ref_uses", "named_definitions", "anonymous_definitions",
         "grouped_refs", "default_refs", "references_lists", "grouped_lists",
@@ -149,7 +225,7 @@ def scan(source):
         preceding = [label for start, label in headings if start < offset]
         label = preceding[-1] if preceding else None
         counts[labels.get(label, "other_heading_lists")] += 1
-    return {
+    result = {
         **counts,
         "distinct_ref_groups_including_default": len(groups),
         "distinct_list_groups_including_default": len(list_groups),
@@ -158,6 +234,11 @@ def scan(source):
         "named_uses_without_literal_definition": sum(n for k, n in uses.items() if k not in definitions),
         "duplicate_named_definition_keys": sum(n > 1 for n in definitions.values()),
     }
+    if template_candidates:
+        result["note_list_template_candidates"] = _note_list_candidates(
+            source, "".join(masked), groups, list_groups
+        )
+    return result
 
 
 REFUSALS = {"ATTRIBUTE_SHAPE", "UNCLOSED_COMMENT", "TAG_SHAPE", "OPAQUE_SHAPE",
@@ -165,7 +246,7 @@ REFUSALS = {"ATTRIBUTE_SHAPE", "UNCLOSED_COMMENT", "TAG_SHAPE", "OPAQUE_SHAPE",
             "UNCLOSED_CITE"}
 
 
-def audit(raw, *, fetcher=fetch_pinned_chapter_revisions):
+def audit(raw, *, fetcher=fetch_pinned_chapter_revisions, template_candidates=False):
     rows = load_receipt(raw)[1:]
     try:
         sources = fetcher(rows)
@@ -177,16 +258,20 @@ def audit(raw, *, fetcher=fetch_pinned_chapter_revisions):
             identity = describe(row, source)
             result = {k: identity[k] for k in ("ordinal", "revision_id", "raw_sha256")}
             try:
-                result.update(status="PARSED_LITERAL_SUBSET", counts=scan(source))
+                result.update(status="PARSED_LITERAL_SUBSET", counts=scan(
+                    source, template_candidates=template_candidates
+                ))
             except ValueError as exc:
                 result.update(status="REFUSED", reason=str(exc) if str(exc) in REFUSALS else "UNCLASSIFIED")
             records.append(result)
     except (TypeError, ValueError, RuntimeError, OSError, KeyError) as exc:
         raise ValueError("pinned cite inventory refused") from None
     return {
-        "profile": PROFILE,
+        "profile": ("scriptorium-dersu-note-list-candidates-v1"
+                    if template_candidates else PROFILE),
         "receipt_sha256": RECEIPT_SHA256,
-        "scope": "LITERAL_CITE_SUBSET_NO_TEMPLATE_EXPANSION",
+        "scope": ("LITERAL_CITE_AND_STANDALONE_NOTE_LIST_CANDIDATES_NO_EXPANSION"
+                  if template_candidates else "LITERAL_CITE_SUBSET_NO_TEMPLATE_EXPANSION"),
         "verified_raw_chapters": len(records),
         "parsed_chapters": sum(row["status"] == "PARSED_LITERAL_SUBSET" for row in records),
         "chapters": records,
@@ -206,8 +291,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--template-candidates", action="store_true",
+                        help="include standalone literal note-list group candidates")
     args = parser.parse_args(argv)
-    result = audit(args.manifest.read_bytes())
+    result = audit(args.manifest.read_bytes(), template_candidates=args.template_candidates)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(result, sort_keys=True, indent=2) + "\n")

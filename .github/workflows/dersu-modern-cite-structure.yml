@@ -28,10 +28,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m unittest discover -s tests -p test_dersu_modern_cite_structure.py -v
-      - run: python -m scriptorium.dersu_modern_cite_structure --manifest corpus/dersu-modern-source-revisions.json --output build/repro/dersu-cite-structure.json
+      - run: python -m scriptorium.dersu_modern_cite_structure --manifest corpus/dersu-modern-source-revisions.json --template-candidates --output build/repro/dersu-note-list-candidates.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dersu-cite-structure
-          path: build/repro/dersu-cite-structure.json
+          name: dersu-note-list-candidates
+          path: build/repro/dersu-note-list-candidates.json
           if-no-files-found: error
           retention-days: 7

@@ -1,0 +1,32 @@
+name: Dersu modern source revisions
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/dersu-modern-source-revisions.yml"
+      - "scriptorium/dersu_modern_revisions.py"
+      - "tests/test_dersu_modern_revisions.py"
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - run: python -m unittest discover -s tests -p test_dersu_modern_revisions.py -v
+      - run: python -m scriptorium.dersu_modern_revisions --output build/repro/dersu-modern-source-revisions.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dersu-modern-source-revisions
+          path: build/repro/dersu-modern-source-revisions.json
+          if-no-files-found: error
+          retention-days: 7

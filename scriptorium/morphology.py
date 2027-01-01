@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from hashlib import sha256
+from itertools import islice
 import json
 from typing import Final
 
@@ -58,17 +59,32 @@ def resolve_runtime_pos(candidates: Iterable[str]) -> str | None:
     return first if all(bucket == first for bucket in mapped) else None
 
 
-def _runtime_candidates_sha256(candidate_rows: tuple[tuple[str, ...], ...]) -> str:
-    """Hash the unchanged canonical JSON matrix in bounded batches of rows."""
+def _resolve_runtime_candidates(
+    candidates: Iterable[Iterable[str]], expected_count: int,
+) -> tuple[list[str | None], str]:
+    """Resolve rows and hash canonical JSON without retaining the runtime matrix."""
     digest = sha256(b"[")
-    batch_size = 1024
-    for start in range(0, len(candidate_rows), batch_size):
-        if start:
+    resolved: list[str | None] = []
+    rows = iter(_require_runtime_collection(candidates))
+    while True:
+        batch = tuple(tuple(_require_runtime_collection(row)) for row in islice(rows, 1024))
+        if not batch:
+            break
+        if len(resolved) + len(batch) > expected_count:
+            raise ValueError(
+                "runtime_pos_candidates must contain exactly one row per Scriptorium word token"
+            )
+        if resolved:
             digest.update(b",")
-        batch = json.dumps(candidate_rows[start:start + batch_size], ensure_ascii=False, separators=(",", ":"))
-        digest.update(batch[1:-1].encode("utf-8"))
+        resolved.extend(resolve_runtime_pos(row) for row in batch)
+        encoded = json.dumps(batch, ensure_ascii=False, separators=(",", ":"))
+        digest.update(encoded[1:-1].encode("utf-8"))
+    if len(resolved) != expected_count:
+        raise ValueError(
+            "runtime_pos_candidates must contain exactly one row per Scriptorium word token"
+        )
     digest.update(b"]")
-    return digest.hexdigest()
+    return resolved, digest.hexdigest()
 
 
 def analyze_pos_metrics(
@@ -90,16 +106,7 @@ def analyze_pos_metrics(
     normalized = normalize_text(text)
     words = word_tokens(normalized)
     sentences = sentence_spans(normalized)
-    candidate_rows = tuple(
-        tuple(_require_runtime_collection(row))
-        for row in _require_runtime_collection(runtime_pos_candidates)
-    )
-    if len(candidate_rows) != len(words):
-        raise ValueError(
-            "runtime_pos_candidates must contain exactly one row per Scriptorium word token"
-        )
-
-    resolved = tuple(resolve_runtime_pos(row) for row in candidate_rows)
+    resolved, runtime_digest = _resolve_runtime_candidates(runtime_pos_candidates, len(words))
     bigram_counts, position_counts = _sequence_counts(words, sentences, resolved)
     word_count = len(words)
     sentence_count = len(sentences)
@@ -145,7 +152,7 @@ def analyze_pos_metrics(
         "normalized_sha256": sha256(normalized.encode("utf-8")).hexdigest(),
         "mapping_contract": POS_MAPPING_CONTRACT,
         "runtime_profile": runtime_profile.strip(),
-        "runtime_analysis_sha256": _runtime_candidates_sha256(candidate_rows),
+        "runtime_analysis_sha256": runtime_digest,
         "compatibility_status": "inferred",
         "input": {
             "word_count": word_count,

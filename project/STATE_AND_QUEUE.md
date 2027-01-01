@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 833
+STATE_REVISION: 834
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #924 merged at 5e325737; live acceptance recorded in #562. Candidate adds a standalone private frequency HTML report.
+LAST_RESULT: #925 merged at 5468e0c8; exact-master Reader and Pages push workflows succeeded. Candidate reduces POS runtime-row retention on book-length input.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PRIVATE-FREQUENCY-HTML-562
+UNIT_ID: SCRIP-POS-RUNTIME-BATCHES-24
 STATUS: PR_CANDIDATE
-BRANCH: feat-private-frequency-html-562
-BASE: 5e325737225f5254692be9f85fb523d1ad5a06d7
+BRANCH: perf-pos-runtime-batches-24
+BASE: 5468e0c8982b3bacdc849e8b5a22edecceb00523
 
-ACCEPTANCE: private standalone HTML with separate common-scale type/token share tables, exact visible counts and shares, explicit missingness, source-free input evidence and exact replay; hosted browser and later acceptance.
+ACCEPTANCE: bounded batches for runtime POS candidates, unchanged canonical digest and all aggregate metrics for valid inputs, strict count and invalid-row refusals across batch boundaries; exact-head hosted tests and later acceptance. The resolved slots and text spans remain retained.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 Private frequency-band HTML | Source-free offline visual comparison, exact replay and no external requests | Candidate; exact-head hosted tests/browser and later review |
+| P1 | #24 POS runtime batch retention | Preserve canonical digest and metric results while reducing runtime-row memory | Candidate; exact-head hosted tests and later review |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

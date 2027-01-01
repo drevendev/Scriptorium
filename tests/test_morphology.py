@@ -70,6 +70,23 @@ class MorphologyMetricTests(unittest.TestCase):
                 self.assertEqual(artifact["runtime_analysis_sha256"], expected)
                 self.assertEqual(artifact["input"]["word_count"], size)
 
+    def test_batch_alignment_and_invalid_tail_fail_closed(self):
+        for words, rows in ((1024, 1025), (1025, 1024), (0, 1)):
+            with self.subTest(words=words, rows=rows):
+                with self.assertRaisesRegex(ValueError, "exactly one row"):
+                    analyze_pos_metrics(
+                        "слово " * words, (iter(("A",)) for _ in range(rows)),
+                        runtime_profile="fixture",
+                    )
+        for invalid in ("A", ("N", 3)):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    analyze_pos_metrics(
+                        "слово " * 1025,
+                        (iter(("A",)) if i < 1024 else invalid for i in range(1025)),
+                        runtime_profile="fixture",
+                    )
+
     def test_digest_preserves_order_and_multiplicity(self):
         rows = (("N", "V"), ("A", "A"))
         candidates = (rows, (("V", "N"), rows[1]), (rows[0], ("A",)))

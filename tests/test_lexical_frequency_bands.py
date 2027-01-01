@@ -143,3 +143,32 @@ class FrequencyBandsTests(unittest.TestCase):
                 cli.main(args + ["--check", str(target)])
             self.assertEqual(exc.exception.code, 2)
             self.assertEqual(target.read_bytes(), altered)
+
+    def test_html_exact_replay_missing_and_privacy(self):
+        from scriptorium.lexical_frequency_html import render_html
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            left, right, target = (root / n for n in ("private-left.txt", "private-right.txt", "result.html"))
+            left.write_text("Редчайшееслово кот кот", encoding="utf-8")
+            right.write_text("!!!", encoding="utf-8")
+            args = ["lexical-frequency", str(left), str(right), "--format", "html"]
+            self.assertEqual(cli.main(args + ["--output", str(target)]), 0)
+            original = target.read_bytes()
+            html = original.decode("utf-8")
+            self.assertEqual(html, render_html(build_report("Редчайшееслово кот кот", "!!!")))
+            self.assertEqual(html.count('<meter min="0" max="100"'), 10)
+            self.assertEqual(html.count("Not measured</td>"), 10)
+            self.assertIn('value="0.000000"', html)
+            self.assertIn('value="50.000000"', html)
+            self.assertIn("Corpus admission NOT_VERIFIED", html)
+            for forbidden in ("Редчайшееслово", "кот", "private-left.txt", "<script", "<img", "<link"):
+                self.assertNotIn(forbidden, html)
+            self.assertEqual(cli.main(args + ["--check", str(target)]), 0)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args + ["--output", str(target)])
+            self.assertEqual(target.read_bytes(), original)
+            target.write_bytes(original + b" ")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                cli.main(args + ["--check", str(target)])
+            self.assertEqual(target.read_bytes(), original + b" ")

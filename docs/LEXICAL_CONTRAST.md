@@ -567,3 +567,16 @@ input shares are blank with status `NOT_RUN_EMPTY`, unlike observed zero shares.
 Import digests as text. Output is create-only; exact replay refuses changed bytes
 without rewriting them. No source forms, manuscript text, edition verification,
 corpus admission or FantLab parity. Existing Markdown and JSON bytes are unchanged.
+
+### Offline visual report of private frequency bands
+
+```sh
+scriptorium lexical-frequency left.txt right.txt --format html --output frequency.html
+scriptorium lexical-frequency left.txt right.txt --format html --check frequency.html
+```
+
+Open the standalone file locally. Two separate 0–100% meter tables show exact
+counts and six-decimal shares by occurrence band, with visible missing values and
+whole-input evidence. No JavaScript, network requests, source forms or paths.
+Short-text, rights and FantLab limitations remain unchanged. JSON, Markdown and CSV
+bytes are unchanged.

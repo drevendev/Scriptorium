@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  lexical-windows  Private TXT/EPUB pair -> contiguous lexical richness (Markdown/JSON/CSV/HTML; --random-baseline)")
         print("  uasz-dynamics  Private UTF-8 text/EPUB + dictionary -> exact UASZ-3000 JSON/CSV or HTML chart; --check replays JSON, CSV or HTML")
         print("  lexical-richness  Private TXT/EPUB pair -> equal-token expected forms (Markdown/JSON/CSV/HTML)")
-        print("  lexical-frequency  Private TXT/EPUB pair -> frequency bands (Markdown/JSON/CSV)")
+        print("  lexical-frequency  Private TXT/EPUB pair -> frequency bands (Markdown/JSON/CSV/HTML)")
         print("  lexical-pairs  Replay two reviewed public lexical comparisons as CSV, Markdown or HTML")
         print("  measured-pair  Compare any two of 11 pinned editions offline; --list shows keys")
         print("  metric-neighbors  Rank measured editions offline with corrected same-profile distances (JSON/Markdown/HTML/CSV)")

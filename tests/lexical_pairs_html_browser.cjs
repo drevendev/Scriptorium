@@ -193,6 +193,58 @@ async function inspectPrivateWindows(browser, temp) {
   console.log("Private lexical-windows Chromium PASS: 10 synthetic states, 18–28 exact cells each, accessible common-scale meters, desktop/mobile/320px/A4, no external requests.");
 }
 
+
+async function inspectPrivateFrequency(browser,temp) {
+  const left=path.join(temp,"frequency-private-left.txt"),right=path.join(temp,"frequency-private-right.txt");
+  fs.writeFileSync(left,"Редчайшееслово кот кот","utf8");
+  fs.writeFileSync(right,"!!!","utf8");
+  const args=["-m","scriptorium","lexical-frequency",left,right];
+  const report=path.join(temp,"frequency.html");
+  execFileSync("python",[...args,"--format","html","--output",report],{cwd:root,stdio:"inherit"});
+  execFileSync("python",[...args,"--format","html","--check",report],{cwd:root,stdio:"inherit"});
+  const url=pathToFileURL(report).href;
+  const expected={type_share_percent:["50.000000","50.000000","0.000000","0.000000","0.000000"],
+    token_share_percent:["33.333333","66.666667","0.000000","0.000000","0.000000"]};
+  for(const [label,width,height] of [["desktop",1280,900],["mobile",390,844],["narrow",320,700],["print",718,1047]]) {
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,javaScriptEnabled:false,offline:true});
+    const unexpected=[];
+    page.on("request",r=>{if(r.url()!==url)unexpected.push(r.url());});
+    try {
+      if(label==="print") await page.emulateMedia({media:"print"});
+      await page.goto(url,{waitUntil:"load"});
+      assert.match(await page.title(),/Lexical frequency bands/);
+      assert.match(await page.locator(".note").innerText(),/Corpus admission NOT_VERIFIED/);
+      for(const [field,values] of Object.entries(expected)) {
+        const section=page.locator('[data-denominator="'+field+'"]');
+        assert.equal(await section.locator("tbody tr").count(),5);
+        assert.equal(await section.locator('td[data-side="right"] meter').count(),0);
+        const rightCells=await section.locator('td[data-side="right"]').allTextContents();
+        assert.deepEqual(rightCells,Array(5).fill("0 / Not measured"));
+        const meters=section.locator('td[data-side="left"] meter');
+        assert.equal(await meters.count(),5);
+        for(const [i,value] of values.entries()) {
+          const m=meters.nth(i);
+          assert.equal(await m.getAttribute("value"),value);
+          assert.equal(await m.getAttribute("min"),"0");
+          assert.equal(await m.getAttribute("max"),"100");
+          assert.equal(await m.getAttribute("aria-valuetext"),value+"%");
+        }
+      }
+      assert.equal(await page.locator("script,link,img,iframe,object,embed,form,a[href]").count(),0);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2 &&
+        [...document.querySelectorAll("th,td")].every(c=>c.scrollWidth<=c.clientWidth+2)));
+      const html=fs.readFileSync(report,"utf8");
+      for(const forbidden of ["Редчайшееслово","кот","frequency-private-left.txt","frequency-private-right.txt"])
+        assert.ok(!html.includes(forbidden));
+      const stem=path.join(evidence,"private-frequency-"+label);
+      if(label==="print") await page.pdf({path:stem+".pdf",format:"A4",printBackground:true});
+      else await page.screenshot({path:stem+".png",fullPage:true});
+      assert.deepEqual(unexpected,[]);
+    } finally {await page.close();}
+  }
+  console.log("Private lexical-frequency Chromium PASS: 10 exact observed shares, 10 missing shares, desktop/mobile/320px/A4, no external requests.");
+}
+
 async function main() {
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),"scriptorium-lexical-pairs-"));
   let browser;
@@ -213,6 +265,7 @@ async function main() {
       } finally {await page.close();}
     }
     await inspectPrivateWindows(browser,temp);
+    await inspectPrivateFrequency(browser,temp);
     console.log("Standalone lexical-pairs Chromium PASS: 29 exact cells, six meters, two missing values, desktop/mobile/320px/keyboard/A4, no external requests.");
   } finally {
     if(browser) await browser.close();

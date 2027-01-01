@@ -124,7 +124,7 @@ def main(argv=None):
     parser.add_argument("right", type=Path)
     parser.add_argument("--left-kind", choices=("text", "epub"))
     parser.add_argument("--right-kind", choices=("text", "epub"))
-    parser.add_argument("--format", choices=("json", "markdown", "csv"), default="markdown")
+    parser.add_argument("--format", choices=("json", "markdown", "csv", "html"), default="markdown")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--output", type=Path, help="create a new private report")
     mode.add_argument("--check", type=Path, help="verify exact replay without modifying the report")
@@ -139,6 +139,10 @@ def main(argv=None):
             rendered = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         elif args.format == "csv":
             rendered = _render_csv(report)
+        elif args.format == "html":
+            from .lexical_frequency_html import render_html
+
+            rendered = render_html(report)
         else:
             rendered = render_markdown(report)
         if args.check is not None:

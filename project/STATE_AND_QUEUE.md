@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 832
+STATE_REVISION: 833
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #923 merged at 08a3d56f; post-merge Reader and Pages builds succeeded. Candidate adds a public CSV derived from the reviewed frequency JSON, independently of private input.
+LAST_RESULT: #924 merged at 5e325737; live acceptance recorded in #562. Candidate adds a standalone private frequency HTML report.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-PUBLIC-FREQUENCY-CSV-562
+UNIT_ID: SCRIP-PRIVATE-FREQUENCY-HTML-562
 STATUS: PR_CANDIDATE
-BRANCH: feat-public-frequency-csv-562
-BASE: 08a3d56fe409af7e24a6f8bc60cbce64ece9c93c
+BRANCH: feat-private-frequency-html-562
+BASE: 5e325737225f5254692be9f85fb523d1ad5a06d7
 
-ACCEPTANCE: ten public diagnostic CSV rows with separate integer frequency bounds, exact counts/shares, both denominators, edition/hash/profile/CI identity and scientific holds; exact JSON replay, keyboard download and public byte readback after later acceptance.
+ACCEPTANCE: private standalone HTML with separate common-scale type/token share tables, exact visible counts and shares, explicit missingness, source-free input evidence and exact replay; hosted browser and later acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #562 Public frequency-band CSV | Ten source-free rows, exact JSON replay, native download and live byte guard | Candidate; exact-head hosted tests and later review |
+| P1 | #562 Private frequency-band HTML | Source-free offline visual comparison, exact replay and no external requests | Candidate; exact-head hosted tests/browser and later review |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

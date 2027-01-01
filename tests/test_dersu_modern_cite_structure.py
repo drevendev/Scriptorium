@@ -198,3 +198,55 @@ class CiteStructureTests(unittest.TestCase):
         self.assertEqual(result["editorial_rights"], "UNVERIFIED")
         self.assertEqual(result["literary_body"], "NOT_RUN")
         self.assertFalse(result["corpus_admitted"])
+
+
+    def test_chapter14_probe_preserves_baseline_and_recovers_candidate_depth(self):
+        source = ('<ref>one</ref><ref group="a.">two</ref>\n'
+                  '{{comment|1=body|2=PRIVATE_NOTE}}}}.\n'
+                  '=== Примечания автора ===\n{{примечания}}\n'
+                  '=== Примечания издательства и редактора ===\n'
+                  '{{примечания|group="a."}}\n')
+        baseline = scan(source, quoted_group_candidates=True)
+        result = scan(source, chapter14_brace_probe=True)
+        probe = result.pop("chapter14_brace_probe")
+        self.assertEqual(result, baseline)
+        self.assertTrue(baseline["note_list_template_candidates"]["lexical_brace_balance_uncertain"])
+        self.assertEqual(probe["status"], "SINGLE_SURPLUS_CLOSE_PAIR_MASK_PROBE")
+        candidate = probe["projected_note_list_candidates"]
+        self.assertEqual(candidate["missing_literal_list_groups_with_candidate"], 1)
+        self.assertEqual(candidate["author_heading_candidates"], 1)
+        self.assertEqual(candidate["quoted_group_candidates"]["previously_unmatched_groups_with_candidate"], 1)
+        self.assertEqual(candidate["quoted_group_candidates"]["mixed_heading_candidates"], 1)
+        self.assertEqual(candidate["quoted_group_candidates"]["remaining_unmatched_groups"], 0)
+        self.assertNotIn("PRIVATE_NOTE", json.dumps(probe))
+
+    def test_chapter14_probe_refuses_unrelated_or_masked_braces(self):
+        anomaly = "{{comment|1=x|2=y}}}}."
+        for source in (
+            "{{comment|1=x|2=y}}.",
+            "{{other|1=x|2=y}}}}.",
+            "<nowiki>" + anomaly + "</nowiki>",
+            "<ref>" + anomaly + "</ref>",
+            anomaly + "\n" + anomaly,
+            "}}\n" + anomaly,
+            "{{wrapper|" + anomaly + "}}",
+            anomaly + "\n{{{odd}}}",
+            anomaly + "\n{{unfinished",
+        ):
+            with self.subTest(source=source):
+                probe = scan(source, chapter14_brace_probe=True)["chapter14_brace_probe"]
+                self.assertTrue(probe["status"].startswith("REFUSED_"))
+                self.assertNotIn("projected_note_list_candidates", probe)
+
+    def test_chapter14_probe_not_enabled_for_unpinned_audit_row(self):
+        source = "{{comment|1=x|2=y}}}}."
+        row = {"ordinal": 14, "revision_id": 5644954, "title": "a",
+               "mediawiki_sha1": hashlib.sha1(source.encode()).hexdigest()}
+        with patch("scriptorium.dersu_modern_cite_structure.load_receipt", return_value=[{}, row]):
+            result = audit(b"fixture", fetcher=lambda _: {"a": source}, chapter14_brace_probe=True)
+        self.assertEqual(result["profile"], "scriptorium-dersu-note-list-candidates-v3")
+        self.assertNotIn("chapter14_brace_probe", result["chapters"][0]["counts"])
+        self.assertEqual(result["rendered_scope"], "NOT_RUN")
+        self.assertEqual(result["literary_body"], "NOT_RUN")
+        self.assertFalse(result["corpus_admitted"])
+

@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 838
+STATE_REVISION: 839
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #929 merged at a33009a8; raw apparatus inventory accepted; push Reader and Pages workflows succeeded. Literal Cite structure candidate; 1923 carrier held.
+LAST_RESULT: #931 merged at 3e4f454d; 22/52 literal chapter/group matches, 30 unresolved; push Reader and Pages workflows succeeded. Quoted dotted group spelling candidate; 1923 carrier held.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-NOTE-LIST-CANDIDATES-917
+UNIT_ID: SCRIP-DERSU-QUOTED-NOTE-GROUPS-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-note-list-candidates-917
-BASE: 651846cbac96e3484a6d1669652d4ac4ab0ceae4
+BRANCH: corpus-dersu-quoted-note-groups-917
+BASE: 3e4f454dbb413cbaaa7c8c86e00362c7a99ed63b
 
-ACCEPTANCE: #930 merged at 651846cb; replay all 30 pinned chapter bytes and compare literal ref groups to exact standalone {{Примечания}} candidates with explicit group= values, heading categories, duplicates/conflicts and unresolved counts. Preserve default #930 result shape. No template expansion, attribution, body or size claim; require hosted evidence and later acceptance.
+ACCEPTANCE: #931 merged at 3e4f454d; current chapter I revision 5835352 source view shows a double-quoted terminal-dot note-list group argument with matching literal ref group spelling. Replay all 30 pinned chapter bytes; report separate candidate counts, exact inner spelling intersection, remaining groups, duplicate and heading counts. Preserve #930 and #931 profiles and refuse masked/nested/unknown shapes. No quote-removal claim about actual MediaWiki expansion, attribution, body or size; require hosted evidence and later acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 separate modern Dersu note-list candidate mapping | #930 accepted 30 literal chapters and 52 chapter/group combinations without literal lists. Inspect exact standalone template matches, then pin dependencies and qualify rendered scope separately | Candidate; editorial rights and actual rendering not verified |
+| P1 | #917 separate modern Dersu note-list candidate mapping | #931 accepted 22/52 matches; measure additional quoted spelling candidates without changing v1, then pin dependencies and qualify rendered scope separately | Candidate; editorial rights and actual rendering not verified |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

@@ -54,13 +54,13 @@ td meter{display:block}
             parts.append(f'<tr><th scope="row">{band}</th>')
             for side, label, row in (("left", "Left text", a), ("right", "Right text", b)):
                 share = row[field]
-                parts.append(f'<td data-side="{side}" data-band="{band}">'
-                             f'<span>{e(row[count])}</span> / ')
+                cell = (f'<td data-side="{side}" data-band="{band}">'
+                        f'<span>{e(row[count])}</span> / ')
                 if share is None:
-                    parts.append('Not measured</td>')
+                    parts.append(cell + 'Not measured</td>')
                 else:
                     value = f"{share:.6f}"
-                    parts.append(f'{value}%<meter min="0" max="100" value="{value}" '
+                    parts.append(cell + f'{value}%<meter min="0" max="100" value="{value}" '
                                  f'aria-label="{label}, {band} occurrences: {heading}" '
                                  f'aria-valuetext="{value}%">{value}%</meter></td>')
             parts.append('</tr>')

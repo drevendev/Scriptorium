@@ -1,0 +1,1 @@
+Add a spreadsheet-ready export of the reviewed Bely–Tolstoy frequency-band diagnostic. Ten aggregate rows, explicit numeric frequency bounds (open upper bound for 11+), both denominators, exact edition/profile/CI evidence, and no source text. Preserve existing JSON and scientific holds; require independent acceptance and live publication verification.

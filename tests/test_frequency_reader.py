@@ -1,4 +1,6 @@
 """Source-free frequency projection from exact #921 replay."""
+import csv
+import io
 import json
 from pathlib import Path
 import unittest
@@ -42,3 +44,35 @@ class FrequencyReaderTests(unittest.TestCase):
         self.assertEqual(section.count("data-frequency-work="),20)
         self.assertIn("NOT_VERIFIED",section)
         self.assertIn("UNKNOWN",section)
+
+    def test_public_csv_exact_replay(self):
+        data = json.loads((ROOT / "assets" / ASSET).read_text(encoding="utf-8"))
+        path = ROOT / "assets/bely-tolstoy-frequency-diagnostic.csv"
+        header = ["work_id","title","edition_id","revision_id","minimum_occurrences","maximum_occurrences","distinct_forms","word_tokens","type_share_percent","token_share_percent","total_distinct_forms","total_word_tokens","characters_including_spaces","normalized_sha256","raw_sha256","profile","normalization_profile","vocabulary_profile","status","compatibility_status","corpus_admission","fantlab_analyzer_input_match","m2_parity_admissible","source_pr","ci_json_sha256"]
+        stream = io.StringIO(newline="")
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(header)
+        for work in data["works"]:
+            for row, (lower, upper) in zip(work["bands"], ((1,1),(2,2),(3,5),(6,10),(11,None)), strict=True):
+                writer.writerow([
+                    work["id"], work["title"], work["edition_id"], work["revision_id"],
+                    lower, upper, row["distinct_forms"], row["word_tokens"],
+                    f"{row['type_share_percent']:.6f}", f"{row['token_share_percent']:.6f}",
+                    work["distinct_forms"], work["word_tokens"], work["characters_including_spaces"],
+                    work["normalized_sha256"], work["raw_sha256"],
+                    data["methodology"]["profile"], data["methodology"]["normalization_profile"],
+                    data["methodology"]["vocabulary_profile"], data["status"], data["compatibility_status"],
+                    data["corpus_admission"], data["fantlab_analyzer_input_match"],
+                    str(data["m2_parity_admissible"]).lower(), data["provenance"]["source_pr"],
+                    data["provenance"]["ci_json_sha256"],
+                ])
+        actual = path.read_bytes()
+        self.assertEqual(actual, stream.getvalue().encode("utf-8"))
+        rows = list(csv.DictReader(io.StringIO(actual.decode("utf-8"))))
+        self.assertEqual(len(rows), 10)
+        self.assertEqual([r["maximum_occurrences"] for r in rows], ["1","2","5","10",""] * 2)
+        for row in rows:
+            self.assertTrue(all(not v.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) for v in row.values()))
+        html = (ROOT / "lexical-pairs.html").read_text(encoding="utf-8")
+        section = html.split('id="frequency-bands"',1)[1].split("</section>",1)[0]
+        self.assertIn('href="./assets/bely-tolstoy-frequency-diagnostic.csv" download', section)

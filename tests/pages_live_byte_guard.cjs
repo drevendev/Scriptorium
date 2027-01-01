@@ -37,7 +37,8 @@ const PUBLISHED = Object.freeze([
   "assets/grin-lexical-diagnostic.json",
   "assets/grin-richness-diagnostic.json",
   "assets/bely-tolstoy-richness-diagnostic.json",
-    "assets/bely-tolstoy-frequency-diagnostic.json",
+  "assets/bely-tolstoy-frequency-diagnostic.json",
+  "assets/bely-tolstoy-frequency-diagnostic.csv",
   "assets/bely-tolstoy-windows-diagnostic.json",
   "assets/grin-windows-diagnostic.json",
   "assets/four-work-window-dispersion.json",
@@ -114,7 +115,8 @@ async function selfTest() {
     // Passing the homepage or Grin page is insufficient for the two-pair Reader.
     // Reject stale/missing HTML and aggregate JSON independently.
     for (const relative of ["lexical-grin.html", "lexical-pairs.html",
-      "assets/grin-lexical-diagnostic.json", "assets/bely-tolstoy-lexical-diagnostic.json"]) {
+      "assets/grin-lexical-diagnostic.json", "assets/bely-tolstoy-lexical-diagnostic.json",
+      "assets/bely-tolstoy-frequency-diagnostic.csv"]) {
       assert.ok(PUBLISHED.includes(relative), relative + ": mandatory default live route");
     }
     for (const [relative, content] of [
@@ -126,6 +128,7 @@ async function selfTest() {
       ["assets/grin-windows-diagnostic.json", '{"status":"DIAGNOSTIC_ONLY","source_pr":708}'],
       ["assets/four-work-window-dispersion.json", '{"status":"DIAGNOSTIC_ONLY","source_pr":739}'],
       ["assets/four-work-window-dispersion.csv", "id,window_count,population_sd_distinct_forms\nexample,1,0\n"],
+      ["assets/bely-tolstoy-frequency-diagnostic.csv", "work_id,minimum_occurrences,maximum_occurrences\nexample,11,\n"],
       ["assets/grin-lexical-diagnostic.csv", "section,field,value,unit\naggregate,type_jaccard_percent,23.187552,percent\n"],
       ["assets/lexical-pairs.csv", "pair,section,field,value,unit,status\n"],
     ]) {

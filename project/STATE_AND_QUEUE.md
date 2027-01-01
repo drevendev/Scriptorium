@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 837
+STATE_REVISION: 838
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #928 merged at 809258c8; pinned metadata replay accepted; push Reader and Pages workflows succeeded. Raw apparatus inventory candidate; 1923 carrier remains held.
+LAST_RESULT: #929 merged at a33009a8; raw apparatus inventory accepted; push Reader and Pages workflows succeeded. Literal Cite structure candidate; 1923 carrier held.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-RAW-APPARATUS-917
+UNIT_ID: SCRIP-DERSU-CITE-STRUCTURE-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-apparatus-inventory-917
-BASE: 809258c80178518c187ba0fbb815e63affdba41a
+BRANCH: corpus-dersu-ref-structure-917
+BASE: a33009a84f5551cc7accaf1f65b2c7f59f0ee5be
 
-ACCEPTANCE: fetch the 30 pinned chapter revisions only, bind UTF-8 raw bytes to the accepted MediaWiki SHA-1, retain raw SHA-256 and literal apparatus marker counts. Count syntax without inferring attribution, synopsis or body boundaries; source-free receipt, hosted replay and later independent acceptance.
+ACCEPTANCE: replay all 30 pinned chapter bytes; parse a bounded literal Cite subset, count grouped/default definitions and uses, named-reference consistency and heading/list association, report explicit per-chapter refusals without prose. No template expansion, attribution, body or size claim; require hosted evidence and later acceptance.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 separate modern Dersu raw apparatus inventory | Verify exact chapter bytes and literal marker counts in hosted receipt; then qualify groups, headings and synopsis scope separately | Candidate; actual raw markup and editorial rights not yet verified |
+| P1 | #917 separate modern Dersu literal Cite structure | Verify pinned identities and inspect source-free per-chapter structural counts/refusals; then qualify rendered groups and synopsis/body boundaries | Candidate; editorial rights and actual structure not yet verified |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

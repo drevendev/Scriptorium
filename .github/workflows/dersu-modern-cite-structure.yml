@@ -57,7 +57,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_dersu_rendered_cite_inventory.py -v
       - run: python -m unittest discover -s tests -p test_dersu_current_dependencies.py -v
       - run: python -m unittest discover -s tests -p test_dersu_literal_note_payload.py -v
-      - run: python -m scriptorium.dersu_rendered_cite_inventory --manifest corpus/dersu-modern-source-revisions.json --baseline build/repro/dersu-note-list-candidates-v3.json --output build/repro/dersu-rendered-cite-inventory.json --group-output build/repro/dersu-rendered-group-membership.json --dependency-output build/repro/dersu-current-dependencies.json --payload-output build/repro/dersu-literal-note-payload.json --markup-output build/repro/dersu-note-markup-flags.json --formatting-output build/repro/dersu-simple-formatting-payload.json
+      - run: python -m scriptorium.dersu_rendered_cite_inventory --manifest corpus/dersu-modern-source-revisions.json --baseline build/repro/dersu-note-list-candidates-v3.json --output build/repro/dersu-rendered-cite-inventory.json --group-output build/repro/dersu-rendered-group-membership.json --dependency-output build/repro/dersu-current-dependencies.json --payload-output build/repro/dersu-literal-note-payload.json --markup-output build/repro/dersu-note-markup-flags.json --formatting-output build/repro/dersu-simple-formatting-payload.json --residual-output build/repro/dersu-formatting-residual-flags.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dersu-rendered-cite-inventory
@@ -107,5 +107,12 @@ jobs:
         with:
           name: dersu-simple-formatting-payload
           path: build/repro/dersu-simple-formatting-payload.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dersu-formatting-residual-flags
+          path: build/repro/dersu-formatting-residual-flags.json
           if-no-files-found: error
           retention-days: 7

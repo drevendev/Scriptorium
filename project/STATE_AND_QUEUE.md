@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 840
+STATE_REVISION: 841
 PHASE: M1 — Deterministic FantLab surface
-LAST_COMMITTED_RUN_AT: 2027-01-01
-LAST_RESULT: #932 merged at ed288571; 50/52 candidate group matches, both unresolved in XIV; post-merge Reader and Pages workflows succeeded. XIV surplus closing pair diagnostic candidate.
+LAST_COMMITTED_RUN_AT: 2027-01-02
+LAST_RESULT: #933 merged at 44e9a2ca; all 52/52 lexical group candidates accounted for. Postmerge Reader and Pages succeeded. XIV current rendered view exposes four markers and two lists of two items; exact reciprocal graph candidate.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-XIV-BRACE-PROBE-917
+UNIT_ID: SCRIP-DERSU-XIV-RENDERED-CITE-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-chapter14-brace-probe-917
-BASE: ed2885717e6a8e48752d1950f9967ca5104117ce
+BRANCH: corpus-dersu-xiv-rendered-cite-917
+BASE: 44e9a2ca600852d7de63a521ae8f7f0f8bf08f02
 
-ACCEPTANCE: #932 accepted 50/52 group spelling candidates. Current XIV view footer identifies revision 5644954; source view shows four closing braces after a literal comment call, and rendered view retains two literal braces. Replay pinned bytes, preserve all v2 counts, and separately test whether masking exactly one surplus closing pair for lexical depth only resolves the remaining candidates. Refuse all other shapes and retain scientific holds; no text correction or template expansion claim.
+ACCEPTANCE: #933 accepted 52/52 lexical candidates, not expansion. Verify chapter XIV raw SHA-256 and exact parse identity; compare rendered four marker and four note IDs, two lists of two items, reciprocal local anchors, no duplicate/dangling edges. Retain counts only. Current template revision 5529031 is a public navigation pin, not a historically bound dependency. Keep all body, rights, edition and M2 holds.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 separate modern Dersu note-list candidate mapping | #932 accepted 50/52 matches; test XIV surplus close pair as a separate pinned mask-only diagnostic, then qualify actual rendering and dependencies | Candidate; editorial rights and actual rendering not verified |
+| P1 | #917 separate modern Dersu rendered Cite graph | #933 accepted 52/52 lexical candidates; verify exact XIV rendered graph, then extend to other chapters and separately pin effective dependencies | Candidate; historical rendering and editorial rights not verified |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

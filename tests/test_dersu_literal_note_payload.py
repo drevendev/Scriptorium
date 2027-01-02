@@ -4,7 +4,7 @@ import unittest
 
 from scriptorium.dersu_modern_cite_structure import scan
 from scriptorium.dersu_rendered_cite_inventory import (
-    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features, formatted_literal_payload, formatting_report, residual_report,
+    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features, formatted_literal_payload, formatting_report, residual_report, shape_report, link_shape, raw_delimiter_shape,
 )
 
 
@@ -23,11 +23,11 @@ SOURCE = ('<!-- <ref>ignored</ref> --><nowiki><ref>ignored</ref></nowiki>'
           '<ref group="ed.">Beta sentinel.</ref>')
 
 
-def compare(html, source=SOURCE, *, markup=None, formatted=False, residual=None):
+def compare(html, source=SOURCE, *, markup=None, formatted=False, residual=None, shapes=None):
     groups, payloads = {}, []
     counts = scan(source, group_inventory=groups, payload_inventory=payloads)
     graph = compare_graph(html, counts)
-    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup, formatted=formatted, residual=residual)
+    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup, formatted=formatted, residual=residual, shapes=shapes)
 
 
 class PayloadSubsetTest(unittest.TestCase):
@@ -219,3 +219,48 @@ class PayloadSubsetTest(unittest.TestCase):
         compare(fixture(), SOURCE.replace("Alpha sentinel.", "''open"),
                 formatted=True, residual=residual)
         self.assertEqual(residual["raw_flag_combinations"], {"APOSTROPHE_PAIR": 1})
+
+    def test_residual_shapes_partition_preserve_previous_receipts(self):
+        source = SOURCE.replace("Alpha sentinel.", "{{private|[[Alpha sentinel.]]}}")
+        html = fixture('<a href="/wiki/PRIVATE" title="private">Alpha</a> '
+                       '<a href="https://example.invalid/private" class="external text">sentinel.</a>')
+        shapes, residual, old_residual = {}, {}, {}
+        row = compare(html, source, formatted=True, residual=residual, shapes=shapes)
+        self.assertEqual(row, compare(html, source, formatted=True, residual=old_residual))
+        self.assertEqual(residual, old_residual)
+        self.assertEqual(shapes["raw_delimiter_shapes"],
+                         {"BRACE_PAIR_ONE_EACH+BRACKET_PAIR_ONE_EACH+PIPE_ONE": 1})
+        self.assertEqual(shapes["rendered_refused_notes_with_links"], 1)
+        self.assertEqual(shapes["rendered_link_events"], 2)
+        self.assertEqual(shapes["rendered_link_shapes"], {
+            "ATTR_TITLE+WIKI_PATH_CANDIDATE": 1,
+            "CLASS_EXTERNAL+CLASS_TEXT+NETWORK_TARGET": 1,
+        })
+        report = shape_report([{"payload_graph": row, "formatted_payload_graph": row,
+                                "shapes": shapes}])
+        for private in ("sentinel", "private", "PRIVATE", "example.invalid", "cite_note-"):
+            self.assertNotIn(private, json.dumps(report))
+        self.assertFalse(report["corpus_admitted"])
+
+    def test_residual_shape_closed_categories(self):
+        self.assertEqual(link_shape([("href", "#private"), ("class", "private"),
+                                     ("data-private", "private"), ("hidden", None)]),
+                         "ATTR_HIDDEN+FRAGMENT+OTHER_ATTRIBUTE+OTHER_CLASS")
+        self.assertEqual(raw_delimiter_shape("{{x|[[y"), 
+                         "BRACE_PAIR_COUNT_MISMATCH+BRACKET_PAIR_COUNT_MISMATCH+PIPE_ONE")
+        self.assertEqual(raw_delimiter_shape("[x]"), "BRACKET_PAIR_SINGLE_ONLY+PIPE_ZERO")
+        self.assertEqual(link_shape([]), "NO_TARGET")
+
+    def test_residual_shape_empty_failed_gate_and_missing(self):
+        shapes = {}
+        compare("<div></div>", "", formatted=True, shapes=shapes)
+        self.assertEqual((shapes["raw_refusals"], shapes["rendered_link_events"]), (0, 0))
+        shapes = {}
+        compare(fixture().replace("[ed. 1]", "[other 1]"), formatted=True, shapes=shapes)
+        self.assertEqual(shapes, {})
+        with self.assertRaises(ValueError):
+            compare(fixture(), shapes={})
+        shapes = {}
+        compare(fixture('<a>Alpha sentinel.</a>').replace('class="reference-text"',
+                'class="other"', 1), formatted=True, shapes=shapes)
+        self.assertEqual(shapes["rendered_link_events"], 0)

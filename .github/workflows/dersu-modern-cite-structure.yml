@@ -16,6 +16,8 @@ on:
       - "tests/test_dersu_rendered_cite_inventory.py"
       - "scriptorium/dersu_current_dependencies.py"
       - "tests/test_dersu_current_dependencies.py"
+      - "scriptorium/dersu_note_template_control.py"
+      - "tests/test_dersu_note_template_control.py"
       - "corpus/dersu-modern-source-revisions.json"
 
 permissions:
@@ -73,4 +75,14 @@ jobs:
           name: dersu-current-dependencies
           path: build/repro/dersu-current-dependencies.json
           if-no-files-found: error
+          retention-days: 7
+
+      - run: python -m unittest discover -s tests -p test_dersu_note_template_control.py -v
+      - run: python -m scriptorium.dersu_note_template_control --dependencies build/repro/dersu-current-dependencies.json --output build/repro/dersu-note-template-control.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: dersu-note-template-control
+          path: build/repro/dersu-note-template-control.json
+          if-no-files-found: warn
           retention-days: 7

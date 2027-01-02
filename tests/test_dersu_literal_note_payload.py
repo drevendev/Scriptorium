@@ -4,7 +4,7 @@ import unittest
 
 from scriptorium.dersu_modern_cite_structure import scan
 from scriptorium.dersu_rendered_cite_inventory import (
-    compare_graph, compare_group_membership, compare_payloads, payload_report,
+    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features,
 )
 
 
@@ -23,11 +23,11 @@ SOURCE = ('<!-- <ref>ignored</ref> --><nowiki><ref>ignored</ref></nowiki>'
           '<ref group="ed.">Beta sentinel.</ref>')
 
 
-def compare(html, source=SOURCE):
+def compare(html, source=SOURCE, *, markup=None):
     groups, payloads = {}, []
     counts = scan(source, group_inventory=groups, payload_inventory=payloads)
     graph = compare_graph(html, counts)
-    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph))
+    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup)
 
 
 class PayloadSubsetTest(unittest.TestCase):
@@ -90,3 +90,42 @@ class PayloadSubsetTest(unittest.TestCase):
         self.assertEqual(row["unique_comparable_pairs"], 0)
         self.assertEqual(compare(fixture() + '<span class="reference-text">extra</span>')["status"],
                          "WRAPPER_STRUCTURE_NOT_QUALIFIED")
+
+    def test_markup_flags_partition_and_preserve_earlier_result(self):
+        source = SOURCE.replace("Alpha sentinel.", "''[[Alpha sentinel.]]''")
+        html = fixture("<i><a>Alpha sentinel.</a></i>")
+        markup = {}
+        row = compare(html, source, markup=markup)
+        self.assertEqual(row, compare(html, source))
+        self.assertEqual(markup["raw_flag_combinations"], {"APOSTROPHE_PAIR+BRACKET": 1})
+        self.assertEqual(markup["rendered_flag_combinations"], {"FORMATTING_CHILD+LINK_CHILD": 1})
+        self.assertEqual(markup["raw_refusals"], row["literal_unsupported"])
+        self.assertEqual(markup["rendered_refusals"], row["rendered_wrapper_unsupported"])
+        report = markup_report([{"payload_graph": row, "markup": markup}])
+        for private in ("sentinel", "ed.", "cite_note-"):
+            self.assertNotIn(private, json.dumps(report))
+        self.assertFalse(report["corpus_admitted"])
+
+    def test_markup_flags_are_lexical_and_fixed(self):
+        self.assertEqual(raw_markup_features("{{x|y}} & <z> [q] ''"),
+                         {"BRACE", "PIPE", "AMPERSAND", "ANGLE", "BRACKET", "APOSTROPHE_PAIR"})
+        self.assertEqual(raw_markup_features(" \t\n"), {"EMPTY"})
+        self.assertEqual(raw_markup_features("ordinary text"), set())
+        markup = {}
+        compare(fixture("<!-- private --><u>Alpha sentinel.</u>").replace(
+            'class="reference-text"', 'class="reference-text" style="color:red"', 1),
+            markup=markup)
+        self.assertEqual(markup["rendered_flag_combinations"],
+                         {"COMMENT+FORMATTING_CHILD+WRAPPER_STYLE": 1})
+
+    def test_markup_empty_missing_and_failed_gate(self):
+        markup = {}
+        compare(fixture().replace('class="reference-text"', 'class="other"', 1), markup=markup)
+        self.assertEqual(markup["rendered_flag_combinations"], {"MISSING_OR_MULTIPLE_WRAPPERS": 1})
+        markup = {}
+        compare("<div></div>", "", markup=markup)
+        self.assertEqual(markup["raw_refusals"], 0)
+        self.assertEqual(markup["rendered_refusals"], 0)
+        markup = {}
+        compare(fixture().replace("[ed. 1]", "[other 1]"), markup=markup)
+        self.assertEqual(markup, {})

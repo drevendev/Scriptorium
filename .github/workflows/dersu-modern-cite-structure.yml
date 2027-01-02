@@ -10,6 +10,8 @@ on:
       - "scriptorium/wikisource_replay.py"
       - "scriptorium/mediawiki_api.py"
       - "tests/test_dersu_modern_cite_structure.py"
+      - "scriptorium/dersu_xiv_rendered_cite.py"
+      - "tests/test_dersu_xiv_rendered_cite.py"
       - "corpus/dersu-modern-source-revisions.json"
 
 permissions:
@@ -34,4 +36,13 @@ jobs:
           name: dersu-note-list-candidates-v3
           path: build/repro/dersu-note-list-candidates-v3.json
           if-no-files-found: error
+          retention-days: 7
+      - run: python -m unittest discover -s tests -p test_dersu_xiv_rendered_cite.py -v
+      - run: python -m scriptorium.dersu_xiv_rendered_cite --manifest corpus/dersu-modern-source-revisions.json --output build/repro/dersu-xiv-rendered-cite.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: dersu-xiv-rendered-cite
+          path: build/repro/dersu-xiv-rendered-cite.json
+          if-no-files-found: warn
           retention-days: 7

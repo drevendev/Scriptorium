@@ -4,7 +4,7 @@ import unittest
 
 from scriptorium.dersu_modern_cite_structure import scan
 from scriptorium.dersu_rendered_cite_inventory import (
-    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features,
+    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features, formatted_literal_payload, formatting_report,
 )
 
 
@@ -23,11 +23,11 @@ SOURCE = ('<!-- <ref>ignored</ref> --><nowiki><ref>ignored</ref></nowiki>'
           '<ref group="ed.">Beta sentinel.</ref>')
 
 
-def compare(html, source=SOURCE, *, markup=None):
+def compare(html, source=SOURCE, *, markup=None, formatted=False):
     groups, payloads = {}, []
     counts = scan(source, group_inventory=groups, payload_inventory=payloads)
     graph = compare_graph(html, counts)
-    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup)
+    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup, formatted=formatted)
 
 
 class PayloadSubsetTest(unittest.TestCase):
@@ -129,3 +129,43 @@ class PayloadSubsetTest(unittest.TestCase):
         markup = {}
         compare(fixture().replace("[ed. 1]", "[other 1]"), markup=markup)
         self.assertEqual(markup, {})
+
+
+    def test_simple_formatting_projection_is_opt_in(self):
+        source = SOURCE.replace("Alpha sentinel.", "''Alpha'' '''sentinel.'''")
+        html = fixture("<i>Alpha</i> <b>sentinel.</b>")
+        before = compare(html, source)
+        after = compare(html, source, formatted=True)
+        self.assertEqual(before["unique_comparable_pairs"], 1)
+        self.assertEqual(after["unique_comparable_pairs"], 2)
+        self.assertEqual(before, compare(html, source))
+        report = formatting_report([{"payload_graph": before, "formatted_payload_graph": after}])
+        self.assertNotIn("sentinel", json.dumps(report))
+        self.assertFalse(report["corpus_admitted"])
+
+    def test_raw_formatting_refusals(self):
+        for value in ("''open", "''a'''", "'''''a'''''", "''a\nb''",
+                      "''a {{x}}''", "'' ''", "''a [[x]]''", "''a'''''b'''"):
+            with self.subTest(value=value):
+                self.assertIsNone(formatted_literal_payload(value))
+        self.assertEqual(formatted_literal_payload("''a'' b's '''c'''"), "a b's c")
+        self.assertEqual(formatted_literal_payload("a''b''c"), "abc")
+
+    def test_rendered_formatting_refuses_attributes_and_other_children(self):
+        source = SOURCE.replace("Alpha sentinel.", "''Alpha sentinel.''")
+        for value in ('<i hidden>Alpha sentinel.</i>', '<i style="display:none">Alpha sentinel.</i>',
+                      '<i class="unknown">Alpha sentinel.</i>', '<a>Alpha sentinel.</a>',
+                      '<i>Alpha<!--x--> sentinel.</i>', '<i>Alpha<br> sentinel.</i>'):
+            with self.subTest(value=value):
+                row = compare(fixture(value), source, formatted=True)
+                self.assertEqual(row["unique_comparable_pairs"], 1)
+
+    def test_expanded_comparable_pool_preserves_duplicate_ambiguity(self):
+        source = SOURCE.replace(' group="ed."', '').replace(
+            "Alpha sentinel.", "same").replace("Beta sentinel.", "''same''")
+        html = fixture("same", "<i>same</i>").replace("[ed. 1]", "[2]").replace(
+            '</li></ol><ol class="references"><li', '</li><li')
+        self.assertEqual(compare(html, source)["unique_comparable_pairs"], 1)
+        expanded = compare(html, source, formatted=True)
+        self.assertEqual(expanded["unique_comparable_pairs"], 0)
+        self.assertEqual(expanded["ambiguous_literal_definitions"], 2)

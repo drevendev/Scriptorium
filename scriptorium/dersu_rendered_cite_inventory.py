@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+from .dersu_current_dependencies import dependency_keys, dependency_report
 from .dersu_modern_apparatus import describe
 from .dersu_modern_cite_structure import scan, CHAPTER14_PIN
 from .dersu_modern_pinned_replay import load_receipt, RECEIPT_SHA256
@@ -189,7 +190,7 @@ def group_report(records):
     }
 
 
-def render(row, *, query):
+def render(row, *, query, dependency_inventory=None):
     response = query({"action": "parse", "oldid": str(row["revision_id"]),
                       "prop": "text|revid|templates", "disableeditsection": "1"})
     if not isinstance(response, dict) or any(
@@ -206,10 +207,12 @@ def render(row, *, query):
     if any(not isinstance(d, dict) or type(d.get("ns")) is not int
            or not isinstance(d.get("title"), str) for d in deps):
         raise ValueError("render dependency metadata refused")
+    if dependency_inventory is not None:
+        dependency_inventory.update(dependency_keys(deps))
     return html, len(deps)
 
 
-def audit(raw, v3_raw, *, query=_api_query, group_records=None):
+def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_records=None):
     rows = load_receipt(raw)[1:]
     if sha256(v3_raw).hexdigest() != V3_SHA256:
         raise ValueError("accepted v3 digest mismatch")
@@ -225,7 +228,8 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None):
             identity[key] != prior[key] for key in ("ordinal", "revision_id", "raw_sha256")
         )):
             raise ValueError("baseline chapter mismatch")
-        html, deps = render(row, query=query)
+        keys = set() if dependency_records is not None else None
+        html, deps = render(row, query=query, dependency_inventory=keys)
         record = {
             "ordinal": row["ordinal"], "revision_id": row["revision_id"],
             "page_id": row["page_id"], "raw_sha256": identity["raw_sha256"],
@@ -234,6 +238,10 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None):
             "graph": compare_graph(html, prior["counts"]),
         }
         records.append(record)
+        if dependency_records is not None:
+            dependency_records.append(({key: record[key] for key in (
+                "ordinal", "revision_id", "page_id", "raw_sha256", "rendered_html_sha256",
+                "reported_dependencies")}, keys))
         if group_records is not None:
             private_groups = {}
             counts = scan(sources[row["title"]], quoted_group_candidates=True,
@@ -264,11 +272,13 @@ def main(argv=None):
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--group-output", type=Path, help="separate source-free group diagnostic")
+    parser.add_argument("--dependency-output", type=Path, help="separate latest dependency metadata diagnostic")
     args = parser.parse_args(argv)
+    dependency_records = [] if args.dependency_output is not None else None
     group_records = [] if args.group_output is not None else None
     try:
         report = audit(args.manifest.read_bytes(), args.baseline.read_bytes(),
-                       group_records=group_records)
+                       group_records=group_records, dependency_records=dependency_records)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(report, out, sort_keys=True, indent=2)
@@ -276,6 +286,11 @@ def main(argv=None):
         if args.group_output is not None:
             with args.group_output.open("x", encoding="utf-8", newline="\n") as out:
                 json.dump(group_report(group_records), out, sort_keys=True, indent=2)
+                out.write("\n")
+        if args.dependency_output is not None:
+            receipt = dependency_report(dependency_records, query=_api_query)
+            with args.dependency_output.open("x", encoding="utf-8", newline="\n") as out:
+                json.dump(receipt, out, sort_keys=True, indent=2)
                 out.write("\n")
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
         print("Dersu rendered inventory capture refused")

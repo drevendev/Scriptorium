@@ -14,6 +14,8 @@ on:
       - "tests/test_dersu_xiv_rendered_cite.py"
       - "scriptorium/dersu_rendered_cite_inventory.py"
       - "tests/test_dersu_rendered_cite_inventory.py"
+      - "scriptorium/dersu_current_dependencies.py"
+      - "tests/test_dersu_current_dependencies.py"
       - "corpus/dersu-modern-source-revisions.json"
 
 permissions:
@@ -50,7 +52,8 @@ jobs:
           retention-days: 7
 
       - run: python -m unittest discover -s tests -p test_dersu_rendered_cite_inventory.py -v
-      - run: python -m scriptorium.dersu_rendered_cite_inventory --manifest corpus/dersu-modern-source-revisions.json --baseline build/repro/dersu-note-list-candidates-v3.json --output build/repro/dersu-rendered-cite-inventory.json --group-output build/repro/dersu-rendered-group-membership.json
+      - run: python -m unittest discover -s tests -p test_dersu_current_dependencies.py -v
+      - run: python -m scriptorium.dersu_rendered_cite_inventory --manifest corpus/dersu-modern-source-revisions.json --baseline build/repro/dersu-note-list-candidates-v3.json --output build/repro/dersu-rendered-cite-inventory.json --group-output build/repro/dersu-rendered-group-membership.json --dependency-output build/repro/dersu-current-dependencies.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dersu-rendered-cite-inventory
@@ -62,5 +65,12 @@ jobs:
         with:
           name: dersu-rendered-group-membership
           path: build/repro/dersu-rendered-group-membership.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dersu-current-dependencies
+          path: build/repro/dersu-current-dependencies.json
           if-no-files-found: error
           retention-days: 7

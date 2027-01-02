@@ -12,6 +12,8 @@ on:
       - "tests/test_dersu_modern_cite_structure.py"
       - "scriptorium/dersu_xiv_rendered_cite.py"
       - "tests/test_dersu_xiv_rendered_cite.py"
+      - "scriptorium/dersu_rendered_cite_inventory.py"
+      - "tests/test_dersu_rendered_cite_inventory.py"
       - "corpus/dersu-modern-source-revisions.json"
 
 permissions:
@@ -45,4 +47,13 @@ jobs:
           name: dersu-xiv-rendered-cite
           path: build/repro/dersu-xiv-rendered-cite.json
           if-no-files-found: warn
+          retention-days: 7
+
+      - run: python -m unittest discover -s tests -p test_dersu_rendered_cite_inventory.py -v
+      - run: python -m scriptorium.dersu_rendered_cite_inventory --manifest corpus/dersu-modern-source-revisions.json --baseline build/repro/dersu-note-list-candidates-v3.json --output build/repro/dersu-rendered-cite-inventory.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dersu-rendered-cite-inventory
+          path: build/repro/dersu-rendered-cite-inventory.json
+          if-no-files-found: error
           retention-days: 7

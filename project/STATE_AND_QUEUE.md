@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 843
+STATE_REVISION: 844
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-02
-LAST_RESULT: #935 merged at d0f0d76b; 29 current rendered cardinality matches + empty XXV; 220 reciprocal edges, 217 notes, 52 lists, 3 repeat edges. Push Reader and Pages workflows succeeded; independent live verification not established.
+LAST_RESULT: #936 merged b74a348d; 52/52 explicit group memberships across 29 nonempty chapters plus empty XXV; 2,392 tests; postmerge Reader and Pages green. Independent live verification not established.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-RENDERED-GROUPS-917
+UNIT_ID: SCRIP-DERSU-CURRENT-DEPENDENCIES-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-rendered-groups-917
-BASE: d0f0d76b5bec4b693a160c4813df551626dd8cd5
+BRANCH: corpus-dersu-current-dependencies-917
+BASE: b74a348d1cc859fa3c3e6440debd4c1836c30c22
 
-ACCEPTANCE: #935 verified current cardinalities across 30 chapters. Preserve its receipt and exact v3 counts; compare literal group-specific definition/use counts with explicit rendered marker labels and reciprocal list membership. Distinguish mixed lists, unknown labels, repeat conflicts and empty controls. Individual note identity, effective dependency revisions, attribution, rights, literary body and M2 remain unverified.
+ACCEPTANCE: #936 accepted explicit group membership. Separate metadata receipt binds all reported current dependency titles to latest page/revision identities after parse, explicitly marks redirects and missing dependencies; preserve old receipts. Latest metadata does not establish effective expansion or historical rendering. No body, rights, threshold or M2 change.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 rendered group membership | #935 accepted cardinalities; independently verify exact group labels/list membership in current HTML, then effective dependencies | Candidate; individual note identity, historical rendering and editorial rights not verified |
+| P1 | #917 current dependency metadata | Preserve #936; capture latest reported dependency revision IDs/digests per chapter, then review note-list expansion independently | Effective revisions, redirects, individual note identity, historical rendering and editorial rights not verified |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

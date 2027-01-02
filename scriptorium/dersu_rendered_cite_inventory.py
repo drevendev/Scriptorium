@@ -9,9 +9,11 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 
 from .dersu_modern_apparatus import describe
+from .dersu_modern_cite_structure import scan, CHAPTER14_PIN
 from .dersu_modern_pinned_replay import load_receipt, RECEIPT_SHA256
 from .dersu_xiv_rendered_cite import CiteGraph
 from .wikisource_freeze import _api_query
@@ -77,6 +79,116 @@ def compare_graph(html, counts):
     }
 
 
+
+# The public XIV view shows labels [1] and [изд. 1], with literal group
+# "изд." in the pinned source view. Compare exact labels, not ID suffixes.
+LABEL = re.compile(r"\[(?:(.+) )?([1-9][0-9]*)\]")
+
+
+class GroupGraph(CiteGraph):
+    def __init__(self):
+        super().__init__()
+        self.label_parts = {}
+        self.note_lists = {}
+
+    def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
+        ident = dict(attrs).get("id") or ""
+        if tag == "sup" and ident.startswith("cite_ref-"):
+            self.label_parts.setdefault(ident, [])
+        if tag == "li" and ident.startswith("cite_note-") and self.stack:
+            self.note_lists[ident] = self.stack[-1][3]
+
+    def handle_data(self, data):
+        if self.stack:
+            _, marker, _, _, hidden = self.stack[-1]
+            if marker is not None:
+                if hidden and data.strip():
+                    self.bad = True
+                self.label_parts.setdefault(marker, []).append(data)
+
+
+def compare_group_membership(html, expected, cardinalities):
+    """Compare raw group counts to explicit rendered marker labels and list edges.
+
+    This does not identify individual raw note payloads or establish authorship.
+    Group strings, rendered IDs and marker text stay transient.
+    """
+    summary = {"expected_groups": len(expected), "matched_groups": 0,
+               "unmatched_groups": len(expected), "unparsed_markers": 0,
+               "mixed_or_unbound_lists": 0, "conflicting_note_labels": 0,
+               "duplicate_group_numbers": 0, "group_identity": "NOT_VERIFIED",
+               "individual_note_identity": "NOT_RUN"}
+    if cardinalities["status"] not in {"CARDINALITIES_MATCH", "EMPTY_CONTROL"}:
+        return {**summary, "status": "CARDINALITY_GATE_NOT_QUALIFIED"}
+    parser = GroupGraph()
+    parser.feed(html)
+    parser.close()
+    if parser.bad or parser.stack:
+        return {**summary, "status": "LABEL_STRUCTURE_NOT_QUALIFIED"}
+    labels = {}
+    for marker in parser.markers:
+        label = " ".join("".join(parser.label_parts.get(marker, [])).split())
+        match = LABEL.fullmatch(label)
+        if match:
+            labels[marker] = (match[1] or "", match[2])
+    summary["unparsed_markers"] = len(parser.markers) - len(labels)
+    if summary["unparsed_markers"]:
+        return {**summary, "status": "UNPARSED_MARKER_LABEL"}
+    note_labels = {note: set() for note in parser.notes}
+    marker_counts = Counter()
+    for marker, note in parser.forward:
+        pair = labels[marker]
+        note_labels[note].add(pair)
+        marker_counts[pair[0]] += 1
+    summary["conflicting_note_labels"] = sum(len(pairs) != 1 for pairs in note_labels.values())
+    if summary["conflicting_note_labels"]:
+        return {**summary, "status": "NOTE_LABEL_CONFLICT"}
+    note_counts = Counter()
+    numbers = Counter()
+    list_groups = {i: set() for i in range(len(parser.list_sizes))}
+    for note, pairs in note_labels.items():
+        group, number = next(iter(pairs))
+        note_counts[group] += 1
+        numbers[group, number] += 1
+        index = parser.note_lists.get(note)
+        if index not in list_groups:
+            return {**summary, "status": "NOTE_LIST_UNBOUND"}
+        list_groups[index].add(group)
+    summary["duplicate_group_numbers"] = sum(n - 1 for n in numbers.values() if n > 1)
+    summary["mixed_or_unbound_lists"] = sum(len(groups) != 1 for groups in list_groups.values())
+    if summary["duplicate_group_numbers"] or summary["mixed_or_unbound_lists"]:
+        return {**summary, "status": "LIST_MEMBERSHIP_NOT_QUALIFIED"}
+    group_lists = Counter(next(iter(groups)) for groups in list_groups.values())
+    observed = set(marker_counts) | set(note_counts) | set(group_lists)
+    matched = {group for group, counts in expected.items()
+               if note_counts[group] == counts["definitions"]
+               and marker_counts[group] == counts["definitions"] + counts["uses"]
+               and group_lists[group] == 1}
+    summary.update(matched_groups=len(matched), unmatched_groups=len(set(expected) - matched),
+                   observed_groups=len(observed), unexpected_groups=len(observed - set(expected)))
+    if matched != set(expected) or observed != set(expected):
+        return {**summary, "status": "GROUP_CARDINALITIES_DIFFER"}
+    return {**summary, "status": "GROUP_LIST_MEMBERSHIP_MATCH" if expected else "EMPTY_CONTROL",
+            "group_identity": "EXACT_LABEL_AND_LIST_MEMBERSHIP"}
+
+
+def group_report(records):
+    return {
+        "profile": "scriptorium-dersu-current-rendered-group-membership-v1",
+        "scope": "LITERAL_GROUP_COUNTS_TO_RENDERED_LABELS_AND_RECIPROCAL_LIST_MEMBERSHIP",
+        "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
+        "verified_raw_chapters": len(records),
+        "chapter_status_counts": dict(Counter(r["group_graph"]["status"] for r in records)),
+        "chapters": records, "dependency_revisions": "NOT_RUN",
+        "historical_render_equivalence": "NOT_VERIFIED",
+        "individual_note_identity": "NOT_RUN", "author_editor_attribution": "UNVERIFIED",
+        "literary_body": "NOT_RUN", "size_threshold": "NOT_RUN",
+        "editorial_rights": "UNVERIFIED", "first_edition_equivalence": "NOT_VERIFIED",
+        "fantlab_input_identity": "UNKNOWN", "corpus_admitted": False,
+    }
+
+
 def render(row, *, query):
     response = query({"action": "parse", "oldid": str(row["revision_id"]),
                       "prop": "text|revid|templates", "disableeditsection": "1"})
@@ -97,7 +209,7 @@ def render(row, *, query):
     return html, len(deps)
 
 
-def audit(raw, v3_raw, *, query=_api_query):
+def audit(raw, v3_raw, *, query=_api_query, group_records=None):
     rows = load_receipt(raw)[1:]
     if sha256(v3_raw).hexdigest() != V3_SHA256:
         raise ValueError("accepted v3 digest mismatch")
@@ -114,13 +226,24 @@ def audit(raw, v3_raw, *, query=_api_query):
         )):
             raise ValueError("baseline chapter mismatch")
         html, deps = render(row, query=query)
-        records.append({
+        record = {
             "ordinal": row["ordinal"], "revision_id": row["revision_id"],
             "page_id": row["page_id"], "raw_sha256": identity["raw_sha256"],
             "rendered_html_sha256": sha256(html.encode("utf-8")).hexdigest(),
             "reported_dependencies": deps,
             "graph": compare_graph(html, prior["counts"]),
-        })
+        }
+        records.append(record)
+        if group_records is not None:
+            private_groups = {}
+            counts = scan(sources[row["title"]], quoted_group_candidates=True,
+                          chapter14_brace_probe=(row["ordinal"], row["revision_id"],
+                                                row["mediawiki_sha1"]) == CHAPTER14_PIN,
+                          group_inventory=private_groups)
+            if counts != prior["counts"]:
+                raise ValueError("group scan baseline mismatch")
+            group_records.append({**record, "group_graph": compare_group_membership(
+                html, private_groups, record["graph"])})
     return {
         "profile": "scriptorium-dersu-current-rendered-cite-inventory-v1",
         "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
@@ -140,13 +263,20 @@ def main(argv=None):
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--group-output", type=Path, help="separate source-free group diagnostic")
     args = parser.parse_args(argv)
+    group_records = [] if args.group_output is not None else None
     try:
-        report = audit(args.manifest.read_bytes(), args.baseline.read_bytes())
+        report = audit(args.manifest.read_bytes(), args.baseline.read_bytes(),
+                       group_records=group_records)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(report, out, sort_keys=True, indent=2)
             out.write("\n")
+        if args.group_output is not None:
+            with args.group_output.open("x", encoding="utf-8", newline="\n") as out:
+                json.dump(group_report(group_records), out, sort_keys=True, indent=2)
+                out.write("\n")
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
         print("Dersu rendered inventory capture refused")
         return 2

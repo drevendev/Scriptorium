@@ -1,0 +1,92 @@
+"""Source-free controls for exact comparable note-wrapper text."""
+import json
+import unittest
+
+from scriptorium.dersu_modern_cite_structure import scan
+from scriptorium.dersu_rendered_cite_inventory import (
+    compare_graph, compare_group_membership, compare_payloads, payload_report,
+)
+
+
+def fixture(first="Alpha  sentinel.", second="Beta sentinel."):
+    return ('<div><sup class="reference" id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup>'
+            '<sup class="reference" id="cite_ref-2"><a href="#cite_note-1">[1]</a></sup>'
+            '<sup class="reference" id="cite_ref-3"><a href="#cite_note-2">[ed. 1]</a></sup>'
+            '<ol class="references"><li id="cite_note-1"><a href="#cite_ref-1">a</a>'
+            '<a href="#cite_ref-2">b</a><span class="reference-text">' + first + '</span></li></ol>'
+            '<ol class="references"><li id="cite_note-2"><a href="#cite_ref-3">c</a>'
+            '<span class="reference-text">' + second + '</span></li></ol></div>')
+
+
+SOURCE = ('<!-- <ref>ignored</ref> --><nowiki><ref>ignored</ref></nowiki>'
+          '<ref name="a">Alpha sentinel.</ref><ref name="a"/>'
+          '<ref group="ed.">Beta sentinel.</ref>')
+
+
+def compare(html, source=SOURCE):
+    groups, payloads = {}, []
+    counts = scan(source, group_inventory=groups, payload_inventory=payloads)
+    graph = compare_graph(html, counts)
+    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph))
+
+
+class PayloadSubsetTest(unittest.TestCase):
+    def test_literal_collection_is_opt_in_and_counts_unchanged(self):
+        payloads = []
+        self.assertEqual(scan(SOURCE, payload_inventory=payloads), scan(SOURCE))
+        self.assertEqual(payloads, [("", "Alpha sentinel."), ("ed.", "Beta sentinel.")])
+        untouched = []
+        with self.assertRaises(ValueError):
+            scan(SOURCE + "<ref>", payload_inventory=untouched)
+        self.assertEqual(untouched, [])
+
+    def test_whitespace_and_repeated_marker(self):
+        row = compare(fixture())
+        self.assertEqual(row["unique_comparable_pairs"], 2)
+        self.assertEqual(row["literal_comparable"], 2)
+        self.assertEqual(row["rendered_comparable"], 2)
+        self.assertEqual(row["individual_note_identity"], "NOT_VERIFIED")
+        report = payload_report([{"payload_graph": row}])
+        for private in ("sentinel", "ed.", "cite_note-"):
+            self.assertNotIn(private, json.dumps(report))
+        self.assertFalse(report["corpus_admitted"])
+
+    def test_swapped_payloads_across_groups_do_not_match(self):
+        row = compare(fixture("Beta sentinel.", "Alpha sentinel."))
+        self.assertEqual(row["unique_comparable_pairs"], 0)
+        self.assertEqual(row["literal_without_equal_comparable_wrapper"], 2)
+        self.assertEqual(compare(fixture().replace("[ed. 1]", "[other 1]"))["status"],
+                         "GROUP_GATE_NOT_QUALIFIED")
+
+    def test_markup_hidden_duplicate_and_missing_wrapper_remain_unknown(self):
+        for html in (
+            fixture("<i>Alpha sentinel.</i>"),
+            fixture().replace('class="reference-text"', 'class="reference-text" hidden', 1),
+            fixture().replace('class="reference-text"', 'class="reference-text" style="display:none"', 1),
+            fixture().replace('class="reference-text"', 'class="other"', 1),
+            fixture().replace('Alpha  sentinel.</span>', 'Alpha sentinel.</span><span class="reference-text">Alpha sentinel.</span>', 1),
+        ):
+            with self.subTest():
+                row = compare(html)
+                self.assertEqual(row["unique_comparable_pairs"], 1)
+                self.assertEqual(row["rendered_comparable"], 1)
+                self.assertEqual(row["literal_without_equal_comparable_wrapper"], 1)
+        row = compare(fixture(), SOURCE.replace("Alpha sentinel.", "''Alpha sentinel.''"))
+        self.assertEqual(row["literal_unsupported"], 1)
+        self.assertEqual(row["unique_comparable_pairs"], 1)
+
+    def test_duplicate_comparable_payloads_in_one_group_are_ambiguous(self):
+        html = fixture("same", "same").replace("[ed. 1]", "[2]").replace(
+            '</li></ol><ol class="references"><li', '</li><li')
+        source = SOURCE.replace(' group="ed."', '').replace(
+            "Alpha sentinel.", "same").replace("Beta sentinel.", "same")
+        row = compare(html, source)
+        self.assertEqual(row["unique_comparable_pairs"], 0)
+        self.assertEqual(row["ambiguous_literal_definitions"], 2)
+
+    def test_empty_and_unbound_control(self):
+        row = compare("<div></div>", "")
+        self.assertEqual(row["status"], "EMPTY_CONTROL")
+        self.assertEqual(row["unique_comparable_pairs"], 0)
+        self.assertEqual(compare(fixture() + '<span class="reference-text">extra</span>')["status"],
+                         "WRAPPER_STRUCTURE_NOT_QUALIFIED")

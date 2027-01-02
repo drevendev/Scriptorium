@@ -174,6 +174,160 @@ def compare_group_membership(html, expected, cardinalities):
             "group_identity": "EXACT_LABEL_AND_LIST_MEMBERSHIP"}
 
 
+
+class PayloadGraph(GroupGraph):
+    """Observe direct text inside exactly one legacy reference-text span per note.
+
+    No HTML execution or rich-markup projection. This is DOM text, not visibility.
+    """
+    def __init__(self):
+        super().__init__()
+        self.wrappers = Counter()
+        self.parts = {}
+        self.unsupported = set()
+        self.active = None
+        self.unbound = 0
+
+    def handle_starttag(self, tag, attrs):
+        if self.active is not None:
+            self.unsupported.add(self.active[0])
+        super().handle_starttag(tag, attrs)
+        fields = dict(attrs)
+        if "reference-text" not in (fields.get("class") or "").split():
+            return
+        if tag != "span" or not self.stack or self.stack[-1][0] != tag:
+            self.unbound += 1
+            return
+        _, _, note, _, hidden = self.stack[-1]
+        if note is None:
+            self.unbound += 1
+            return
+        self.wrappers[note] += 1
+        if hidden or "style" in fields or self.active is not None:
+            self.unsupported.add(note)
+        if self.active is None:
+            self.active = (note, len(self.stack))
+            self.parts.setdefault(note, [])
+
+    def handle_endtag(self, tag):
+        if self.active is not None and tag == "span" and len(self.stack) == self.active[1]:
+            self.active = None
+        super().handle_endtag(tag)
+
+    def handle_data(self, data):
+        super().handle_data(data)
+        if self.active is not None:
+            note, _ = self.active
+            if self.stack[-1][4]:
+                self.unsupported.add(note)
+            self.parts[note].append(data)
+
+    def handle_comment(self, data):
+        if self.active is not None:
+            self.unsupported.add(self.active[0])
+
+
+def literal_payload(value):
+    """Whitespace collapse only; refuse markup rather than guessing expansion."""
+    collapsed = " ".join(value.split())
+    if not collapsed or any(c in value for c in "{}[]<>&|") or "''" in value:
+        return None
+    return collapsed
+
+
+def compare_payloads(html, raw_payloads, group_graph):
+    """Compare exact (group, normalized text) multisets; never publish keys.
+
+    A unique comparable pair is not proof of occurrence identity, authorship,
+    editorial rights or full-note equivalence. Unsupported candidates stay unknown.
+    """
+    if group_graph["status"] not in {"GROUP_LIST_MEMBERSHIP_MATCH", "EMPTY_CONTROL"}:
+        return {"status": "GROUP_GATE_NOT_QUALIFIED",
+                "literal_definitions": len(raw_payloads), "comparison": "NOT_RUN"}
+    parser = PayloadGraph()
+    parser.feed(html)
+    parser.close()
+    if (parser.bad or parser.stack or parser.active is not None or parser.unbound
+            or len(raw_payloads) != len(parser.notes)):
+        return {"status": "WRAPPER_STRUCTURE_NOT_QUALIFIED",
+                "literal_definitions": len(raw_payloads), "comparison": "NOT_RUN"}
+    labels = {}
+    for marker in parser.markers:
+        label = " ".join("".join(parser.label_parts.get(marker, [])).split())
+        match = LABEL.fullmatch(label)
+        if match is None:
+            return {"status": "GROUP_LABEL_NOT_QUALIFIED",
+                    "literal_definitions": len(raw_payloads), "comparison": "NOT_RUN"}
+        labels[marker] = match[1] or ""
+    groups = {note: set() for note in parser.notes}
+    for marker, note in parser.forward:
+        groups[note].add(labels[marker])
+    if any(len(values) != 1 for values in groups.values()):
+        return {"status": "GROUP_LABEL_NOT_QUALIFIED",
+                "literal_definitions": len(raw_payloads), "comparison": "NOT_RUN"}
+    raw_counts = Counter()
+    for group, value in raw_payloads:
+        candidate = literal_payload(value)
+        if candidate is not None:
+            raw_counts[group, candidate] += 1
+    rendered_counts = Counter()
+    missing_or_multiple = 0
+    unsupported = 0
+    for note in parser.notes:
+        if parser.wrappers[note] != 1:
+            missing_or_multiple += 1
+            continue
+        value = " ".join("".join(parser.parts.get(note, [])).split())
+        if note in parser.unsupported or not value:
+            unsupported += 1
+            continue
+        rendered_counts[next(iter(groups[note])), value] += 1
+    unique = ambiguous = no_equal = 0
+    for key, count in raw_counts.items():
+        matches = rendered_counts[key]
+        if count == matches == 1:
+            unique += 1
+        elif matches:
+            ambiguous += count
+        else:
+            no_equal += count
+    comparable = sum(raw_counts.values())
+    rendered_comparable = sum(rendered_counts.values())
+    return {
+        "status": "EMPTY_CONTROL" if not raw_payloads else "COMPARABLE_SUBSET_OBSERVED",
+        "comparison": "EXACT_GROUP_AND_WHITESPACE_COLLAPSED_DIRECT_TEXT",
+        "literal_definitions": len(raw_payloads),
+        "literal_comparable": comparable,
+        "literal_unsupported": len(raw_payloads) - comparable,
+        "rendered_notes": len(parser.notes),
+        "rendered_comparable": rendered_comparable,
+        "rendered_wrapper_missing_or_multiple": missing_or_multiple,
+        "rendered_wrapper_unsupported": unsupported,
+        "unique_comparable_pairs": unique,
+        "ambiguous_literal_definitions": ambiguous,
+        "literal_without_equal_comparable_wrapper": no_equal,
+        "individual_note_identity": "NOT_VERIFIED",
+    }
+
+
+def payload_report(records):
+    return {
+        "profile": "scriptorium-dersu-literal-note-payload-v1",
+        "scope": "COMPARABLE_LITERAL_AND_CURRENT_DOM_NOTE_WRAPPERS_ONLY",
+        "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
+        "verified_raw_chapters": len(records),
+        "chapter_status_counts": dict(Counter(r["payload_graph"]["status"] for r in records)),
+        "chapters": records,
+        "individual_note_identity": "NOT_VERIFIED",
+        "effective_dependency_revisions": "NOT_VERIFIED",
+        "historical_render_equivalence": "NOT_VERIFIED",
+        "author_editor_attribution": "UNVERIFIED", "editorial_rights": "UNVERIFIED",
+        "literary_body": "NOT_RUN", "size_threshold": "NOT_RUN",
+        "first_edition_equivalence": "NOT_VERIFIED",
+        "fantlab_input_identity": "UNKNOWN", "corpus_admitted": False,
+    }
+
+
 def group_report(records):
     return {
         "profile": "scriptorium-dersu-current-rendered-group-membership-v1",
@@ -212,7 +366,8 @@ def render(row, *, query, dependency_inventory=None):
     return html, len(deps)
 
 
-def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_records=None):
+def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_records=None,
+          payload_records=None):
     rows = load_receipt(raw)[1:]
     if sha256(v3_raw).hexdigest() != V3_SHA256:
         raise ValueError("accepted v3 digest mismatch")
@@ -242,16 +397,23 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
             dependency_records.append(({key: record[key] for key in (
                 "ordinal", "revision_id", "page_id", "raw_sha256", "rendered_html_sha256",
                 "reported_dependencies")}, keys))
-        if group_records is not None:
+        if group_records is not None or payload_records is not None:
             private_groups = {}
+            private_payloads = [] if payload_records is not None else None
             counts = scan(sources[row["title"]], quoted_group_candidates=True,
                           chapter14_brace_probe=(row["ordinal"], row["revision_id"],
                                                 row["mediawiki_sha1"]) == CHAPTER14_PIN,
-                          group_inventory=private_groups)
+                          group_inventory=private_groups, payload_inventory=private_payloads)
             if counts != prior["counts"]:
                 raise ValueError("group scan baseline mismatch")
-            group_records.append({**record, "group_graph": compare_group_membership(
-                html, private_groups, record["graph"])})
+            group_graph = compare_group_membership(html, private_groups, record["graph"])
+            if group_records is not None:
+                group_records.append({**record, "group_graph": group_graph})
+            if payload_records is not None:
+                if len(private_payloads) != counts["ref_definitions"]:
+                    raise ValueError("payload inventory cardinality mismatch")
+                payload_records.append({**record, "payload_graph": compare_payloads(
+                    html, private_payloads, group_graph)})
     return {
         "profile": "scriptorium-dersu-current-rendered-cite-inventory-v1",
         "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
@@ -273,12 +435,15 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--group-output", type=Path, help="separate source-free group diagnostic")
     parser.add_argument("--dependency-output", type=Path, help="separate latest dependency metadata diagnostic")
+    parser.add_argument("--payload-output", type=Path, help="separate literal payload subset diagnostic")
     args = parser.parse_args(argv)
+    payload_records = [] if args.payload_output is not None else None
     dependency_records = [] if args.dependency_output is not None else None
     group_records = [] if args.group_output is not None else None
     try:
         report = audit(args.manifest.read_bytes(), args.baseline.read_bytes(),
-                       group_records=group_records, dependency_records=dependency_records)
+                       group_records=group_records, dependency_records=dependency_records,
+                       payload_records=payload_records)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(report, out, sort_keys=True, indent=2)
@@ -291,6 +456,10 @@ def main(argv=None):
             receipt = dependency_report(dependency_records, query=_api_query)
             with args.dependency_output.open("x", encoding="utf-8", newline="\n") as out:
                 json.dump(receipt, out, sort_keys=True, indent=2)
+                out.write("\n")
+        if args.payload_output is not None:
+            with args.payload_output.open("x", encoding="utf-8", newline="\n") as out:
+                json.dump(payload_report(payload_records), out, sort_keys=True, indent=2)
                 out.write("\n")
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
         print("Dersu rendered inventory capture refused")

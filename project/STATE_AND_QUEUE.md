@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 845
+STATE_REVISION: 846
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-02
-LAST_RESULT: #937 merged de7b980f; 28 latest dependency identities, 722 chapter memberships, 2,397 tests; postmerge Reader and Pages green. Independent live verification not established.
+LAST_RESULT: #938 merged 3d6f488b; synthetic native/template Cite structure matched; 2,401 tests reported at prior acceptance; postmerge Reader and Pages green. Independent live verification not established.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-NOTE-TEMPLATE-CONTROL-917
+UNIT_ID: SCRIP-DERSU-LITERAL-NOTE-PAYLOAD-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-note-template-control-917
-BASE: de7b980f2ebaadbc66c4a5f961867a539e7ab195
+BRANCH: corpus-dersu-literal-note-payload-917
+BASE: 3d6f488b9bfd6eeee608ac2885226bc8e9ece76f
 
-ACCEPTANCE: Preserve #937 receipts. Bind the latest note-list template identity across 29 reported chapters (XXV absent), bracket a synthetic native/template parse with exact latest metadata checks, compare reciprocal Cite edges and explicit group membership. No effective revision or literary-note identity claim.
+ACCEPTANCE: Preserve #938 and all earlier receipts; compare the exact group and whitespace-collapsed text of supported literal ref definitions to direct DOM note wrappers on the same 30 pinned chapter replay. Count unique comparable pairs, duplicate ambiguity, unsupported markup and missing comparable wrappers separately; no payload strings, IDs or hashes in the new comparison. No occurrence identity, attribution, rights or body claim.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 current note-list expansion control | Compare native and template synthetic Cite graphs under before/after metadata checks; then isolate actual note payload attribution | Effective/historical rendering and editorial rights not verified |
+| P1 | #917 current literal note payload subset | Verify source-free exact group/text comparison on all pinned chapters; quantify unsupported payloads before any attribution or body decision | Effective/historical rendering, individual note identity and editorial rights not verified |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

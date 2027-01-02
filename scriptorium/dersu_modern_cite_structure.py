@@ -192,7 +192,7 @@ def _chapter14_brace_probe(source, masked, groups, list_groups):
 
 
 def scan(source, *, template_candidates=False, quoted_group_candidates=False,
-         chapter14_brace_probe=False, group_inventory=None):
+         chapter14_brace_probe=False, group_inventory=None, payload_inventory=None):
     counts = Counter(dict.fromkeys((
         "ref_definitions", "ref_uses", "named_definitions", "anonymous_definitions",
         "grouped_refs", "default_refs", "references_lists", "grouped_lists",
@@ -206,6 +206,8 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
               "generic_note_heading": "generic_heading_lists"}
     definitions, uses, groups, list_groups = Counter(), Counter(), set(), set()
     private_groups = {}
+    private_payloads = []
+    ref_payload = None
     # Mask excluded spans without changing character offsets or line boundaries.
     masked = list(source)
     def mask(start, end):
@@ -253,8 +255,12 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
             if kind == "ref":
                 if ref is None:
                     raise ValueError("REF_NESTING")
+                if payload_inventory is not None:
+                    payload_group, payload_start = ref_payload
+                    private_payloads.append((payload_group, source[payload_start:start]))
                 mask(ref, pos)
                 ref = None
+                ref_payload = None
             else:
                 if listing is None or ref is not None:
                     raise ValueError("LIST_NESTING")
@@ -299,6 +305,7 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
                 if group != listing[1]:
                     raise ValueError("LIST_GROUP_MISMATCH")
             ref = start
+            ref_payload = (group, pos)
     if ref is not None or listing is not None:
         raise ValueError("UNCLOSED_CITE")
     headings = [(m.start(), HEADINGS.get(m[2].strip())) for m in HEADING.finditer("".join(masked))]
@@ -327,6 +334,8 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
     # Optional transient caller-owned inventory; never part of the public result.
     if group_inventory is not None:
         group_inventory.update(private_groups)
+    if payload_inventory is not None:
+        payload_inventory.extend(private_payloads)
     return result
 
 

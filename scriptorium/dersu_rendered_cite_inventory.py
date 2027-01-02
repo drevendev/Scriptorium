@@ -175,6 +175,83 @@ def compare_group_membership(html, expected, cardinalities):
 
 
 
+def link_shape(attrs):
+    """Fixed structural categories; never return target, label, or attribute values."""
+    fields = dict(attrs)
+    href = fields.get("href") or ""
+    if not href:
+        target = "NO_TARGET"
+    elif href.startswith("#"):
+        target = "FRAGMENT"
+    elif href.startswith("/wiki/") or href.startswith("./"):
+        target = "WIKI_PATH_CANDIDATE"
+    elif href.startswith(("https://", "http://", "//")):
+        target = "NETWORK_TARGET"
+    else:
+        target = "OTHER_TARGET"
+    classes = set((fields.get("class") or "").split())
+    known_classes = {"external", "text", "extiw", "new", "mw-redirect", "internal"}
+    flags = {target}
+    flags.update("CLASS_" + c.upper().replace("-", "_") for c in classes & known_classes)
+    if classes - known_classes:
+        flags.add("OTHER_CLASS")
+    if len(fields) != len(attrs):
+        flags.add("DUPLICATE_ATTRIBUTE")
+    for key in ("title", "rel", "style", "hidden", "aria-hidden", "target"):
+        if key in fields:
+            flags.add("ATTR_" + key.upper().replace("-", "_"))
+    if fields.keys() - {"href", "class", "title", "rel", "style", "hidden", "aria-hidden", "target"}:
+        flags.add("OTHER_ATTRIBUTE")
+    return "+".join(sorted(flags))
+
+
+def raw_delimiter_shape(value):
+    """Lexical counts only, not a template parser or expansion."""
+    flags = set()
+    for left, right, name in (("{{", "}}", "BRACE_PAIR"), ("[[", "]]", "BRACKET_PAIR")):
+        opens, closes = value.count(left), value.count(right)
+        if not opens and not closes:
+            if left[0] in value or right[0] in value:
+                flags.add(name + "_SINGLE_ONLY")
+        elif opens != closes:
+            flags.add(name + "_COUNT_MISMATCH")
+        elif opens == 1:
+            flags.add(name + "_ONE_EACH")
+        else:
+            flags.add(name + "_MULTIPLE_EACH")
+    pipes = value.count("|")
+    flags.add("PIPE_" + ("ZERO" if not pipes else "ONE" if pipes == 1 else "MULTIPLE"))
+    return "+".join(sorted(flags))
+
+
+def residual_shape_inventory(raw_payloads, parser, comparison):
+    raw = Counter(raw_delimiter_shape(value) for _, value in raw_payloads
+                  if formatted_literal_payload(value) is None)
+    links = Counter()
+    notes_with_links = 0
+    for note in parser.notes:
+        if parser.wrappers[note] != 1 or note not in parser.unsupported:
+            continue
+        shapes = parser.link_shapes.get(note, ())
+        if shapes:
+            notes_with_links += 1
+            links.update(shapes)
+    if sum(raw.values()) != comparison["literal_unsupported"]:
+        raise ValueError("raw shape partition mismatch")
+    if notes_with_links > comparison["rendered_wrapper_unsupported"]:
+        raise ValueError("link note count mismatch")
+    return {
+        "status": "RESIDUAL_SHAPES_OBSERVED",
+        "raw_refusals": sum(raw.values()),
+        "raw_delimiter_shapes": dict(sorted(raw.items())),
+        "rendered_unsupported_with_single_wrapper": comparison["rendered_wrapper_unsupported"],
+        "rendered_refused_notes_with_links": notes_with_links,
+        "rendered_link_events": sum(links.values()),
+        "rendered_link_shapes": dict(sorted(links.items())),
+        "projection": "NOT_RUN",
+    }
+
+
 class PayloadGraph(GroupGraph):
     """Observe direct text inside exactly one legacy reference-text span per note.
 
@@ -187,6 +264,7 @@ class PayloadGraph(GroupGraph):
         self.parts = {}
         self.unsupported = set()
         self.markup_features = {}
+        self.link_shapes = {}
         self.active = None
         self.unbound = 0
 
@@ -201,6 +279,8 @@ class PayloadGraph(GroupGraph):
                        else "OTHER_CHILD")
             features = self.markup_features.setdefault(note, set())
             features.add(feature)
+            if self.formatted and tag == "a":
+                self.link_shapes.setdefault(note, []).append(link_shape(attrs))
             if self.formatted and feature == "FORMATTING_CHILD":
                 if tag in {"i", "b", "em", "strong"}:
                     features.add("EMPHASIS_ATTRIBUTES")
@@ -346,7 +426,7 @@ def markup_inventory(raw_payloads, parser, comparison, *, formatted=False):
     }
 
 
-def compare_payloads(html, raw_payloads, group_graph, *, markup=None, formatted=False, residual=None):
+def compare_payloads(html, raw_payloads, group_graph, *, markup=None, formatted=False, residual=None, shapes=None):
     """Compare exact (group, normalized text) multisets; never publish keys.
 
     A unique comparable pair is not proof of occurrence identity, authorship,
@@ -357,7 +437,7 @@ def compare_payloads(html, raw_payloads, group_graph, *, markup=None, formatted=
                 "literal_definitions": len(raw_payloads), "comparison": "NOT_RUN"}
     if formatted and markup is not None:
         raise ValueError("formatting and baseline refusal inventory are separate")
-    if residual is not None and not formatted:
+    if (residual is not None or shapes is not None) and not formatted:
         raise ValueError("residual inventory requires formatting")
     parser = PayloadGraph(formatted=formatted)
     parser.feed(html)
@@ -428,6 +508,8 @@ def compare_payloads(html, raw_payloads, group_graph, *, markup=None, formatted=
         markup.update(markup_inventory(raw_payloads, parser, result))
     if residual is not None:
         residual.update(markup_inventory(raw_payloads, parser, result, formatted=True))
+    if shapes is not None:
+        shapes.update(residual_shape_inventory(raw_payloads, parser, result))
     return result
 
 
@@ -447,6 +529,16 @@ def residual_report(records):
         "profile": "scriptorium-dersu-formatting-residual-flags-v1",
         "scope": "REFUSALS_AFTER_SIMPLE_FORMATTING_PROJECTION_ONLY",
         "chapter_status_counts": dict(Counter(r["residual"]["status"] for r in records)),
+        "chapters": records,
+    }
+
+
+def shape_report(records):
+    return {
+        **formatting_report(records),
+        "profile": "scriptorium-dersu-residual-link-shapes-v1",
+        "scope": "LEXICAL_DELIMITER_COUNTS_AND_RENDERED_REFUSED_LINK_EVENTS_ONLY",
+        "chapter_status_counts": dict(Counter(r["shapes"]["status"] for r in records)),
         "chapters": records,
     }
 
@@ -519,7 +611,7 @@ def render(row, *, query, dependency_inventory=None):
 
 def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_records=None,
           payload_records=None, markup_records=None, formatting_records=None,
-          residual_records=None):
+          residual_records=None, shape_records=None):
     rows = load_receipt(raw)[1:]
     if sha256(v3_raw).hexdigest() != V3_SHA256:
         raise ValueError("accepted v3 digest mismatch")
@@ -549,10 +641,10 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
             dependency_records.append(({key: record[key] for key in (
                 "ordinal", "revision_id", "page_id", "raw_sha256", "rendered_html_sha256",
                 "reported_dependencies")}, keys))
-        if any(x is not None for x in (group_records, payload_records, markup_records, formatting_records, residual_records)):
+        if any(x is not None for x in (group_records, payload_records, markup_records, formatting_records, residual_records, shape_records)):
             private_groups = {}
             private_payloads = [] if any(x is not None for x in (
-                payload_records, markup_records, formatting_records, residual_records)) else None
+                payload_records, markup_records, formatting_records, residual_records, shape_records)) else None
             counts = scan(sources[row["title"]], quoted_group_candidates=True,
                           chapter14_brace_probe=(row["ordinal"], row["revision_id"],
                                                 row["mediawiki_sha1"]) == CHAPTER14_PIN,
@@ -572,10 +664,11 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
                 if markup_records is not None:
                     markup_records.append({**record, "payload_graph": payload_graph,
                                            "markup": markup or {"status": "NOT_RUN"}})
-                if formatting_records is not None or residual_records is not None:
+                if any(x is not None for x in (formatting_records, residual_records, shape_records)):
                     residual = {} if residual_records is not None else None
+                    shapes = {} if shape_records is not None else None
                     formatted = compare_payloads(html, private_payloads, group_graph,
-                                                 formatted=True, residual=residual)
+                                                 formatted=True, residual=residual, shapes=shapes)
                     formatted_record = {**record, "payload_graph": payload_graph,
                                         "formatted_payload_graph": formatted}
                     if formatting_records is not None:
@@ -583,6 +676,9 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
                     if residual_records is not None:
                         residual_records.append({**formatted_record,
                                                  "residual": residual or {"status": "NOT_RUN"}})
+                    if shape_records is not None:
+                        shape_records.append({**formatted_record,
+                                              "shapes": shapes or {"status": "NOT_RUN"}})
     return {
         "profile": "scriptorium-dersu-current-rendered-cite-inventory-v1",
         "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
@@ -608,7 +704,9 @@ def main(argv=None):
     parser.add_argument("--markup-output", type=Path, help="separate source-free refusal flag diagnostic")
     parser.add_argument("--formatting-output", type=Path, help="separate simple-formatting text diagnostic")
     parser.add_argument("--residual-output", type=Path, help="separate post-formatting refusal diagnostic")
+    parser.add_argument("--shape-output", type=Path, help="separate source-free residual shape diagnostic")
     args = parser.parse_args(argv)
+    shape_records = [] if args.shape_output is not None else None
     residual_records = [] if args.residual_output is not None else None
     formatting_records = [] if args.formatting_output is not None else None
     markup_records = [] if args.markup_output is not None else None
@@ -619,7 +717,8 @@ def main(argv=None):
         report = audit(args.manifest.read_bytes(), args.baseline.read_bytes(),
                        group_records=group_records, dependency_records=dependency_records,
                        payload_records=payload_records, markup_records=markup_records,
-                       formatting_records=formatting_records, residual_records=residual_records)
+                       formatting_records=formatting_records, residual_records=residual_records,
+                       shape_records=shape_records)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(report, out, sort_keys=True, indent=2)
@@ -648,6 +747,10 @@ def main(argv=None):
         if args.residual_output is not None:
             with args.residual_output.open("x", encoding="utf-8", newline="\n") as out:
                 json.dump(residual_report(residual_records), out, sort_keys=True, indent=2)
+                out.write("\n")
+        if args.shape_output is not None:
+            with args.shape_output.open("x", encoding="utf-8", newline="\n") as out:
+                json.dump(shape_report(shape_records), out, sort_keys=True, indent=2)
                 out.write("\n")
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
         print("Dersu rendered inventory capture refused")

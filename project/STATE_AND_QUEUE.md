@@ -1,19 +1,19 @@
 # STATE_AND_QUEUE — Scriptorium
 
-STATE_REVISION: 848
+STATE_REVISION: 849
 PHASE: M1 — Deterministic FantLab surface
 LAST_COMMITTED_RUN_AT: 2027-01-02
-LAST_RESULT: #940 merged e4ba1246; 125 raw refusals classified (79 apostrophe-only); postmerge Reader and Pages green. Independent live verification not established.
+LAST_RESULT: #941 merged 9c741a1b; 169/217 unique comparable note pairs (+79), two ambiguous, 46 raw and 22 rendered unsupported. Postmerge Reader and Pages green. Independent live verification not established.
 LAST_VERIFIED_PROGRESS: 11 measured editions / 2 research leads; four independently accepted full-work native N witnesses; two frozen Grin lexical witnesses; M2 0/5; FantLab analyzer-input identity UNKNOWN.
 
 ## Current delivery and acceptance
 
-UNIT_ID: SCRIP-DERSU-NOTE-FORMATTING-917
+UNIT_ID: SCRIP-DERSU-FORMATTING-RESIDUAL-917
 STATUS: PR_CANDIDATE
-BRANCH: corpus-dersu-note-formatting-917
-BASE: e4ba1246f9e031d7b16013215d8333e8544d17c9
+BRANCH: corpus-dersu-formatting-residual-917
+BASE: 9c741a1be580e6744030599b3ea2255468373423
 
-ACCEPTANCE: Preserve prior receipts; separately compare exact group and projected simple formatting text, with explicit ambiguity and refusal counts. Hosted pinned replay and later distinct acceptance. No occurrence identity, historical expansion, attribution, rights or corpus promotion.
+ACCEPTANCE: Preserve prior receipts; partition refusals after accepted simple formatting, including rendered formatting subtypes. Reconcile per-chapter counts with #941 and independently derived #940/#941 raw difference. Hosted pinned replay and later distinct acceptance. No new projection, occurrence identity, historical expansion, attribution, rights or corpus promotion.
 
 ## Next user-visible milestone and compact queue
 
@@ -21,7 +21,7 @@ Milestone: extend source-backed numerical coverage and keep book-length dictiona
 
 | Priority | Executable unit | Acceptance | Scoped dependency |
 | --- | --- | --- | --- |
-| P1 | #917 simple note formatting | Separate exact-text comparison for balanced nonnested italic/bold wiki markers and attribute-free HTML formatting; preserve baseline and ambiguous matches | No broader expansion or authorship/rights inference |
+| P1 | #917 residual note markup | Partition remaining raw/rendered refusals after formatting and identify bounded next projection using actual residual evidence | Preserve accepted comparisons; no blanket template/link stripping or authorship/rights inference |
 | P1 held | #917 Dersu Uzala 1923 | Qualify complete original carrier, edition and rights; measure after body/size gates | Fragmentary historical transcription; exact library bytes not yet verified |
 | P1 held | #874 Timiryazev Life of the Plant (1885) | Verify exact carrier, rights and ten-lecture body; measure only after qualification | Exact PDF bytes unavailable, 1905 separate fallback; do not infer threshold from pages |
 | P1 held | #883 Shining World 1980 | Replay exact 34 chapter scopes and both route hashes using #884/#885/#890, then qualify rights and measure body | Local DNS unavailable for RVB; robots.txt not retrieved, exact bytes NOT_RUN; do not substitute rendered excerpts |

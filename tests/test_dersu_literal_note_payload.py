@@ -4,7 +4,7 @@ import unittest
 
 from scriptorium.dersu_modern_cite_structure import scan
 from scriptorium.dersu_rendered_cite_inventory import (
-    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features, formatted_literal_payload, formatting_report,
+    compare_graph, compare_group_membership, compare_payloads, payload_report, markup_report, raw_markup_features, formatted_literal_payload, formatting_report, residual_report,
 )
 
 
@@ -23,11 +23,11 @@ SOURCE = ('<!-- <ref>ignored</ref> --><nowiki><ref>ignored</ref></nowiki>'
           '<ref group="ed.">Beta sentinel.</ref>')
 
 
-def compare(html, source=SOURCE, *, markup=None, formatted=False):
+def compare(html, source=SOURCE, *, markup=None, formatted=False, residual=None):
     groups, payloads = {}, []
     counts = scan(source, group_inventory=groups, payload_inventory=payloads)
     graph = compare_graph(html, counts)
-    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup, formatted=formatted)
+    return compare_payloads(html, payloads, compare_group_membership(html, groups, graph), markup=markup, formatted=formatted, residual=residual)
 
 
 class PayloadSubsetTest(unittest.TestCase):
@@ -169,3 +169,53 @@ class PayloadSubsetTest(unittest.TestCase):
         expanded = compare(html, source, formatted=True)
         self.assertEqual(expanded["unique_comparable_pairs"], 0)
         self.assertEqual(expanded["ambiguous_literal_definitions"], 2)
+
+    def test_residual_inventory_excludes_accepted_formatting(self):
+        source = SOURCE.replace("Alpha sentinel.", "''Alpha sentinel.''").replace(
+            "Beta sentinel.", "{{private|[[Beta sentinel.]]}}")
+        html = fixture("<i>Alpha sentinel.</i>", "<i><a>Beta sentinel.</a><sup>2</sup></i>")
+        before = compare(html, source, markup={})
+        residual = {}
+        after = compare(html, source, formatted=True, residual=residual)
+        self.assertEqual(before["literal_unsupported"], 2)
+        self.assertEqual(after, compare(html, source, formatted=True))
+        self.assertEqual(after["unique_comparable_pairs"], 1)
+        self.assertEqual(residual["raw_flag_combinations"], {"BRACE+BRACKET+PIPE": 1})
+        self.assertEqual(residual["rendered_flag_combinations"],
+                         {"FORMATTING_CHILD+LINK_CHILD+SUP_SUB_CHILD": 1})
+        self.assertEqual(residual["raw_refusals"], after["literal_unsupported"])
+        self.assertEqual(residual["rendered_refusals"], after["rendered_wrapper_unsupported"])
+        self.assertEqual(residual["expansion_or_projection"], "SIMPLE_FORMATTING_ONLY")
+        report = residual_report([{"payload_graph": before, "formatted_payload_graph": after,
+                                   "residual": residual}])
+        for private in ("sentinel", "ed.", "cite_note-", "private"):
+            self.assertNotIn(private, json.dumps(report))
+        self.assertFalse(report["corpus_admitted"])
+        self.assertEqual(compare(html, source, markup={}), before)
+
+    def test_residual_formatting_subtypes_and_missing_wrapper(self):
+        residual = {}
+        row = compare(fixture('<i class="unknown">Alpha sentinel.</i><u>x</u>'),
+                      formatted=True, residual=residual)
+        self.assertEqual(residual["rendered_flag_combinations"],
+                         {"EMPHASIS_ATTRIBUTES+FORMATTING_CHILD+OTHER_FORMATTING_CHILD": 1})
+        self.assertEqual(row["rendered_wrapper_unsupported"], 1)
+        residual = {}
+        row = compare(fixture().replace('class="reference-text"', 'class="other"', 1),
+                      formatted=True, residual=residual)
+        self.assertEqual(residual["rendered_flag_combinations"], {"MISSING_OR_MULTIPLE_WRAPPERS": 1})
+        self.assertEqual(row["rendered_wrapper_missing_or_multiple"], 1)
+
+    def test_residual_empty_failed_gate_and_unbalanced_apostrophes(self):
+        residual = {}
+        compare("<div></div>", "", formatted=True, residual=residual)
+        self.assertEqual((residual["raw_refusals"], residual["rendered_refusals"]), (0, 0))
+        residual = {}
+        compare(fixture().replace("[ed. 1]", "[other 1]"), formatted=True, residual=residual)
+        self.assertEqual(residual, {})
+        with self.assertRaises(ValueError):
+            compare(fixture(), residual={})
+        residual = {}
+        compare(fixture(), SOURCE.replace("Alpha sentinel.", "''open"),
+                formatted=True, residual=residual)
+        self.assertEqual(residual["raw_flag_combinations"], {"APOSTROPHE_PAIR": 1})

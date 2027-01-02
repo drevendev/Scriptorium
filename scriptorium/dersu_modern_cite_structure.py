@@ -192,7 +192,7 @@ def _chapter14_brace_probe(source, masked, groups, list_groups):
 
 
 def scan(source, *, template_candidates=False, quoted_group_candidates=False,
-         chapter14_brace_probe=False):
+         chapter14_brace_probe=False, group_inventory=None):
     counts = Counter(dict.fromkeys((
         "ref_definitions", "ref_uses", "named_definitions", "anonymous_definitions",
         "grouped_refs", "default_refs", "references_lists", "grouped_lists",
@@ -205,6 +205,7 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
               "publisher_editor_note_heading": "mixed_heading_lists",
               "generic_note_heading": "generic_heading_lists"}
     definitions, uses, groups, list_groups = Counter(), Counter(), set(), set()
+    private_groups = {}
     # Mask excluded spans without changing character offsets or line boundaries.
     masked = list(source)
     def mask(start, end):
@@ -277,6 +278,7 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
                 listing = (start, group)
             continue
         groups.add(group)
+        private_groups.setdefault(group, Counter())["uses" if self_closing else "definitions"] += 1
         counts["grouped_refs" if group else "default_refs"] += 1
         name = attrs.get("name")
         key = (group, name)
@@ -322,6 +324,9 @@ def scan(source, *, template_candidates=False, quoted_group_candidates=False,
         result["chapter14_brace_probe"] = _chapter14_brace_probe(
             source, "".join(masked), groups, list_groups
         )
+    # Optional transient caller-owned inventory; never part of the public result.
+    if group_inventory is not None:
+        group_inventory.update(private_groups)
     return result
 
 

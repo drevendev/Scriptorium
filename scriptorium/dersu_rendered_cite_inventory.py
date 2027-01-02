@@ -185,12 +185,18 @@ class PayloadGraph(GroupGraph):
         self.wrappers = Counter()
         self.parts = {}
         self.unsupported = set()
+        self.markup_features = {}
         self.active = None
         self.unbound = 0
 
     def handle_starttag(self, tag, attrs):
         if self.active is not None:
-            self.unsupported.add(self.active[0])
+            note = self.active[0]
+            self.unsupported.add(note)
+            feature = ("LINK_CHILD" if tag == "a" else "FORMATTING_CHILD"
+                       if tag in {"b", "i", "em", "strong", "sup", "sub", "s", "u"}
+                       else "OTHER_CHILD")
+            self.markup_features.setdefault(note, set()).add(feature)
         super().handle_starttag(tag, attrs)
         fields = dict(attrs)
         if "reference-text" not in (fields.get("class") or "").split():
@@ -205,6 +211,13 @@ class PayloadGraph(GroupGraph):
         self.wrappers[note] += 1
         if hidden or "style" in fields or self.active is not None:
             self.unsupported.add(note)
+            features = self.markup_features.setdefault(note, set())
+            if hidden:
+                features.add("HIDDEN_CONTEXT")
+            if "style" in fields:
+                features.add("WRAPPER_STYLE")
+            if self.active is not None:
+                features.add("NESTED_WRAPPER")
         if self.active is None:
             self.active = (note, len(self.stack))
             self.parts.setdefault(note, [])
@@ -220,11 +233,14 @@ class PayloadGraph(GroupGraph):
             note, _ = self.active
             if self.stack[-1][4]:
                 self.unsupported.add(note)
+                self.markup_features.setdefault(note, set()).add("HIDDEN_CONTEXT")
             self.parts[note].append(data)
 
     def handle_comment(self, data):
         if self.active is not None:
-            self.unsupported.add(self.active[0])
+            note = self.active[0]
+            self.unsupported.add(note)
+            self.markup_features.setdefault(note, set()).add("COMMENT")
 
 
 def literal_payload(value):
@@ -235,7 +251,55 @@ def literal_payload(value):
     return collapsed
 
 
-def compare_payloads(html, raw_payloads, group_graph):
+def raw_markup_features(value):
+    """Fixed lexical flags, not a MediaWiki grammar or expansion."""
+    features = set()
+    for symbols, flag in (("{}", "BRACE"), ("[]", "BRACKET"),
+                          ("<>", "ANGLE"), ("&", "AMPERSAND"), ("|", "PIPE")):
+        if any(c in value for c in symbols):
+            features.add(flag)
+    if "''" in value:
+        features.add("APOSTROPHE_PAIR")
+    if not value.split():
+        features.add("EMPTY")
+    return features
+
+
+def markup_inventory(raw_payloads, parser, comparison):
+    """Partition existing refusals by fixed flag combinations; no strings or IDs."""
+    raw, rendered = Counter(), Counter()
+    for _, value in raw_payloads:
+        if literal_payload(value) is None:
+            flags = raw_markup_features(value)
+            if not flags:
+                raise ValueError("unclassified raw refusal")
+            raw["+".join(sorted(flags))] += 1
+    for note in parser.notes:
+        if parser.wrappers[note] != 1:
+            rendered["MISSING_OR_MULTIPLE_WRAPPERS"] += 1
+            continue
+        value = " ".join("".join(parser.parts.get(note, [])).split())
+        if note in parser.unsupported or not value:
+            flags = set(parser.markup_features.get(note, ()))
+            if not value:
+                flags.add("EMPTY")
+            if not flags:
+                raise ValueError("unclassified rendered refusal")
+            rendered["+".join(sorted(flags))] += 1
+    if (sum(raw.values()) != comparison["literal_unsupported"]
+            or sum(rendered.values()) != comparison["rendered_wrapper_unsupported"]
+            + comparison["rendered_wrapper_missing_or_multiple"]):
+        raise ValueError("markup count partition mismatch")
+    return {
+        "status": "REFUSAL_FLAGS_OBSERVED",
+        "raw_refusals": sum(raw.values()), "rendered_refusals": sum(rendered.values()),
+        "raw_flag_combinations": dict(sorted(raw.items())),
+        "rendered_flag_combinations": dict(sorted(rendered.items())),
+        "expansion_or_projection": "NOT_RUN",
+    }
+
+
+def compare_payloads(html, raw_payloads, group_graph, *, markup=None):
     """Compare exact (group, normalized text) multisets; never publish keys.
 
     A unique comparable pair is not proof of occurrence identity, authorship,
@@ -293,7 +357,7 @@ def compare_payloads(html, raw_payloads, group_graph):
             no_equal += count
     comparable = sum(raw_counts.values())
     rendered_comparable = sum(rendered_counts.values())
-    return {
+    result = {
         "status": "EMPTY_CONTROL" if not raw_payloads else "COMPARABLE_SUBSET_OBSERVED",
         "comparison": "EXACT_GROUP_AND_WHITESPACE_COLLAPSED_DIRECT_TEXT",
         "literal_definitions": len(raw_payloads),
@@ -307,6 +371,19 @@ def compare_payloads(html, raw_payloads, group_graph):
         "ambiguous_literal_definitions": ambiguous,
         "literal_without_equal_comparable_wrapper": no_equal,
         "individual_note_identity": "NOT_VERIFIED",
+    }
+    if markup is not None:
+        markup.update(markup_inventory(raw_payloads, parser, result))
+    return result
+
+
+def markup_report(records):
+    return {
+        **payload_report(records),
+        "profile": "scriptorium-dersu-note-markup-flags-v1",
+        "scope": "FIXED_REFUSAL_FLAG_COMBINATIONS_NO_EXPANSION_OR_PROJECTION",
+        "chapter_status_counts": dict(Counter(r["markup"]["status"] for r in records)),
+        "chapters": records,
     }
 
 
@@ -367,7 +444,7 @@ def render(row, *, query, dependency_inventory=None):
 
 
 def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_records=None,
-          payload_records=None):
+          payload_records=None, markup_records=None):
     rows = load_receipt(raw)[1:]
     if sha256(v3_raw).hexdigest() != V3_SHA256:
         raise ValueError("accepted v3 digest mismatch")
@@ -397,9 +474,9 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
             dependency_records.append(({key: record[key] for key in (
                 "ordinal", "revision_id", "page_id", "raw_sha256", "rendered_html_sha256",
                 "reported_dependencies")}, keys))
-        if group_records is not None or payload_records is not None:
+        if group_records is not None or payload_records is not None or markup_records is not None:
             private_groups = {}
-            private_payloads = [] if payload_records is not None else None
+            private_payloads = [] if payload_records is not None or markup_records is not None else None
             counts = scan(sources[row["title"]], quoted_group_candidates=True,
                           chapter14_brace_probe=(row["ordinal"], row["revision_id"],
                                                 row["mediawiki_sha1"]) == CHAPTER14_PIN,
@@ -409,11 +486,16 @@ def audit(raw, v3_raw, *, query=_api_query, group_records=None, dependency_recor
             group_graph = compare_group_membership(html, private_groups, record["graph"])
             if group_records is not None:
                 group_records.append({**record, "group_graph": group_graph})
-            if payload_records is not None:
+            if private_payloads is not None:
                 if len(private_payloads) != counts["ref_definitions"]:
                     raise ValueError("payload inventory cardinality mismatch")
-                payload_records.append({**record, "payload_graph": compare_payloads(
-                    html, private_payloads, group_graph)})
+                markup = {} if markup_records is not None else None
+                payload_graph = compare_payloads(html, private_payloads, group_graph, markup=markup)
+                if payload_records is not None:
+                    payload_records.append({**record, "payload_graph": payload_graph})
+                if markup_records is not None:
+                    markup_records.append({**record, "payload_graph": payload_graph,
+                                           "markup": markup or {"status": "NOT_RUN"}})
     return {
         "profile": "scriptorium-dersu-current-rendered-cite-inventory-v1",
         "receipt_sha256": RECEIPT_SHA256, "baseline_v3_sha256": V3_SHA256,
@@ -436,14 +518,16 @@ def main(argv=None):
     parser.add_argument("--group-output", type=Path, help="separate source-free group diagnostic")
     parser.add_argument("--dependency-output", type=Path, help="separate latest dependency metadata diagnostic")
     parser.add_argument("--payload-output", type=Path, help="separate literal payload subset diagnostic")
+    parser.add_argument("--markup-output", type=Path, help="separate source-free refusal flag diagnostic")
     args = parser.parse_args(argv)
+    markup_records = [] if args.markup_output is not None else None
     payload_records = [] if args.payload_output is not None else None
     dependency_records = [] if args.dependency_output is not None else None
     group_records = [] if args.group_output is not None else None
     try:
         report = audit(args.manifest.read_bytes(), args.baseline.read_bytes(),
                        group_records=group_records, dependency_records=dependency_records,
-                       payload_records=payload_records)
+                       payload_records=payload_records, markup_records=markup_records)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8", newline="\n") as out:
             json.dump(report, out, sort_keys=True, indent=2)
@@ -460,6 +544,10 @@ def main(argv=None):
         if args.payload_output is not None:
             with args.payload_output.open("x", encoding="utf-8", newline="\n") as out:
                 json.dump(payload_report(payload_records), out, sort_keys=True, indent=2)
+                out.write("\n")
+        if args.markup_output is not None:
+            with args.markup_output.open("x", encoding="utf-8", newline="\n") as out:
+                json.dump(markup_report(markup_records), out, sort_keys=True, indent=2)
                 out.write("\n")
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
         print("Dersu rendered inventory capture refused")
